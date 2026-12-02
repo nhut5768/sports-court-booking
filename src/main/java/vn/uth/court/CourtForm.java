@@ -4,8 +4,13 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 public class CourtForm {
-  @NotBlank
-  @Size(max = 100)
+  private Long venueId;
+  @Size(max=100) private String venueName;
+  @Min(1) @Max(100) private int courtCount=1;
+  public Long getVenueId(){return venueId;} public void setVenueId(Long v){venueId=v;}
+  public String getVenueName(){return venueName;} public void setVenueName(String v){venueName=v;}
+  public int getCourtCount(){return courtCount;} public void setCourtCount(int v){courtCount=v;}
+  @Size(max = 120)
   private String name;
 
   @NotBlank
@@ -60,6 +65,8 @@ public class CourtForm {
   public CourtForm() {}
 
   public CourtForm(Court c) {
+    venueId=c.getVenue()==null?null:c.getVenue().getId();
+    venueName=c.venueName();
     name = c.getName();
     sport = c.getSport();
     area = c.getArea();

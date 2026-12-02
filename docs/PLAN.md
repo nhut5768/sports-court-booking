@@ -27,9 +27,9 @@ winget install EclipseAdoptium.Temurin.21.JDK
 
 Đóng/mở lại Terminal, kiểm tra `java -version` ra 21. Đặt `JAVA_HOME` nếu VS Code/Maven không thấy JDK.
 
-Git: `winget install Git.Git`<br>
-MySQL 8 (chạy thật): cài MySQL Server 8, nhớ mật khẩu root.<br>
-Docker Desktop: tùy chọn, dùng cho Testcontainers và `compose.yaml`.<br>
+Git: `winget install Git.Git`  
+MySQL 8 (chạy thật): cài MySQL Server 8, nhớ mật khẩu root.  
+Docker Desktop: tùy chọn, dùng cho Testcontainers và `compose.yaml`.  
 Maven Wrapper đã có: `.\mvnw.cmd` — không cần cài Maven.
 
 Tạo nhánh (trong thư mục chứa `.git` của repo nhóm):

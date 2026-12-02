@@ -23,19 +23,30 @@ public class OwnerController {
   private final AccountService accounts;
   private final BookingService service;
   private final ReviewService reviews;
+  private final VenueRepository venues;
+  private final WorkspaceService workspace;
+  private final CourtImageRepository images;
+  private final OwnerVenueController venuePages;
 
   public OwnerController(
       CourtRepository courts,
       BookingRepository bookings,
       AccountService accounts,
       BookingService service,
-      ReviewService reviews) {
+      ReviewService reviews, VenueRepository venues,WorkspaceService workspace,CourtImageRepository images,OwnerVenueController venuePages) {
     this.courts = courts;
     this.bookings = bookings;
     this.accounts = accounts;
     this.service = service;
     this.reviews = reviews;
+    this.venues=venues;
+    this.workspace=workspace;
+    this.images=images;
+    this.venuePages=venuePages;
   }
+
+  @ModelAttribute("venues")
+  List<Venue> ownedVenues(Principal p){return p==null?List.of():venues.findByOwnerIdOrderByIdDesc(accounts.current(p.getName()).getId());}
 
   @GetMapping("/owner")
   String owner(
@@ -43,9 +54,15 @@ public class OwnerController {
       @RequestParam(required = false) LocalDate from,
       @RequestParam(required = false) LocalDate to,
       @RequestParam(required = false) String courtId,
+      @RequestParam(required = false) Long venueId,
+      @RequestParam(required = false) LocalDate scheduleDate,
       @RequestParam(defaultValue = "") String status,
       @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "overview") String view,
       Model m) {
+    if(!java.util.Set.of("overview","courts","calendar","bookings","revenue").contains(view))throw new IllegalArgumentException("Mục quản lý không hợp lệ.");
+    if("courts".equals(view))return venueId==null?venuePages.list(p,false,m):venuePages.manage(venueId,parseId(courtId),scheduleDate,null,p,m);
+    m.addAttribute("workspaceView",view);
     Account owner = accounts.current(p.getName());
     LocalDate start = from == null ? service.today().withDayOfMonth(1) : from;
     LocalDate end = to == null ? service.today() : to;
@@ -54,19 +71,45 @@ public class OwnerController {
     }
     List<Court> owned = courts.findByOwnerIdOrderByIdDesc(owner.getId());
     Long selectedCourt = parseId(courtId);
+    if(venueId!=null) {
+      Venue v=venues.findById(venueId).orElseThrow(() -> new NotFoundException("Không tìm thấy địa điểm."));
+      if(!v.getOwner().getId().equals(owner.getId()))throw new org.springframework.security.access.AccessDeniedException("Địa điểm không thuộc bạn.");
+      owned=owned.stream().filter(c -> c.getVenue()!=null && c.getVenue().getId().equals(venueId)).toList();
+    }
+    if(selectedCourt==null && "calendar".equals(view))selectedCourt=owned.stream().filter(c->!c.isDeleted()).map(Court::getId).findFirst().orElse(null);
+    if(scheduleDate!=null&&"overview".equals(view)){view="calendar";m.addAttribute("workspaceView",view);}
     if (selectedCourt != null) {
       Court selected = service.requireCourt(selectedCourt);
       service.requireOwner(selected, owner);
+      if(venueId!=null && (selected.getVenue()==null || !selected.getVenue().getId().equals(venueId)))throw new IllegalArgumentException("Sân không thuộc địa điểm đang chọn.");
+      m.addAttribute("deletedCourtSelected",selected.isDeleted());
+      if(!selected.isDeleted()){
+        LocalDate calendarDate=scheduleDate==null?service.today():scheduleDate;
+        m.addAttribute("scheduleCourt",selected);
+        m.addAttribute("scheduleDate",calendarDate);
+        m.addAttribute("ownerSlots",service.slots(selected,calendarDate));
+        m.addAttribute("lastDate",service.today().plusDays(AppConstants.MAX_BOOKING_DAYS));
+      }
     }
     BookingService.RevenueReport report =
-        service.revenueReport(owner.getId(), start, end, selectedCourt);
-    m.addAttribute("courts", owned);
+        service.revenueReport(owner.getId(), start, end, selectedCourt,venueId,status);
+    m.addAttribute("filterVenueId",venueId);
+    var insights=workspace.owner(p.getName(),start,end,selectedCourt,venueId,status);
+    m.addAttribute("insights",insights);
+    m.addAttribute("groupCount",insights.groupCount());m.addAttribute("slotCount",Math.toIntExact(insights.slotCount()));
+    m.addAttribute("calendarBookings",selectedCourt==null?List.of():bookings.findByCourtIdAndPlayDate(selectedCourt,scheduleDate==null?service.today():scheduleDate).stream().filter(Booking::isActive).filter(b->!b.isHoldOverdue()).toList());
+    m.addAttribute("courtFilters",owned);
+    var covers=new java.util.HashMap<Long,CourtImage>();
+    if(!owned.isEmpty())for(var image:images.findByCourtIdInOrderBySortOrderAsc(owned.stream().map(Court::getId).toList()))covers.putIfAbsent(image.getCourt().getId(),image);
+    m.addAttribute("ownerCovers",covers);
+    m.addAttribute("courts", owned.stream().filter(c -> !c.isDeleted()).toList());
     m.addAttribute(
         "bookings",
         bookings.searchForOwner(
             owner.getId(),
             status == null ? "" : status,
             selectedCourt,
+            venueId,
             start,
             end,
             PageRequest.of(Math.max(page, 0), 10)));
@@ -75,10 +118,16 @@ public class OwnerController {
     m.addAttribute("paidCount", report.completedCount());
     m.addAttribute(
         "pendingCount",
-        bookings.countByCourtOwnerIdAndStatusIn(owner.getId(), AppConstants.ACTIVE_STATUSES));
+        insights.activeCount());
     m.addAttribute("byCourt", report.byCourt());
     m.addAttribute("from", start);
     m.addAttribute("to", end);
+    // The deposit alert counts every DEPOSIT_SENT booking; its links must cover every such play date (past or far ahead).
+    LocalDate today = service.today();
+    LocalDate firstSent = bookings.firstDepositSentPlayDate(owner.getId());
+    LocalDate lastSent = bookings.lastDepositSentPlayDate(owner.getId());
+    m.addAttribute("depositFrom", firstSent != null && firstSent.isBefore(today.minusDays(30)) ? firstSent : today.minusDays(30));
+    m.addAttribute("depositTo", lastSent != null && lastSent.isAfter(today.plusDays(30)) ? lastSent : today.plusDays(30));
     m.addAttribute("filterCourtId", selectedCourt);
     m.addAttribute("filterStatus", status);
     return "owner";
@@ -144,11 +193,21 @@ public class OwnerController {
     return "redirect:/owner/courts/" + id + "/edit";
   }
 
+  @PostMapping("/owner/courts/{id}/delete")
+  String deleteCourt(@PathVariable Long id,Principal p,RedirectAttributes r){
+    try{
+      service.deleteCourt(id,accounts.current(p.getName()));
+      r.addFlashAttribute("success","Đã xóa sân con khỏi danh sách nhận đặt mới. Lịch sử đơn, thanh toán và đánh giá được giữ nguyên.");
+    }catch(IllegalArgumentException ex){r.addFlashAttribute("error",ex.getMessage());}
+    return "redirect:/owner?view=courts#owner-courts";
+  }
+
   @PostMapping("/owner/courts/{id}/block")
   String block(
       @PathVariable Long id,
       @RequestParam LocalDate date,
       @RequestParam int hour,
+      @RequestParam(defaultValue="false") boolean workspaceReturn,
       Principal p,
       RedirectAttributes r) {
     try {
@@ -157,7 +216,7 @@ public class OwnerController {
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
-    return "redirect:/courts/" + id + "?date=" + date;
+    return workspaceReturn?"redirect:/owner?view=calendar&courtId="+id+"&scheduleDate="+date:"redirect:/courts/" + id + "?date=" + date;
   }
 
   @PostMapping("/owner/bookings/{id}/complete")
@@ -212,19 +271,6 @@ public class OwnerController {
     return "redirect:/courts/" + review.getCourt().getId() + "#review-" + id;
   }
 
-  /** Khách quên mật khẩu: cấp mật khẩu tạm, hiển thị một lần để chủ sân đọc cho khách. */
-  @PostMapping("/owner/bookings/{id}/temp-password")
-  String tempPassword(@PathVariable Long id, Principal p, RedirectAttributes r) {
-    Account owner = accounts.current(p.getName());
-    Booking b = service.requireOwnedBooking(id, owner);
-    String temp = accounts.issueTemporaryPassword(p.getName(), b.getCustomer().getId());
-    r.addFlashAttribute("tempPassword", temp);
-    r.addFlashAttribute(
-        "success",
-        "Đã cấp mật khẩu tạm cho " + b.getCustomer().getName() + ". Mật khẩu chỉ hiển thị một lần.");
-    return "redirect:/owner/bookings/" + id;
-  }
-
   @PostMapping("/owner/bookings/{id}/cancel")
   String ownerCancel(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try {
@@ -248,6 +294,12 @@ public class OwnerController {
       throw new org.springframework.security.access.AccessDeniedException("Không phải đơn của sân bạn.");
     }
     m.addAttribute("booking", b);
+    var members=service.group(b);
+    m.addAttribute("groupBookings",members);
+    m.addAttribute("groupTotal",service.groupAmount(members));
+    m.addAttribute("groupDeposit",service.groupDeposit(members));
+    m.addAttribute("serverNow",service.now().atZone(AppConstants.ZONE).toInstant().toEpochMilli());
+    m.addAttribute("holdEpoch",b.getHoldUntil()==null?null:b.getHoldUntil().atZone(AppConstants.ZONE).toInstant().toEpochMilli());
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", true);
     return "booking-detail";

@@ -46,8 +46,8 @@ class CourtMessagingIntegrationTest {
   final String password="ChatPassword123";
   @BeforeEach void setup(){
     org.mockito.Mockito.when(ai.available()).thenReturn(false);
-    owner=account("owner");owner.setRole("OWNER");accounts.saveAndFlush(owner);
-    guest=account("guest");otherOwner=account("other-owner");otherOwner.setRole("OWNER");accounts.saveAndFlush(otherOwner);otherGuest=account("other-guest");
+    owner=account("owner");owner.setRole("OWNER");TestOwnerTerms.accept(owner);accounts.saveAndFlush(owner);
+    guest=account("guest");otherOwner=account("other-owner");otherOwner.setRole("OWNER");TestOwnerTerms.accept(otherOwner);accounts.saveAndFlush(otherOwner);otherGuest=account("other-guest");
     court=court(owner);secondCourt=court(otherOwner);
   }
   Account account(String prefix){
@@ -115,6 +115,46 @@ class CourtMessagingIntegrationTest {
     mvc.perform(post(path).with(user(guest.getEmail()).roles("CUSTOMER")).with(csrf()).contentType("application/json").content(json.writeValueAsString(Map.of("clientId",uuid(),"content","Vượt giới hạn")))).andExpect(status().isTooManyRequests());
   }
   record Browser(HttpClient http,String csrf,String header) {}
+  @Test void durableNotificationFeedOnlyIncludesOwnIncomingUnreadAndSafeBoundedPreview()throws Exception{
+    long id=chat.open(court.getId(),guest.getEmail());
+    var sent=chat.send(id,guest.getEmail(),uuid(),"<img src=x onerror=alert(1)> "+"🏸".repeat(200));
+    var snapshot=chat.updates(owner.getEmail(),null);assertThat(snapshot.cursor()).isEqualTo(sent.id());assertThat(snapshot.unread()).isEqualTo(1);assertThat(snapshot.messages()).isEmpty();
+    var changes=chat.updates(owner.getEmail(),0L);assertThat(changes.messages()).hasSize(1);var notice=changes.messages().getFirst();assertThat(notice.conversationId()).isEqualTo(id);assertThat(notice.preview()).startsWith("<img src=x");assertThat(notice.preview().codePointCount(0,notice.preview().length())).isEqualTo(160);
+    assertThat(json.writeValueAsString(changes)).doesNotContain(owner.getEmail(),guest.getEmail(),"password","bankAccount");
+    assertThat(chat.updates(guest.getEmail(),0L).messages()).isEmpty();assertThat(chat.updates(otherOwner.getEmail(),0L).messages()).isEmpty();assertThat(chat.updates(otherGuest.getEmail(),0L).unread()).isZero();
+    assertThat(chat.updates(owner.getEmail(),sent.id()).messages()).isEmpty();chat.markRead(id,owner.getEmail(),sent.id());assertThat(chat.updates(owner.getEmail(),0L).messages()).isEmpty();
+    var reply=chat.send(id,owner.getEmail(),uuid(),"Trả lời khách");assertThat(chat.updates(guest.getEmail(),sent.id()).messages()).extracting(CourtMessagingService.Incoming::id).containsExactly(reply.id());
+    mvc.perform(get("/api/messages/updates")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/messages/updates").param("after","-1").with(user(owner.getEmail()).roles("OWNER"))).andExpect(status().isBadRequest());
+    mvc.perform(post("/api/messages/conversations/"+id+"/read").with(user(owner.getEmail()).roles("OWNER")).contentType("application/json").content(json.writeValueAsString(Map.of("through",sent.id())))).andExpect(status().isForbidden());
+  }
+  @Test void notificationCatchupIsPagedAndReadWatermarkNeverMovesBackwards(){
+    long id=chat.open(court.getId(),guest.getEmail());var ids=new ArrayList<Long>();for(int i=0;i<57;i++)ids.add(chat.send(id,guest.getEmail(),uuid(),"Tin bù "+i).id());
+    var first=chat.updates(owner.getEmail(),0L);assertThat(first.messages()).hasSize(50);assertThat(first.hasMore()).isTrue();assertThat(first.cursor()).isEqualTo(ids.get(49));
+    var last=chat.updates(owner.getEmail(),first.cursor());assertThat(last.messages()).hasSize(7);assertThat(last.hasMore()).isFalse();assertThat(last.cursor()).isEqualTo(ids.getLast());assertThat(last.unread()).isEqualTo(57);
+    chat.markRead(id,owner.getEmail(),ids.getLast());chat.markRead(id,owner.getEmail(),ids.getFirst());assertThat(chat.totalUnread(owner.getEmail())).isZero();
+    assertThat(chat.updates(owner.getEmail(),Long.MAX_VALUE).cursor()).isEqualTo(ids.getLast());
+  }
+  @Test void readChangesReachReadersOtherTabsOnlyAndOnlyAfterCommit()throws Exception{
+    long id=chat.open(court.getId(),guest.getEmail());var sent=chat.send(id,guest.getEmail(),uuid(),"Tin cần đọc");var landlord=login(owner);var customer=login(guest);
+    var executor=Executors.newCachedThreadPool(task->{var t=new Thread(task);t.setDaemon(true);return t;});
+    try(var a=subscribe(landlord);var b=subscribe(landlord);var peer=subscribe(customer)){
+      var one=new BufferedReader(new InputStreamReader(a,StandardCharsets.UTF_8));var two=new BufferedReader(new InputStreamReader(b,StandardCharsets.UTF_8));var other=new BufferedReader(new InputStreamReader(peer,StandardCharsets.UTF_8));event(one);event(two);event(other);
+      var left=executor.submit(()->event(one));var right=executor.submit(()->event(two));var noReceipt=executor.submit(()->event(other));
+      assertThatThrownBy(()->new TransactionTemplate(transactions).execute(status->{chat.markRead(id,owner.getEmail(),sent.id());throw new IllegalStateException("rollback read");})).isInstanceOf(IllegalStateException.class);
+      assertThat(chat.totalUnread(owner.getEmail())).isEqualTo(1);assertThatThrownBy(()->left.get(200,TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+      chat.markRead(id,owner.getEmail(),sent.id());assertThat(left.get(3,TimeUnit.SECONDS)).contains("event:read");assertThat(right.get(3,TimeUnit.SECONDS)).contains("event:read");assertThatThrownBy(()->noReceipt.get(200,TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+    }finally{executor.shutdownNow();}
+  }
+  @Test void lockingAccountRevokesAlreadyOpenSseAndUpdatesEndpoint()throws Exception{
+    long id=chat.open(court.getId(),guest.getEmail());var landlord=login(owner);var executor=Executors.newSingleThreadExecutor();
+    try(var stream=subscribe(landlord)){
+      var reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8));event(reader);
+      var ended=executor.submit(()->{try{return event(reader);}catch(IOException closed){return "";}});
+      owner.setLocked(true);accounts.saveAndFlush(owner);chat.send(id,guest.getEmail(),uuid(),"Không được nhận sau khóa");assertThat(ended.get(3,TimeUnit.SECONDS)).isEmpty();
+      assertThat(landlord.http.send(HttpRequest.newBuilder(URI.create(base()+"/api/messages/updates")).GET().build(),HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+    }finally{executor.shutdownNow();}
+  }
   Browser login(Account actor) throws Exception {
     var cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);var client=HttpClient.newBuilder().cookieHandler(cookies).build();
     String html=client.send(HttpRequest.newBuilder(URI.create(base()+"/login")).GET().build(),HttpResponse.BodyHandlers.ofString()).body();

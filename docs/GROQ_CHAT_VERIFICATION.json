@@ -1,0 +1,129 @@
+{
+  "checkedAtLocal": "2026-12-02T13:18:23",
+  "status": "PASS",
+  "productionTouched": false,
+  "committed": false,
+  "pushed": false,
+  "deployed": false,
+  "billingEnabled": false,
+  "paymentTransferredOrConfirmed": false,
+  "secretsRecorded": false,
+  "demo": {
+    "url": "http://127.0.0.1:18092",
+    "pid": 26132,
+    "health": {
+      "status": "UP"
+    },
+    "database": "isolated H2 RAM"
+  },
+  "provider": {
+    "adapter": "openai-compatible",
+    "vendor": "Groq",
+    "model": "openai/gpt-oss-120b",
+    "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+    "responseFormat": "json_object",
+    "tokenParameter": "max_completion_tokens",
+    "keySource": "process environment only",
+    "automaticFallback": false
+  },
+  "artifact": {
+    "file": "target\\sports-court-booking-1.0.0.jar",
+    "sha256": "19d7acd80148e0c7066889cc8ef27eaa10bcc6d59383262e8aa4cec82d610da1",
+    "invalidCompilerClasses": 0
+  },
+  "local": {
+    "latestSuiteReports": [
+      {
+        "name": "OpenAiCompatibleProviderTest",
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AiIntentClientTest",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantConversationIntegrationTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantOpenAiProtocolIntegrationTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantBookingIntegrationTest",
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "latestSuiteReportsTotal": 147,
+    "buildRunTests": 141,
+    "totalTests": 141,
+    "buildSuccess": true,
+    "gitDiffCheckExitCode": 0
+  },
+  "mockUi": {
+    "status": "PASS",
+    "checks": 14,
+    "realProviderCalls": 0,
+    "report": "target/assistant-retry-ui/report.json"
+  },
+  "realGroq": {
+    "status": "PASS",
+    "report": "target/groq-live-ui/report.json",
+    "checks": 22,
+    "naturalMessages": 5,
+    "e2eProviderCalls": 6,
+    "allDemoProcessHttpCallsIncludingOtherSessions": 22,
+    "allDemoProcessHttpStatuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "bookingAcceptance": "PASS",
+    "cancellationUiAcceptance": "PASS",
+    "qaBookingCreated": true,
+    "qaBookingCancelled": true,
+    "mocked": false,
+    "failure": null
+  },
+  "limits": [
+    "Sampled natural conversations only; not all paraphrases certified",
+    "Real TPM limit 8000 observed previously; no daily-quota claim",
+    "Timeout/quota/error and adversarial cases use mock regression, not intentionally exhausting the real provider",
+    "Independent provider probe earlier stopped on 429; retained separately",
+    "No new MySQL or production acceptance in this adapter fix"
+  ]
+}

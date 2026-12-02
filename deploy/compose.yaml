@@ -1,0 +1,132 @@
+name: sannha
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  mysql:
+    # Match the observed local server; do not silently downgrade a 26.10 dump.
+    image: mysql:26.10.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: sports_court_booking
+      MYSQL_USER: court_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=256M", "--max-connections=40", "--mysqlx=OFF", "--skip-log-bin"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u court_app -D sports_court_booking -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    mem_limit: 1g
+    logging: *logging
+    networks: [backend]
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: ${APP_IMAGE:?Set a unique APP_IMAGE release tag}
+    stop_grace_period: 30s
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,mysql,hosting
+      SERVER_PORT: "8080"
+      DEBUG: "false"
+      TRACE: "false"
+      DB_URL: "jdbc:mysql://mysql:3306/sports_court_booking?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh"
+      DB_USERNAME: court_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      UPLOAD_DIR: /data/uploads
+      APP_STORAGE_MODE: database
+      APP_DEMO_SEED: "false"
+      APP_OWNER_CREATE: "false"
+      APP_ADMIN_BOOTSTRAP: "false"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      CHAT_PROVIDER: ${CHAT_PROVIDER:-gemini}
+      CHAT_BASE_URL: ${CHAT_BASE_URL:-}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      CHAT_API_KEY: ${CHAT_API_KEY:-}
+      CHAT_RESPONSE_FORMAT: ${CHAT_RESPONSE_FORMAT:-json_object}
+      CHAT_TOKEN_PARAMETER: ${CHAT_TOKEN_PARAMETER:-max_tokens}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-nhut0868103349@gmail.com}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT: "5000"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT: "5000"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT: "5000"
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx768m -XX:+ExitOnOutOfMemoryError"
+    volumes:
+      - uploads:/data/uploads
+    mem_limit: 1536m
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    networks: [backend, edge]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST without scheme or port}
+      WWW_HOST: ${WWW_HOST:?Set WWW_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+    mem_limit: 256m
+    networks: [edge]
+  tools:
+    image: python:3.12-alpine
+    profiles: [ops]
+    network_mode: none
+    entrypoint: ["python", "/ops/archive.py"]
+    volumes:
+      - ./archive.py:/ops/archive.py:ro
+      - uploads:/uploads
+      - caddy_data:/certificates
+      - caddy_config:/caddy-config
+      - ${BACKUP_SOURCE:-./backups}:/backup:ro
+    mem_limit: 192m
+    # Archive streams can contain certificate private keys; never retain stdout logs.
+    logging:
+      driver: none
+volumes:
+  mysql_data:
+    name: sannha_${DATA_SET:?Set DATA_SET}_mysql
+  uploads:
+    name: sannha_${DATA_SET:?Set DATA_SET}_uploads
+  caddy_data:
+    name: sannha_caddy_data
+  caddy_config:
+    name: sannha_caddy_config
+networks:
+  backend:
+    internal: true
+  edge:

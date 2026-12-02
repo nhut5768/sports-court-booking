@@ -59,11 +59,14 @@
  document.addEventListener('submit',event=>{
   const form=event.target; if(event.defaultPrevented||form.method.toLowerCase()!=='post')return;
   if(form.dataset.submitting){event.preventDefault();return;}
+  // Preserve named actions (approve/reject) before disabling the submitter.
+  if(event.submitter?.name){const action=document.createElement('input');action.type='hidden';action.name=event.submitter.name;action.value=event.submitter.value;action.dataset.submitAction='true';form.append(action);}
   form.dataset.submitting='true'; form.setAttribute('aria-busy','true');
-  form.querySelectorAll('button[type="submit"]').forEach(button=>{button.dataset.originalText=button.textContent;button.disabled=true;button.textContent=button.dataset.loadingText || 'Đang gửi…';});
+  form.querySelectorAll('button[type="submit"],button:not([type]),input[type="submit"]').forEach(button=>{button.dataset.originalText=button.textContent;button.disabled=true;button.textContent=button.dataset.loadingText || 'Đang gửi…';});
  });
  window.addEventListener('pageshow',()=>document.querySelectorAll('form[data-submitting]').forEach(form=>{
   delete form.dataset.submitting;form.removeAttribute('aria-busy');
+  form.querySelectorAll('[data-submit-action]').forEach(input=>input.remove());
   form.querySelectorAll('[data-original-text]').forEach(button=>{button.disabled=false;button.textContent=button.dataset.originalText;delete button.dataset.originalText;});
  }));
  document.addEventListener('click',event=>document.querySelectorAll('.account-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;}));

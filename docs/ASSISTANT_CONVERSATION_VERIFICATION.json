@@ -1,0 +1,143 @@
+{
+    "artifact":  {
+                     "sha256":  "03e2dd7641813cea192ada87b8d052543d2be02e45771e5b6facd69e52e609a8",
+                     "path":  "target/sports-court-booking-1.0.0.jar"
+                 },
+    "paymentTransferredReportedOrConfirmed":  false,
+    "migrationAdded":  false,
+    "ui":  {
+               "checks":  [
+                              "ratings understand Bình Thạnh and weight six reviews above one",
+                              "review lookup needs no booking conditions and shows sources",
+                              "page fits ratings-desktop",
+                              "chat fits ratings-desktop",
+                              "parking filter uses published amenities without requesting date or budget",
+                              "area change keeps sport and parking requirement",
+                              "global search includes areas outside the fixed UI list",
+                              "second court reference checks actual availability without budget gate",
+                              "hourly price rules produce actual full-session total",
+                              "speech prepares quote; explicit agreement required",
+                              "no order before confirmation button",
+                              "page fits quote-desktop",
+                              "chat fits quote-desktop",
+                              "page fits quote-mobile390",
+                              "chat fits quote-mobile390",
+                              "page fits quote-mobile320",
+                              "chat fits quote-mobile320",
+                              "repeat confirmation returns the original two-hour order with actual price",
+                              "page fits receipt-mobile320",
+                              "chat fits receipt-mobile320",
+                              "QR, transfer reference and hold deadline appear in chat",
+                              "own orders are rendered as actionable private cards",
+                              "unsupported reschedule is explicit and preserves the order",
+                              "cancellation displays consequences and requires separate agreement",
+                              "page fits cancel-mobile390",
+                              "chat fits cancel-mobile390",
+                              "page fits cancel-mobile320",
+                              "chat fits cancel-mobile320",
+                              "repeated cancellation is idempotent",
+                              "complete natural-language workflow uses backend grammar without provider calls",
+                              "mocked quota failure is recorded as one failed attempt",
+                              "provider errors are not retried automatically",
+                              "guided booking works during quota cooldown with no additional AI",
+                              "page fits quota-fallback-mobile320",
+                              "chat fits quota-fallback-mobile320",
+                              "anonymous selection keeps intent and requests login",
+                              "login resume restores selected court, date, hours and budget without re-entry",
+                              "page fits resume-desktop",
+                              "chat fits resume-desktop",
+                              "page fits resume-mobile320",
+                              "chat fits resume-mobile320",
+                              "existing owner messaging picker remains available",
+                              "no payment report or receipt confirmation was sent",
+                              "no JavaScript exceptions"
+                          ],
+               "screenshots":  [
+                                   "target/assistant-conversation-ui/cancel-mobile320.png",
+                                   "target/assistant-conversation-ui/cancel-mobile390.png",
+                                   "target/assistant-conversation-ui/quota-fallback-mobile320.png",
+                                   "target/assistant-conversation-ui/quote-desktop.png",
+                                   "target/assistant-conversation-ui/quote-mobile320.png",
+                                   "target/assistant-conversation-ui/quote-mobile390.png",
+                                   "target/assistant-conversation-ui/ratings-desktop.png",
+                                   "target/assistant-conversation-ui/receipt-mobile320.png",
+                                   "target/assistant-conversation-ui/resume-desktop.png",
+                                   "target/assistant-conversation-ui/resume-mobile320.png"
+                               ],
+               "realAiCalls":  0,
+               "mockedFailure":  "QUOTA",
+               "status":  "PASS",
+               "report":  "target/assistant-conversation-ui/report.json",
+               "checksPassed":  44,
+               "mockedProviderCalls":  1
+           },
+    "features":  [
+                     "Vietnamese accented/unaccented common grammar and bounded AI fallback",
+                     "Public court reference by ordinal/current selection",
+                     "Public facts, comparison, rating and optional all-area search",
+                     "Calendar without budget gate; booking with session or converted hourly budget",
+                     "Quote and confirmation-only booking with existing BookingService and QR",
+                     "Private own-order cards; cancellation preview, changed consequences require re-confirmation, idempotent group cancellation",
+                     "Login resumes selected public needs in same HTTP session",
+                     "CSRF, safe rendering, bounded tools, cooldown and backend fallback"
+                 ],
+    "limits":  [
+                   "Rescheduling is explicitly unsupported; never automatically cancel and rebook",
+                   "Real Gemini configuration READY but the one attempted request timed out HTTP 504; no retry, no quality pass claimed",
+                   "Natural-language grammar is finite; broad paraphrase quality remains unverified with a real provider",
+                   "Search/ranking examine up to 200 courts and return up to 3; recent orders at most 5 groups from 30 rows",
+                   "Conversation inactivity TTL 20 minutes; cancellation confirmation 5 minutes in session, not durable across server/session loss",
+                   "Cancellation locking/rollback in this revision tested on H2; MySQL and production deployment not performed",
+                   "Review summaries are bounded keyword-guided quotes; no inferred amenities, sentiment or policy"
+               ],
+    "database":  "H2 in RAM, isolated test/demo profiles",
+    "committedOrPushed":  false,
+    "status":  "PASS_BACKEND_AND_MOCK_UI_REAL_AI_UNVERIFIED",
+    "realGemini":  {
+                       "database":  "isolated H2 in RAM",
+                       "productionTouched":  false,
+                       "mocked":  false,
+                       "results":  [
+                                       {
+                                           "httpStatus":  504,
+                                           "aiCalls":  1,
+                                           "code":  "TIMEOUT",
+                                           "dataReturned":  false,
+                                           "status":  "UNVERIFIED"
+                                       }
+                                   ],
+                       "status":  "UNVERIFIED",
+                       "configurationCode":  "READY",
+                       "lastCallCode":  "TIMEOUT",
+                       "maxProviderCalls":  2
+                   },
+    "tests":  {
+                  "passed":  210,
+                  "classes":  [
+                                  "AssistantConversationIntegrationTest",
+                                  "AssistantBookingIntegrationTest",
+                                  "AiIntentClientTest",
+                                  "AssistantIntegrationTest",
+                                  "AssistantBookingMigrationTest",
+                                  "CourtIntegrationTest",
+                                  "MultiCourtIntegrationTest",
+                                  "CourtMessagingIntegrationTest",
+                                  "AiConfigurationResilienceTest",
+                                  "GoogleLoginIntegrationTest"
+                              ],
+                  "log":  "target/assistant-conversation-final-verify.log",
+                  "errors":  0,
+                  "failures":  0,
+                  "gitDiffCheck":  "PASS",
+                  "build":  "Maven verify BUILD SUCCESS"
+              },
+    "productionTouched":  false,
+    "demo":  {
+                 "data":  "Bình Thạnh, Gò Vấp, Thủ Đức, Đà Nẵng; published car parking; hourly price rules; public reviews",
+                 "credentials":  "Documented fixture-only password in docs/AI_BOOKING.md",
+                 "provider":  "LOCAL_MOCK",
+                 "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-assistant-demo.ps1",
+                 "testAccount":  "qa-customer@demo.invalid",
+                 "url":  "http://127.0.0.1:18089"
+             }
+}

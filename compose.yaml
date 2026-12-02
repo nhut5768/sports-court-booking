@@ -1,0 +1,14 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: sports_court_booking
+      MYSQL_USER: court_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD before starting}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - court_mysql:/var/lib/mysql
+volumes:
+  court_mysql:

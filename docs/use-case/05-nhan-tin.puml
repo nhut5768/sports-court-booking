@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách hàng" as cust
+actor "Chủ sân" as owner
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC41 Chọn chủ sân, mở hội thoại" as m1
+  usecase "UC42 Nhắn từ trang chi tiết sân" as m2
+  usecase "UC43 Xem hộp thư hội thoại" as m3
+  usecase "UC44 Gửi tin nhắn" as m4
+  usecase "UC45 Nhận thông báo tin mới" as m5
+  usecase "UC46 Xem số tin chưa đọc" as m6
+  usecase "UC47 Đánh dấu đã đọc khi xem" as m7
+}
+cust -- m1
+cust -- m2
+owner -- m3
+cust -- m4
+owner -- m4
+cust -- m5
+owner -- m5
+cust -- m6
+owner -- m6
+cust -- m7
+owner -- m7
+@enduml

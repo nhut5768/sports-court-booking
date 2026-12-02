@@ -22,6 +22,9 @@ public class CourtMessagingService {
   public record AiContext(long ownerId,List<AiIntentClient.Turn> history,String message) {}
   private final com.fasterxml.jackson.databind.ObjectMapper json;
   public record Changed(long conversationId,long customerId,long ownerId) {}
+  public record ReadChanged(long conversationId,long accountId) {}
+  public record Incoming(long id,long conversationId,String senderName,String preview,String sentAt) {}
+  public record Updates(long cursor,long unread,List<Incoming> messages,boolean hasMore) {}
   private final CourtConversationRepository conversations;
   private final CourtChatMessageRepository messages;
   private final CourtRepository courts;
@@ -53,6 +56,7 @@ public class CourtMessagingService {
     if (!"CUSTOMER".equals(actor.getRole())) throw new AccessDeniedException("Chỉ tài khoản khách hàng được mở hội thoại với chủ sân.");
     // Serializes concurrent first-open requests; never trust a client-supplied owner ID.
     var court=courts.lockById(courtId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy sân."));
+    if(court.isDeleted())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Sân con đã xóa; vui lòng tiếp tục từ lịch sử hội thoại.");
     if (!"OWNER".equals(court.getOwner().getRole())) throw new AccessDeniedException("Sân chưa có chủ sân hợp lệ.");
     var existing=conversations.findByCustomerIdAndCourtId(actor.getId(),courtId);
     if (existing.isPresent()) { participant(existing.get(),actor);return existing.get().id; }
@@ -132,12 +136,24 @@ public class CourtMessagingService {
     var actor=actor(email);var c=load(id,actor,true);
     var m=messages.findById(through).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Mốc tin nhắn không hợp lệ."));
     if(!m.conversation.id.equals(id))throw new AccessDeniedException("Tin nhắn không thuộc hội thoại.");
+    long before=c.customer.getId().equals(actor.getId())?c.customerReadThrough:c.ownerReadThrough;
     if(c.customer.getId().equals(actor.getId()))c.customerReadThrough=Math.max(c.customerReadThrough,through);
     else c.ownerReadThrough=Math.max(c.ownerReadThrough,through);
+    if(through>before)events.publishEvent(new ReadChanged(id,actor.getId()));
     // Only used for the recipient's real unread counter; never exposed as read receipts.
   }
   @Transactional(readOnly=true)
   public long totalUnread(String email) { return messages.totalUnread(actor(email).getId()); }
+  @Transactional(readOnly=true)
+  public Updates updates(String email,Long after) {
+    var actor=actor(email);if(after!=null&&after<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Mốc thông báo không hợp lệ.");
+    long head=messages.latestIncoming(actor.getId()),unread=messages.totalUnread(actor.getId());
+    if(after==null)return new Updates(head,unread,List.of(),false);
+    var rows=messages.incomingUnread(actor.getId(),after>head?0:after,head,PageRequest.of(0,51));
+    boolean more=rows.size()>50;var batch=rows.subList(0,Math.min(50,rows.size()));
+    var incoming=batch.stream().map(m->new Incoming(m.id,m.conversation.id,m.sender.getName(),m.content.substring(0,m.content.offsetByCodePoints(0,Math.min(160,m.content.codePointCount(0,m.content.length())))),stamp(m.sentAt))).toList();
+    return new Updates(more?batch.getLast().id:head,unread,incoming,more);
+  }
   @Transactional(readOnly=true)
   public List<AiRequested> abandonedAi(java.time.LocalDateTime before){
     return messages.abandoned(before,PageRequest.of(0,100)).stream().map(m->new AiRequested(m.conversation.id,m.aiReplyTo,m.conversation.customer.getId())).toList();

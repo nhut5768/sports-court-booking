@@ -13,7 +13,13 @@ public class Court {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @Column(nullable = false, length = 100)
+  @ManyToOne(fetch=FetchType.EAGER)
+  private Venue venue;
+  public Venue getVenue(){return venue;}
+  public void setVenue(Venue value){venue=value;}
+  public String venueName(){return venue==null?name:venue.getName();}
+
+  @Column(nullable = false, length = 120)
   private String name;
 
   @Column(nullable = false, length = 50)
@@ -45,6 +51,13 @@ public class Court {
 
   @Column(nullable = false)
   private boolean active;
+
+  private LocalDateTime deletedAt;
+  private Long deletedBy;
+  public LocalDateTime getDeletedAt(){return deletedAt;}
+  public Long getDeletedBy(){return deletedBy;}
+  public boolean isDeleted(){return deletedAt!=null;}
+  void softDelete(LocalDateTime at,Long actor){deletedAt=at;deletedBy=actor;active=false;}
 
   @Column(nullable = false, updatable = false)
   private LocalDateTime createdAt;
@@ -152,7 +165,7 @@ public class Court {
   }
 
   public boolean getActive() {
-    return active;
+    return active && !isDeleted() && !owner.isDeleted();
   }
 
   public void setActive(boolean value) {

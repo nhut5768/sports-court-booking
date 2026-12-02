@@ -25,10 +25,18 @@
   <section th:replace="~{fragments :: workspaceArt('owner', 'Sân đẹp, trải nghiệm tốt', 'Cập nhật hình ảnh, giá thuê và thông tin sân để kết nối với người chơi.')}"></section>
 <div th:replace="~{fragments :: flash}"></div>
 
-  <form th:action="@{/owner/courts/save}"
+  <th:block th:fragment="editor">
+  <form th:action="${editorAction != null ? editorAction : '/owner/courts/save'}"
         method="post"
         enctype="multipart/form-data"
         th:object="${form}">
+    <th:block th:if="${venueManage==true}">
+      <input type="hidden" name="selectedCourtId" th:value="${scheduleCourt?.id}">
+      <input type="hidden" name="date" th:value="${scheduleDate}">
+      <input type="hidden" th:field="*{venueId}">
+      <input type="hidden" th:field="*{area}">
+      <input type="hidden" th:field="*{address}">
+    </th:block>
 
     <input th:if="${courtId != null}"
            type="hidden"
@@ -45,6 +53,27 @@
     </div>
 
     <div class="row g-4">
+      <section th:unless="${venueManage==true}" class="surface mb-4">
+        <h2>Địa điểm và sân con</h2>
+        <p>Một địa điểm có chung địa chỉ. Mỗi sân con có tên, ảnh, bảng giá và lịch riêng.</p>
+        <label class="form-label" for="venueId">Địa điểm</label>
+        <select id="venueId" class="form-select" th:field="*{venueId}">
+          <option value="">Tạo địa điểm mới</option>
+          <option th:each="v:${venues}" th:value="${v.id}" th:text="${v.name}+' — '+${v.address}"></option>
+        </select>
+        <label class="form-label mt-3" for="venueName">Tên địa điểm mới</label>
+        <input id="venueName" class="form-control" th:field="*{venueName}" maxlength="100" placeholder="Ví dụ: Cầu lông Bình Minh">
+        <div th:if="${courtId==null}"><label class="form-label mt-3" for="courtCount">Số sân con thực tế cần thêm</label>
+          <input id="courtCount" class="form-control" type="number" th:field="*{courtCount}" min="1" max="100" required>
+          <p>Mặc định tất cả sân con có tên “Tên địa điểm - Sân 1”, “Tên địa điểm - Sân 2”… Khi thêm sân, tiếp tục số đã cấp. Có thể đặt tên riêng cho sân đầu bên dưới hoặc sửa từng sân sau khi lưu.</p>
+        </div>
+        <p th:if="${courtId!=null}">Không chuyển sân có lịch sử sang địa điểm khác. Sửa tên/địa chỉ chung tại danh sách địa điểm.</p>
+      </section>
+      <section th:if="${venueManage==true}" class="surface venue-editor-context">
+        <strong th:text="${venue.name}"></strong><p th:text="${venue.address}"></p>
+        <p th:if="${courtId==null}">Tên mặc định: tên địa điểm - Sân N. Số sân tiếp tục từ số đã cấp, kể cả sân đã xóa.</p>
+        <label th:if="${courtId==null}">Số sân con cần thêm<input class="form-control" type="number" th:field="*{courtCount}" min="1" max="100" required></label>
+      </section>
       <div class="col-lg-8">
 
         <!-- Thông tin cơ bản -->
@@ -59,13 +88,13 @@
 
           <div class="row g-3">
             <div class="col-md-8">
-              <label for="name" class="form-label">Tên sân *</label>
+              <label for="name" class="form-label">Tên riêng sân con (tùy chọn khi tạo)</label>
               <input id="name"
                      th:field="*{name}"
                      class="form-control"
-                     maxlength="100"
-                     placeholder="Ví dụ: Cầu lông Bình Minh – Sân 01"
-                     required>
+                     maxlength="120"
+                     placeholder="Để trống để tự lấy tên địa điểm và số sân"
+                     th:required="${courtId != null}">
             </div>
 
             <div class="col-md-4">
@@ -87,7 +116,7 @@
 </small>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-4" th:unless="${venueManage==true}">
               <label for="area" class="form-label">Khu vực TP.HCM *</label>
               <select id="area"
                       class="form-select"
@@ -100,7 +129,7 @@
               </select>
             </div>
 
-            <div class="col-md-8">
+            <div class="col-md-8" th:unless="${venueManage==true}">
               <label for="address" class="form-label">Địa chỉ *</label>
               <input id="address"
                      th:field="*{address}"
@@ -318,7 +347,7 @@
           </button>
 
           <a class="btn btn-outline-secondary w-100 mt-2"
-             th:href="@{/owner}">
+             th:href="${editorBack != null ? editorBack : '/owner'}">
             Quay lại quản lý
           </a>
 
@@ -363,10 +392,10 @@
 
         <div class="court-editor-image-actions">
           <span>Ảnh đã lưu</span>
-          <form th:action="@{/owner/courts/{id}/images/{imageId}/delete(
-                  id=${courtId},imageId=${img.id})}"
+          <form th:action="${venueManage==true ? '/owner/venues/'+venue.id+'/courts/'+courtId+'/images/'+img.id+'/delete' : '/owner/courts/'+courtId+'/images/'+img.id+'/delete'}"
                 method="post"
                 onsubmit="return confirm('Bạn muốn xóa ảnh này khỏi sân? Thông tin đang sửa chưa lưu sẽ không được giữ lại.');">
+            <input th:if="${venueManage==true}" type="hidden" name="date" th:value="${scheduleDate}">
             <button type="submit" class="btn btn-outline-danger btn-sm">
               Xóa ảnh
             </button>
@@ -375,6 +404,7 @@
       </article>
     </div>
   </section>
+  </th:block>
 </main>
 
 <footer th:replace="~{fragments :: footer}"></footer>

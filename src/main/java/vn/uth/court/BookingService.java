@@ -68,17 +68,23 @@ public class BookingService {
   @Transactional(readOnly = true)
   public Court loadDetails(Long id) {
     Court c = requireCourt(id);
+    if(c.isDeleted()||c.getOwner().isDeleted())throw new NotFoundException("Sân con đã được xóa, không còn nhận đặt mới.");
     c.getPriceRules().size();
     c.getImages().size();
     return c;
   }
 
   private Court lock(Long id) {
-    return courts.lockById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy sân."));
+    Court court=courts.lockById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy sân."));
+    // The root row is already locked by lockById. Refresh without extending
+    // FOR UPDATE to eager owner/venue joins (which would change lock ordering).
+    entityManager.refresh(court);
+    entityManager.refresh(court.getOwner());
+    return court;
   }
 
   public void requireOwner(Court court, Account user) {
-    if (user.isLocked() || !user.isOwner() || !court.getOwner().getId().equals(user.getId())) {
+    if (!user.canManageCourts() || !court.getOwner().getId().equals(user.getId())) {
       throw new AccessDeniedException("Bạn không quản lý sân này.");
     }
   }
@@ -127,10 +133,11 @@ public class BookingService {
   @Transactional(readOnly = true)
   public List<Slot> slots(Court c, LocalDate date) {
     checkDate(date);
+    if(c.isDeleted()||c.getOwner().isDeleted())return List.of();
     Set<Integer> taken = new HashSet<>();
     Set<Integer> blocked = new HashSet<>();
     bookings.findByCourtIdAndPlayDate(c.getId(), date).stream()
-        .filter(Booking::isActive)
+        .filter(b -> b.isActive() && !holdExpired(b))
         .forEach(b -> taken.add(b.getStartHour()));
     blocks.findByCourtIdAndPlayDate(c.getId(), date).forEach(b -> blocked.add(b.getStartHour()));
     List<Slot> out = new ArrayList<>();
@@ -148,6 +155,7 @@ public class BookingService {
   }
 
   public void assertBookable(Court c, LocalDate date, int hour) {
+    if(c.isDeleted()||c.getOwner().isDeleted())throw new IllegalArgumentException("Sân con đã được xóa, không thể đặt mới.");
     futureSlot(c, date, hour);
     if (!c.getActive()) {
       throw new IllegalArgumentException("Sân đang ngừng nhận đặt.");
@@ -160,41 +168,86 @@ public class BookingService {
 
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Booking book(Long courtId, LocalDate date, int hour, Account customer) {
-    return book(courtId, date, hour, customer, null);
+    return bookHours(courtId,date,List.of(hour),customer,java.util.UUID.randomUUID().toString()).get(0);
   }
 
   @Transactional(isolation = Isolation.READ_COMMITTED)
-  public Booking book(Long courtId, LocalDate date, int hour, Account customer, BigDecimal expectedPrice) {
+  public List<Booking> bookHours(Long courtId, LocalDate date, List<Integer> hours, Account customer, String token) {
+    List<Integer> ordered=validateHours(hours);
+    if(token==null || !token.matches("[a-fA-F0-9-]{36}"))throw new IllegalArgumentException("Mã yêu cầu đặt sân không hợp lệ.");
+    Account actual=entityManager.find(Account.class,customer.getId(),jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    if(actual!=null)entityManager.refresh(actual);
+    if(actual==null || actual.isLocked() || actual.requiresEmailOtp())throw new AccessDeniedException("Tài khoản cần xác thực hoặc đang bị khóa.");
+    customer=actual;
     if (!"CUSTOMER".equals(customer.getRole())) {
       throw new AccessDeniedException("Chỉ khách hàng được đặt sân trên tài khoản này.");
     }
-    if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+    if (customer.getPhone() == null) {
       throw new IllegalArgumentException(
           "Vui lòng cập nhật số điện thoại trong trang Tài khoản trước khi đặt sân.");
     }
     Court c = lock(courtId);
-    // Đơn chờ cọc đã quá hạn giữ chỗ nhưng tác vụ định kỳ chưa kịp hủy thì hủy ngay tại đây
-    bookings
-        .findByActiveSlotKey(key(courtId, date, hour))
-        .filter(this::holdExpired)
-        .ifPresent(this::expireHold);
-    assertBookable(c, date, hour);
-    BigDecimal currentPrice = priceFor(c, hour);
-    if (expectedPrice != null && expectedPrice.compareTo(currentPrice) != 0) {
-      throw new IllegalArgumentException("Giá khung giờ đã thay đổi. Vui lòng chọn lại giờ và kiểm tra giá mới trước khi đặt.");
+    String request=customer.getId()+":"+token;
+    Optional<Booking> prior=bookings.findByRequestKey(request);
+    if(prior.isPresent()) {
+      List<Booking> previous=group(prior.get());
+      if(!prior.get().getCourt().getId().equals(courtId) || !prior.get().getPlayDate().equals(date)
+          || !previous.stream().map(Booking::getStartHour).toList().equals(ordered))
+        throw new IllegalArgumentException("Yêu cầu đã được dùng cho lịch khác.");
+      return previous;
     }
+    for(int hour:ordered) {
+      bookings.findByActiveSlotKey(key(courtId,date,hour)).filter(this::holdExpired).ifPresent(b -> {
+        for(Booking member:group(b))if(holdExpired(member))expireHold(member);
+      });
+      assertBookable(c,date,hour);
+    }
+    List<Booking> result=new ArrayList<>();
+    String groupKey=java.util.UUID.randomUUID().toString();
+    LocalDateTime created=now();
+    for(int hour:ordered) {
     Booking b = new Booking();
     b.setCourt(c);
     b.setCustomer(customer);
     b.setPlayDate(date);
     b.setStartHour(hour);
-    b.setAmount(currentPrice);
+    b.setAmount(priceFor(c, hour));
     b.setDepositAmount(depositFor(b.getAmount()));
     b.setStatus("PENDING_DEPOSIT");
     b.setActiveSlotKey(key(courtId, date, hour));
-    b.setCreatedAt(now());
-    b.setHoldUntil(now().plusMinutes(AppConstants.DEPOSIT_HOLD_MINUTES));
-    return bookings.saveAndFlush(b);
+    b.setCreatedAt(created);
+    b.setHoldUntil(created.plusMinutes(AppConstants.DEPOSIT_HOLD_MINUTES));
+    if(ordered.size()>1)b.setGroupKey(groupKey);
+    if(result.isEmpty())b.setRequestKey(request);
+    result.add(bookings.saveAndFlush(b));
+    }
+    return result;
+  }
+
+  public static List<Integer> validateHours(List<Integer> hours) {
+    if(hours==null || hours.isEmpty() || hours.size()>24 || hours.stream().anyMatch(h -> h==null || h<0 || h>23)
+        || new HashSet<>(hours).size()!=hours.size())throw new IllegalArgumentException("Chọn từ 1 đến 24 giờ hợp lệ, không trùng nhau.");
+    return hours.stream().sorted().toList();
+  }
+
+  public List<Booking> group(Booking b) {
+    return b.getGroupKey()==null?List.of(b):bookings.findByGroupKeyOrderByStartHourAsc(b.getGroupKey());
+  }
+
+  List<Booking> lockedGroup(Long id) {
+    Booking b=lockBooking(id);
+    List<Booking> members=group(b);
+    for(Booking member:members)entityManager.refresh(member,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    return members;
+  }
+
+  public BigDecimal groupAmount(List<Booking> members) {return members.stream().map(Booking::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);}
+  public BigDecimal groupDeposit(List<Booking> members) {return members.stream().map(b -> b.getDepositAmount()==null?BigDecimal.ZERO:b.getDepositAmount()).reduce(BigDecimal.ZERO,BigDecimal::add);}
+  public String groupQr(Booking b,List<Booking> members) {
+    Account owner=b.getCourt().getOwner();
+    if(b.getDepositAmount()==null)return null;
+    if(owner.hasPaymentQr())return "/payment-qr/"+owner.getId()+"/"+owner.getPaymentQr();
+    return owner.hasBankAccount()?VietQr.url(owner.getBankCode(),owner.getBankAccountNo(),owner.getBankAccountName(),groupDeposit(members),b.transferNote()):null;
   }
 
   private boolean holdExpired(Booking b) {
@@ -267,24 +320,16 @@ public class BookingService {
     if (!owner.hasBankAccount()) {
       return null;
     }
-    java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
-    return "https://img.vietqr.io/image/"
-        + owner.getBankCode()
-        + "-"
-        + owner.getBankAccountNo()
-        + "-compact2.png?amount="
-        + b.getDepositAmount().toPlainString()
-        + "&addInfo="
-        + java.net.URLEncoder.encode(b.transferNote(), utf8)
-        + "&accountName="
-        + java.net.URLEncoder.encode(owner.getBankAccountName(), utf8);
+    return VietQr.url(owner.getBankCode(),owner.getBankAccountNo(),owner.getBankAccountName(),b.getDepositAmount(),b.transferNote());
   }
 
   private Booking lockBooking(Long id) {
     Long courtId =
         bookings.courtIdFor(id).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn."));
     lock(courtId);
-    return bookings.findById(id).orElseThrow();
+    Booking b=bookings.findById(id).orElseThrow();
+    entityManager.refresh(b,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    return b;
   }
 
   private void requireCustomer(Booking b, Account actor) {
@@ -302,8 +347,14 @@ public class BookingService {
   /** Bước 1: khách xác nhận chắc chắn đến sân, sau đó mới được chuyển cọc. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void commit(Long id, Account customer) {
+    List<Booking> members=lockedGroup(id);
+    for(Booking member:members)commitOne(member.getId(),customer);
+  }
+
+  private void commitOne(Long id, Account customer) {
     Booking b = lockBooking(id);
     requireCustomer(b, customer);
+    if(b.getCommittedAt()!=null)return;
     if (!"PENDING_DEPOSIT".equals(b.getStatus()) || b.getCommittedAt() != null) {
       throw new IllegalArgumentException("Đơn không ở bước xác nhận đến sân.");
     }
@@ -316,8 +367,14 @@ public class BookingService {
   /** Bước 2: khách báo đã chuyển khoản cọc, chờ chủ sân kiểm tra. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void reportDeposit(Long id, Account customer) {
+    List<Booking> members=lockedGroup(id);
+    for(Booking member:members)reportDepositOne(member.getId(),customer);
+  }
+
+  private void reportDepositOne(Long id, Account customer) {
     Booking b = lockBooking(id);
     requireCustomer(b, customer);
+    if("DEPOSIT_SENT".equals(b.getStatus()) || "CONFIRMED".equals(b.getStatus()))return;
     if (!"PENDING_DEPOSIT".equals(b.getStatus())) {
       throw new IllegalArgumentException("Đơn không ở bước chờ đặt cọc.");
     }
@@ -340,8 +397,14 @@ public class BookingService {
    */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void confirmDeposit(Long id, Account owner) {
+    List<Booking> members=lockedGroup(id);
+    for(Booking member:members)confirmDepositOne(member.getId(),owner);
+  }
+
+  private void confirmDepositOne(Long id, Account owner) {
     Booking b = lockBooking(id);
     requireOwner(b.getCourt(), owner);
+    if(b.getDepositConfirmedAt()!=null)return;
     if (!b.needsDepositCheck()) {
       throw new IllegalArgumentException("Đơn không có báo chuyển cọc cần xác nhận.");
     }
@@ -366,6 +429,11 @@ public class BookingService {
   /** Chủ sân chưa thấy tiền về: đưa đơn về chờ đặt cọc để khách kiểm tra lại. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void rejectDeposit(Long id, Account owner) {
+    List<Booking> members=lockedGroup(id);
+    for(Booking member:members)rejectDepositOne(member.getId(),owner);
+  }
+
+  private void rejectDepositOne(Long id, Account owner) {
     Booking b = lockBooking(id);
     requireOwner(b.getCourt(), owner);
     if (!"DEPOSIT_SENT".equals(b.getStatus())) {
@@ -424,12 +492,21 @@ public class BookingService {
   /** Khách hủy sau khi đã báo chuyển cọc thì mất cọc, không hoàn tiền. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Booking cancel(Long id, Account actor) {
+    List<Booking> members=lockedGroup(id);
+    Booking result=null;
+    for(Booking member:members){Booking changed=cancelOne(member.getId(),actor);if(changed.getId().equals(id))result=changed;}
+    return result;
+  }
+
+  private Booking cancelOne(Long id, Account actor) {
     Booking b = lockBooking(id);
     boolean owner = b.getCourt().getOwner().getId().equals(actor.getId());
+    if(owner)requireOwner(b.getCourt(),actor);
     if (!owner && !b.getCustomer().getId().equals(actor.getId())) {
       throw new AccessDeniedException("Bạn không được hủy đơn này.");
     }
     if (!b.isActive()) {
+      if("CANCELLED".equals(b.getStatus()))return b;
       throw new IllegalArgumentException("Chỉ hủy đơn đang giữ khung giờ.");
     }
     LocalDateTime start = b.getPlayDate().atTime(b.getStartHour(), 0);
@@ -481,6 +558,11 @@ public class BookingService {
 
   @Transactional(readOnly = true)
   public RevenueReport revenueReport(Long ownerId, LocalDate from, LocalDate to, Long courtId) {
+    return revenueReport(ownerId,from,to,courtId,null,"");
+  }
+
+  @Transactional(readOnly=true)
+  public RevenueReport revenueReport(Long ownerId, LocalDate from, LocalDate to, Long courtId,Long venueId,String status) {
     BigDecimal rentals = BigDecimal.ZERO;
     BigDecimal forfeited = BigDecimal.ZERO;
     BigDecimal held = BigDecimal.ZERO;
@@ -489,6 +571,8 @@ public class BookingService {
     int heldCount = 0;
     java.util.Map<String, BigDecimal> byCourt = new java.util.LinkedHashMap<>();
     for (Booking b : bookings.moneyForOwner(ownerId, from, to)) {
+      if(venueId!=null && (b.getCourt().getVenue()==null || !b.getCourt().getVenue().getId().equals(venueId)))continue;
+      if(status!=null && !status.isBlank() && !status.equals(b.getStatus()))continue;
       if (courtId != null && !b.getCourt().getId().equals(courtId)) {
         continue;
       }
@@ -513,6 +597,9 @@ public class BookingService {
     }
     // Cọc đang giữ tính trên mọi đơn chưa chơi, không theo khoảng ngày
     for (Booking b : bookings.heldDepositsForOwner(ownerId)) {
+      if(venueId!=null && (b.getCourt().getVenue()==null || !b.getCourt().getVenue().getId().equals(venueId)))continue;
+      if(status!=null && !status.isBlank() && !status.equals(b.getStatus()))continue;
+      if(b.getPlayDate().isBefore(from) || b.getPlayDate().isAfter(to))continue;
       if (courtId == null || b.getCourt().getId().equals(courtId)) {
         held = held.add(b.getDepositAmount());
         heldCount++;
@@ -531,8 +618,14 @@ public class BookingService {
 
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void complete(Long id, Account owner) {
+    List<Booking> members=lockedGroup(id);
+    for(Booking member:members)completeOne(member.getId(),owner);
+  }
+
+  private void completeOne(Long id, Account owner) {
     Booking b = lockBooking(id);
     requireOwner(b.getCourt(), owner);
+    if("COMPLETED".equals(b.getStatus()))return;
     if (!"CONFIRMED".equals(b.getStatus())) {
       throw new IllegalArgumentException("Chỉ hoàn tất đơn đã xác nhận cọc.");
     }
@@ -547,6 +640,7 @@ public class BookingService {
   public void toggleBlock(Long id, LocalDate date, int hour, Account owner) {
     Court c = lock(id);
     requireOwner(c, owner);
+    if(c.isDeleted()||c.getOwner().isDeleted())throw new IllegalArgumentException("Sân con đã xóa, không thể thay đổi lịch.");
     futureSlot(c, date, hour);
     String slotKey = key(id, date, hour);
     Optional<BlockedSlot> old = blocks.findBySlotKey(slotKey);
@@ -568,7 +662,7 @@ public class BookingService {
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Court saveCourt(Long id, CourtForm f, Account requestedOwner, List<MultipartFile> uploads) {
     Account owner=entityManager.find(Account.class,requestedOwner.getId(),jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-    if (owner==null || owner.isLocked() || !owner.isOwner()) {
+    if (owner==null || !owner.canManageCourts()) {
       throw new AccessDeniedException("Chỉ chủ sân được quản lý sân.");
     }
     if (f.getOpenHour() >= f.getCloseHour()) {
@@ -591,6 +685,24 @@ public class BookingService {
       }
     }
     Court c = id == null ? new Court() : lock(id);
+    if(c.isDeleted())throw new IllegalArgumentException("Sân con đã xóa, không thể chỉnh sửa hoặc khôi phục qua form.");
+    if(f.getCourtCount()<1 || f.getCourtCount()>100)throw new IllegalArgumentException("Số sân từ 1 đến 100.");
+    Venue venue=c.getVenue();
+    if(venue!=null && f.getVenueId()!=null && !venue.getId().equals(f.getVenueId()))
+      throw new IllegalArgumentException("Không chuyển sân có lịch sử sang địa điểm khác.");
+    if(venue==null && f.getVenueId()!=null) {
+      venue=entityManager.find(Venue.class,f.getVenueId(),jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+      if(venue==null || !venue.getOwner().getId().equals(owner.getId()))throw new AccessDeniedException("Địa điểm không thuộc bạn.");
+    }
+    if(venue==null) {
+      venue=new Venue();venue.setOwner(owner);
+      String venueName=f.getVenueName()==null || f.getVenueName().isBlank()?f.getName():f.getVenueName();
+      if(venueName==null || venueName.isBlank() || venueName.trim().length()>100)throw new IllegalArgumentException("Nhập tên địa điểm, tối đa 100 ký tự.");
+      venue.setName(venueName.trim());
+      venue.setAddress(f.getAddress().trim());venue.setArea(f.getArea());venue.setDescription(f.getDescription());
+      entityManager.persist(venue);
+    }
+    c.setVenue(venue);
     if (id != null) {
       requireOwner(c, owner);
       boolean conflict =
@@ -607,10 +719,16 @@ public class BookingService {
             "Giờ mở cửa mới loại bỏ khung giờ có đơn. Hãy xử lý đơn trước.");
       }
     }
-    c.setName(f.getName().trim());
+    String name=f.getName()==null?"":f.getName().trim();
+    if(id==null) {
+      long number=venue.allocateCourtNumber(courts.findByVenueIdOrderByIdAsc(venue.getId()));
+      if(name.isBlank())name=venue.getName()+" - Sân "+number;
+    }
+    if(name.isBlank() || name.length()>120)throw new IllegalArgumentException("Tên sân từ 1 đến 120 ký tự.");
+    c.setName(name);
     c.setSport(f.getSport());
-    c.setArea(f.getArea());
-    c.setAddress(f.getAddress().trim());
+    c.setArea(venue.getArea());
+    c.setAddress(venue.getAddress());
     c.setDescription(f.getDescription());
     c.setAmenities(f.getAmenities());
     c.setPrice(f.getPrice());
@@ -632,12 +750,53 @@ public class BookingService {
     c.setMinPrice(min);
     Court saved = courts.saveAndFlush(c);
     addImages(saved, owner, uploads);
+    if(id==null && f.getCourtCount()>1) {
+      for(int i=2;i<=f.getCourtCount();i++) {
+        CourtForm child=new CourtForm(saved);child.setName(null);child.setCourtCount(1);
+        saveCourt(null,child,owner,List.of());
+      }
+    }
     return saved;
+  }
+
+  @Transactional(readOnly=true)
+  public List<Court> siblings(Court court) {
+    return (court.getVenue()==null?List.of(court):courts.findByVenueIdOrderByIdAsc(court.getVenue().getId())).stream().filter(c -> !c.isDeleted()).toList();
+  }
+
+  @Transactional(isolation=Isolation.READ_COMMITTED)
+  public void deleteCourt(Long id,Account requestedOwner) {
+    Court court=lock(id);
+    Account owner=entityManager.find(Account.class,requestedOwner.getId());
+    if(owner==null)throw new AccessDeniedException("Không có quyền quản lý sân.");
+    entityManager.refresh(owner);
+    requireOwner(court,owner);
+    if(court.isDeleted())return;
+    // The same court lock guards new single/group bookings. Re-read after locking.
+    if(bookings.existsByCourtIdAndStatusIn(id,AppConstants.ACTIVE_STATUSES))
+      throw new IllegalArgumentException("Không thể xóa sân con đang có đơn còn hiệu lực (giữ chỗ, chờ cọc hoặc đã xác nhận). Hãy xử lý các đơn trước.");
+    court.softDelete(now(),owner.getId());
+    courts.saveAndFlush(court);
+  }
+
+  @Transactional(readOnly=true)
+  public org.springframework.data.domain.Page<Court> searchVenues(String q,String sport,String area,BigDecimal min,BigDecimal max,LocalDate date,int page) {
+    var found=courts.search(q,sport,area,min,max,org.springframework.data.domain.Pageable.unpaged());
+    java.util.Map<String,Court> grouped=new java.util.LinkedHashMap<>();
+    for(Court c:found) {
+      if(date!=null && slots(c,date).stream().noneMatch(s -> "FREE".equals(s.state())))continue;
+      String k=c.getVenue()==null?"court"+c.getId():"venue"+c.getVenue().getId();
+      Court old=grouped.get(k);
+      if(old==null || c.getMinPrice().compareTo(old.getMinPrice())<0)grouped.put(k,c);
+    }
+    List<Court> all=new ArrayList<>(grouped.values());int start=Math.min(all.size(),Math.max(0,page)*8);
+    return new org.springframework.data.domain.PageImpl<>(all.subList(start,Math.min(start+8,all.size())),org.springframework.data.domain.PageRequest.of(Math.max(0,page),8),all.size());
   }
 
   @Transactional
   public void addImages(Court court, Account owner, List<MultipartFile> uploads) {
     requireOwner(court, owner);
+    if(court.isDeleted())throw new IllegalArgumentException("Không thể sửa ảnh sân con đã xóa.");
     if (uploads == null) {
       return;
     }
@@ -664,6 +823,7 @@ public class BookingService {
   public void deleteImage(Long courtId, Long imageId, Account owner) {
     Court court = requireCourt(courtId);
     requireOwner(court, owner);
+    if(court.isDeleted())throw new IllegalArgumentException("Ảnh sân con đã xóa được giữ cùng lịch sử.");
     CourtImage img =
         images
             .findByIdAndCourtId(imageId, courtId)

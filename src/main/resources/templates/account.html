@@ -6,6 +6,7 @@
 <body class="sn-app sn-account">
 <header th:replace="~{fragments :: siteHeader}"></header>
 
+<div class="container alert alert-warning" th:if="${!account.emailVerified or account.requiresEmailOtp()}">Email chưa xác thực. <a th:href="@{/email/verify}">Xác thực email bằng OTP</a></div>
 <main id="main-content" tabindex="-1" class="container page-space account-page">
 
   <div class="account-heading">
@@ -16,7 +17,7 @@
     </p>
   </div>
 
-  <section th:replace="~{fragments :: workspaceArt(${account.role == 'ADMIN' ? 'admin' : account.role == 'OWNER' ? 'owner' : 'customer'}, 'Không gian của bạn', 'Quản lý hồ sơ, cập nhật thông tin và sẵn sàng cho những cuộc hẹn mới.')}"></section>
+
 <div th:replace="~{fragments :: flash}"></div>
 
   <div class="row g-4">

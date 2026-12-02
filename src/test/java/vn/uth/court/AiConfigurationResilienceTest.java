@@ -20,13 +20,18 @@ import org.springframework.transaction.annotation.Transactional;
     "app.demo.seed=false",
     "DB_URL=jdbc:h2:mem:render-ai-resilience;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
     "DB_USERNAME=sa", "DB_PASSWORD=",
-    "GEMINI_API_KEY=config-test-key", "GEMINI_MODEL=models/invalid-model",
+    "app.ai.provider=gemini", "GEMINI_MODEL=models/invalid-model",
     "spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"
 })
 @ActiveProfiles({"demo", "render"})
 @AutoConfigureMockMvc
 @Transactional
+@org.springframework.context.annotation.Import(AiConfigurationResilienceTest.Credentials.class)
 class AiConfigurationResilienceTest {
+  @org.springframework.boot.test.context.TestConfiguration static class Credentials {
+    @org.springframework.context.annotation.Bean @org.springframework.context.annotation.Primary
+    AiEnvironmentCredentials fixtureCredentials(){return new AiEnvironmentCredentials(){@Override public String key(String provider){return "config-test-key";}};}
+  }
   @Autowired MockMvc mvc;
   @Autowired AiIntentClient ai;
   @Autowired AccountRepository accounts;
@@ -36,7 +41,7 @@ class AiConfigurationResilienceTest {
 
   Account account(String role) {
     var a = new Account();
-    a.setEmail(UUID.randomUUID() + "@test.vn"); a.setName("Test " + role); a.setRole(role);
+    a.setEmail(UUID.randomUUID() + "@test.vn"); a.setName("Test " + role); a.setRole(role);TestOwnerTerms.accept(a);
     a.setPassword(encoder.encode("TestPassword123!"));
     return accounts.saveAndFlush(a);
   }
@@ -45,11 +50,19 @@ class AiConfigurationResilienceTest {
     mvc.perform(get("/")).andExpect(status().isOk());
     mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
     mvc.perform(get("/api/assistant/status")).andExpect(status().isOk())
-        .andExpect(jsonPath("$.available").value(false));
+        .andExpect(jsonPath("$.available").value(false))
+        .andExpect(jsonPath("$.keyConfigured").value(true))
+        .andExpect(jsonPath("$.modelConfigured").value(true))
+        .andExpect(jsonPath("$.configurationCode").value("INVALID_MODEL"))
+        .andExpect(jsonPath("$.lastCallCode").value("NOT_CHECKED"))
+        .andExpect(header().string("Cache-Control","no-store"));
     mvc.perform(post("/api/assistant/messages").with(csrf())
-        .contentType("application/json").content("{\"message\":\"Tìm sân cầu lông\"}"))
+        .contentType("application/json").content("{\"message\":\"Một yêu cầu cần mô hình diễn giải ngoài ngữ pháp backend\"}"))
         .andExpect(status().isServiceUnavailable())
         .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("config-test-key"))));
+    mvc.perform(post("/api/assistant/messages").with(csrf())
+        .contentType("application/json").content("{\"message\":\"Tìm sân cầu lông\"}"))
+        .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.contextRetained").value(true)).andExpect(jsonPath("$.step").doesNotExist());
   }
   @Test void passwordLoginAndCsrfRemainActive() throws Exception {
     var customer = account("CUSTOMER");

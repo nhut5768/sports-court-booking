@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.*;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
-@SpringBootTest(properties={"app.demo.seed=false","GOOGLE_CLIENT_ID=test-client","GOOGLE_CLIENT_SECRET=test-secret"})
+@SpringBootTest(properties={"app.demo.seed=false","app.oauth.google.client-id=test-client","app.oauth.google.client-secret=test-secret"})
 @ActiveProfiles("demo")
 @AutoConfigureMockMvc
 @Transactional
@@ -34,10 +34,12 @@ class GoogleLoginIntegrationTest {
     assertThat(a.getRole()).isEqualTo("CUSTOMER");
     assertThat(a.getPhone()).isNull();
     assertThat(a.getMustChangePassword()).isFalse();
+    assertThat(a.isEmailVerified()).isFalse();
+    assertThat(a.requiresEmailOtp()).isTrue();
     assertThat(p.getName()).isEqualTo(a.getEmail());
     assertThat(p.getAuthorities()).extracting("authority").containsExactly("ROLE_CUSTOMER");
     assertThat(users.localPrincipal(identity("sub1","changed@test.vn",true)).getName())
-        .isEqualTo("google@test.vn");
+        .isEqualTo("changed@test.vn");
     assertThat(accounts.findByGoogleSub("sub1").orElseThrow().getId()).isEqualTo(a.getId());
   }
   @Test void refusesLockedOrPrivilegedGoogleAccount() {
@@ -52,6 +54,12 @@ class GoogleLoginIntegrationTest {
   }
   @Test void googleCustomerCanAccessMessaging() throws Exception {
     var principal=users.localPrincipal(identity("chat-google","chat-google@test.vn",true));
+    mvc.perform(get("/api/messages/conversations").with(
+        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(
+          new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(principal,principal.getAuthorities(),"google"))))
+        .andExpect(status().isForbidden());
+    var account=accounts.findByGoogleSub("chat-google").orElseThrow();
+    account.setEmailVerified(true);account.setOtpVerifiedEmail(account.getEmail());accounts.saveAndFlush(account);
     mvc.perform(get("/api/messages/conversations").with(
         org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(
           new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(principal,principal.getAuthorities(),"google"))))
@@ -76,9 +84,29 @@ class GoogleLoginIntegrationTest {
         .isInstanceOf(OAuth2AuthenticationException.class);
     assertThat(accounts.findByGoogleSub("bad")).isEmpty();
   }
+  @Test void googleEmailVerifiedNeverSubstitutesForSanNhaOtp() {
+    users.localPrincipal(identity("legacy-google","legacy-google@test.vn",true));
+    var a=accounts.findByGoogleSub("legacy-google").orElseThrow();
+    a.setEmailVerified(false);accounts.saveAndFlush(a);
+    users.localPrincipal(identity("legacy-google","legacy-google@test.vn",true));
+    assertThat(a.isEmailVerified()).isFalse();
+    assertThat(a.getOtpVerifiedEmail()).isNull();
+    assertThat(a.requiresEmailOtp()).isTrue();
+  }
+  @Test void changedGoogleEmailCannotTakeOverAnotherAccount() {
+    users.localPrincipal(identity("email-change","original@test.vn",true));
+    Account other=new Account();other.setName("Other");other.setRole("CUSTOMER");
+    other.setEmail("taken@test.vn");other.setPassword("unused");accounts.saveAndFlush(other);
+    assertThatThrownBy(()->users.localPrincipal(identity("email-change","taken@test.vn",true)))
+        .isInstanceOf(OAuth2AuthenticationException.class);
+    assertThat(accounts.findByGoogleSub("email-change").orElseThrow().getEmail()).isEqualTo("original@test.vn");
+  }
   @Test void redirectsToRealGoogleAccountChooser() throws Exception {
     mvc.perform(get("/login")).andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("/oauth2/authorization/google")));
+        .andExpect(model().attribute("googleEnabled",true))
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("/oauth2/authorization/google")))
+        .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(
+            "Đăng nhập Google chưa được cấu hình trên máy chủ."))));
     mvc.perform(get("/oauth2/authorization/google")).andExpect(status().is3xxRedirection())
         .andExpect(header().string("Location",org.hamcrest.Matchers.allOf(
           org.hamcrest.Matchers.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"),
@@ -106,6 +134,24 @@ class GoogleLoginIntegrationTest {
   }
   @Test void callbackWithoutStateFails() throws Exception {
     mvc.perform(get("/login/oauth2/code/google").param("code","fake").param("state","fake"))
-        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?google_error=failed"));
+        .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?google_error=session"));
+  }
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({
+    "credentials,Google từ chối xác thực ứng dụng",
+    "session,Phiên đăng nhập Google không còn hợp lệ",
+    "identity,Không thể xác minh danh tính hoặc email Google",
+    "email_conflict,hệ thống không tự liên kết tài khoản",
+    "account_restricted,Tài khoản không được phép đăng nhập Google",
+    "registration_conflict,xung đột dữ liệu",
+    "unavailable,Máy chủ chưa kết nối được với Google",
+    "cancelled,Bạn chưa cấp quyền đăng nhập Google",
+    "unsafe-untrusted-provider-value,Không thể đăng nhập Google"
+  })
+  void failurePageShowsOnlyTheSafeReason(String code,String message)throws Exception {
+    mvc.perform(get("/login").param("google_error",code))
+        .andExpect(status().isOk())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString(message)))
+        .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("unsafe-untrusted-provider-value"))));
   }
 }

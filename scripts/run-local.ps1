@@ -5,22 +5,20 @@ param(
  [switch]$Restart,
  [switch]$SkipBuild,
  [switch]$ForgetCredentials,
- [switch]$NoRemember
+ [switch]$NoRemember,
+ [switch]$NoBrowser,
+ [switch]$SkipProviderProbe
 )
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 $jar=Join-Path $repo 'target/sports-court-booking-1.0.0.jar'
-. (Join-Path $PSScriptRoot 'local-credentials.ps1')
+. (Join-Path $PSScriptRoot 'local-settings.ps1')
+. (Join-Path $PSScriptRoot 'local-mysql.ps1')
 $vaultTarget='SanNha/localhost8082'
-if($ForgetCredentials){[SanNhaLocalVault]::Delete($vaultTarget);Write-Host 'Saved local credentials removed. Running website unchanged.';return}
+if($ForgetCredentials){throw 'Use setup-local.ps1 -Update to replace saved credentials. Existing vault and DPAPI settings were preserved.'}
 $saved=@{}
-if(-not $NoRemember){
- try {
-  $stored=[SanNhaLocalVault]::Read($vaultTarget)
-  if($stored){$decoded=$stored | ConvertFrom-Json;foreach($property in $decoded.PSObject.Properties){$saved[$property.Name]=[string]$property.Value}}
- } catch {Write-Host 'Local vault unavailable; secure prompts will be used.'}
- finally {$stored=$null;$decoded=$null}
-}
+if(-not $NoRemember){$saved=Read-LocalConfig}
+if($saved.DB_NAME -and -not $PSBoundParameters.ContainsKey('DatabaseName')){$DatabaseName=$saved.DB_NAME}
 $process=$null
 $started=$false
 $secretObjects=@()
@@ -64,6 +62,7 @@ try {
  # Stop only the recognizable San Nha JAR bound explicitly to local port 8082.
  $running=@(Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object {
   $_.CommandLine -match 'sports-court-booking-1[.]0[.]0[.]jar' -and
+  $_.CommandLine.Contains($jar) -and
   $_.CommandLine -match '--server[.]port=8082(?:\s|$)' -and
   $_.CommandLine -match '--spring[.]profiles[.]active=mysql(?:\s|$)'
  })
@@ -82,6 +81,7 @@ try {
 
  # Reuse process environment, then user environment; never display values.
  function Existing([string]$Name) {
+  if($saved.ContainsKey($Name) -and -not [string]::IsNullOrWhiteSpace($saved[$Name])){return $saved[$Name]}
   $value=[Environment]::GetEnvironmentVariable($Name,'Process')
   if([string]::IsNullOrWhiteSpace($value)){$value=[Environment]::GetEnvironmentVariable($Name,'User')}
   if([string]::IsNullOrWhiteSpace($value) -and $saved.ContainsKey($Name)){$value=$saved[$Name]}
@@ -105,7 +105,7 @@ try {
  $model=Existing 'GEMINI_MODEL'
  $redactions=@($databasePassword,$googleSecret,$geminiKey) | Where-Object {$_}
  if(-not (Has-HeaderSafeValue $googleSecret) -or -not (Has-HeaderSafeValue $geminiKey)){throw 'Invalid secret format; values are not printed.'}
- if($geminiKey){
+ if($geminiKey -and -not $SkipProviderProbe){
   Add-Type -AssemblyName System.Net.Http
   $probe=[Net.Http.HttpClient]::new();$probe.Timeout=[TimeSpan]::FromSeconds(20)
   [void]$probe.DefaultRequestHeaders.TryAddWithoutValidation('x-goog-api-key',$geminiKey)
@@ -140,9 +140,23 @@ try {
    # Keep configured credentials on transient provider/network errors; later chats can recover.
    if($model -cnotmatch '^gemini-[A-Za-z0-9.-]{1,70}$'){$model=''}
   } finally {$probe.Dispose()}
- } else {$model='';Write-Host 'GEMINI_API_KEY missing: AI unavailable.'}
+ } elseif(-not $geminiKey) {$model='';Write-Host 'GEMINI_API_KEY missing: AI unavailable.'}
  if(-not $clientId){Write-Host 'Google credentials missing: Google login unavailable.'}
 
+ $smtp=@{}
+ foreach($name in @('SPRING_MAIL_HOST','SPRING_MAIL_PORT','SPRING_MAIL_USERNAME','SPRING_MAIL_PASSWORD','SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH','SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE')){
+  $smtp[$name]=Existing $name
+  if(-not $smtp[$name]){throw ('Missing '+$name+'. Run scripts/setup-local.ps1 first.')}
+ }
+ $redactions+=,$smtp.SPRING_MAIL_PASSWORD
+ $history=Invoke-LocalMysql ("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='"+$DatabaseName+"' AND table_name='flyway_schema_history';") $DatabaseUser $databasePassword
+ if($history -ne '1'){throw 'Existing database has no Flyway history. No import/reset/baseline was attempted. Inspect the database first.'}
+ $failed=Invoke-LocalMysql ("SELECT COUNT(*) FROM "+$DatabaseName+".flyway_schema_history WHERE success=0;") $DatabaseUser $databasePassword
+ if($failed -ne '0'){throw 'Flyway history contains failed migrations. Database unchanged; inspect first.'}
+ $highest=Invoke-LocalMysql ("SELECT COALESCE(MAX(CAST(version AS UNSIGNED)),0) FROM "+$DatabaseName+".flyway_schema_history WHERE success=1;") $DatabaseUser $databasePassword
+ $latestMigration=(Get-ChildItem (Join-Path $repo 'src/main/resources/db/migration') -Filter 'V*__*.sql' | ForEach-Object {if($_.Name -match '^V(\d+)__'){[int]$Matches[1]}} | Measure-Object -Maximum).Maximum
+ if([int]$highest -lt $latestMigration){Backup-LocalBeforeMigration $DatabaseName $DatabaseUser $databasePassword}
+ Write-Host 'Local MySQL connection/history checked. Flyway will validate checksums and apply pending migrations; schema validation only, no reset.'
  $info=[Diagnostics.ProcessStartInfo]::new()
  $info.FileName=(Get-Command java -ErrorAction Stop).Source
  $info.Arguments='-jar "'+$jar+'" --spring.profiles.active=mysql --server.port=8082 --server.address=127.0.0.1 --spring.jpa.hibernate.ddl-auto=validate --spring.flyway.enabled=true --app.admin.bootstrap=false --app.owner.create=false --app.demo.seed=false --spring.mvc.log-request-details=false --logging.level.org.springframework.web=WARN --logging.level.org.springframework.security=INFO --logging.level.org.hibernate.SQL=WARN'
@@ -168,6 +182,13 @@ try {
  foreach($name in @('SPRING_APPLICATION_JSON','SPRING_DATASOURCE_URL','SPRING_DATASOURCE_USERNAME','SPRING_DATASOURCE_PASSWORD','SPRING_FLYWAY_URL','SPRING_FLYWAY_USER','SPRING_FLYWAY_PASSWORD','JDK_JAVA_OPTIONS')){
   $info.EnvironmentVariables.Remove($name)
  }
+ foreach($entry in $smtp.GetEnumerator()){$variables[$entry.Key]=$entry.Value}
+ $variables['SPRING_DATASOURCE_URL']=$variables.DB_URL
+ $variables['SPRING_DATASOURCE_USERNAME']=$variables.DB_USERNAME
+ $variables['SPRING_DATASOURCE_PASSWORD']=$variables.DB_PASSWORD
+ foreach($name in @($info.EnvironmentVariables.Keys)){
+  if($name -match '^(APP_OAUTH_GOOGLE_|SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_|APP_AI_GEMINI_|SPRING_CONFIG_|SPRING_FLYWAY_|SPRING_DATASOURCE_|SPRING_JPA_)'){$info.EnvironmentVariables.Remove($name)}
+ }
  foreach($entry in $variables.GetEnumerator()){$info.EnvironmentVariables[$entry.Key]=[string]$entry.Value}
  $process=[Diagnostics.Process]::new();$process.StartInfo=$info
  [void]$process.Start();$started=$true
@@ -187,12 +208,14 @@ try {
     Write-Host 'Status checks do not validate Google credentials or Gemini quota. Test one login and one chat in the browser.'
     if(-not $NoRemember){
      try {
-      $remember=@{DB_USERNAME=$DatabaseUser;DB_PASSWORD=$databasePassword;GOOGLE_CLIENT_ID=$clientId;GOOGLE_CLIENT_SECRET=$googleSecret;GEMINI_API_KEY=$geminiKey;GEMINI_MODEL=$model}
-      [SanNhaLocalVault]::Write($vaultTarget,($remember | ConvertTo-Json -Compress))
-      Write-Host 'Local configuration saved in Windows Credential Manager. Next launch will reuse it.'
+      $remember=@{DB_NAME=$DatabaseName;DB_USERNAME=$DatabaseUser;DB_PASSWORD=$databasePassword;GOOGLE_CLIENT_ID=$clientId;GOOGLE_CLIENT_SECRET=$googleSecret;GEMINI_API_KEY=$geminiKey;GEMINI_MODEL=$model}
+      foreach($entry in $smtp.GetEnumerator()){$remember[$entry.Key]=$entry.Value}
+      Save-LocalConfig $remember
+      Write-Host 'Local DPAPI configuration saved for the next terminal session.'
      } catch {Write-Host 'Could not save local vault; website continues. No secrets were printed.'}
      finally {if($remember){$remember.Clear()}}
     }
+    if(-not $NoBrowser){Start-Process 'http://localhost:8082/login'}
     $reported=$true
    }
    $nextCheck=[DateTime]::UtcNow.AddSeconds(3)

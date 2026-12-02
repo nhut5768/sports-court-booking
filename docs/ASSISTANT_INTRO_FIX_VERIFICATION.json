@@ -1,0 +1,227 @@
+{
+  "date": "2026-12-01",
+  "status": "REQUESTED_BOOKING_ACCEPTANCE_PASS_HISTORICAL_FAILURE_UNCONFIRMED",
+  "productionTouched": false,
+  "committed": false,
+  "pushed": false,
+  "deployed": false,
+  "paymentTransferredOrConfirmed": false,
+  "incident": {
+    "originalFailureReproduced": false,
+    "baselineHttpStatus": 200,
+    "baselineElapsedMs": 4342,
+    "historicalCause": "UNCONFIRMED: previous demo did not retain stage/HTTP diagnostics; no quota conclusion",
+    "confirmedDefects": [
+      "Vietnamese clarification phrase 2 dieu / 2 dia diem falsely matched currency branch; fixed Unicode word boundary and regression tested",
+      "Retry discarded original requestId after newer messages; fixed immutable payload reuse and bubble deduplication",
+      "Retry button was outside chat bubble styling; fixed 44px action styling, busy state and draft preservation"
+    ]
+  },
+  "configuration": {
+    "model": "gemini-3-flash-preview",
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent",
+    "modelChanged": false,
+    "endpointChanged": false,
+    "timeoutChanged": false,
+    "requestTimeoutMs": 25000,
+    "automaticRetry": false
+  },
+  "realAi": {
+    "bookingAcceptance": "PASS",
+    "mocked": false,
+    "finalNaturalMessages": 3,
+    "finalProviderCalls": 4,
+    "totalProviderCallsThisTask": 9,
+    "events": [
+      {
+        "id": "26566c6a-d369-4305-9ceb-69ac41fe95b3",
+        "model": "gemini-3-flash-preview",
+        "endpointHost": "generativelanguage.googleapis.com",
+        "httpStatus": 200,
+        "finishReason": "STOP",
+        "functions": [
+          "ask_customer"
+        ],
+        "stage": "COMPLETE",
+        "elapsedMs": 2854,
+        "thoughtTokens": 122,
+        "result": "OK"
+      },
+      {
+        "id": "e48d6185-4e34-4d0d-bd52-8f5264d6cbe9",
+        "model": "gemini-3-flash-preview",
+        "endpointHost": "generativelanguage.googleapis.com",
+        "httpStatus": 200,
+        "finishReason": "STOP",
+        "functions": [
+          "assistant_tool"
+        ],
+        "stage": "COMPLETE",
+        "elapsedMs": 2044,
+        "thoughtTokens": 179,
+        "result": "OK"
+      },
+      {
+        "id": "e28ebc7c-f74f-46fb-8235-95cd79747335",
+        "model": "gemini-3-flash-preview",
+        "endpointHost": "generativelanguage.googleapis.com",
+        "httpStatus": 200,
+        "finishReason": "STOP",
+        "functions": [
+          "respond_customer"
+        ],
+        "stage": "COMPLETE",
+        "elapsedMs": 2215,
+        "thoughtTokens": 97,
+        "result": "OK"
+      },
+      {
+        "id": "764012ac-75d6-4ea4-b583-1066a3fa25d4",
+        "model": "gemini-3-flash-preview",
+        "endpointHost": "generativelanguage.googleapis.com",
+        "httpStatus": 200,
+        "finishReason": "STOP",
+        "functions": [
+          "assistant_tool"
+        ],
+        "stage": "COMPLETE",
+        "elapsedMs": 1948,
+        "thoughtTokens": 190,
+        "result": "OK"
+      }
+    ],
+    "results": [
+      {
+        "status": 200,
+        "answer": "Chào bạn, bạn muốn đặt sân cho môn thể thao nào và ở khu vực nào ạ?",
+        "kind": "clarification",
+        "aiCalls": 1,
+        "hasQuote": false,
+        "hasReceipt": false,
+        "hasStep": false,
+        "mocked": false
+      },
+      {
+        "status": 200,
+        "answer": "Dạ, ngày mai (02/12) từ 18h đến 20h tại Bình Thạnh, mình tìm thấy 2 sân cầu lông phù hợp với ngân sách 300.000đ của bạn:\n\n1. **Bình Thạnh · Sân 1**: Tổng cộng 200.000đ cho cả buổi.\n2. **Bình Thạnh · Sân 2**: Tổng cộng 240.000đ cho cả buổi.\n\nCả hai sân đều có địa chỉ tại khu vực Bình Thạnh. Bạn muốn chọn sân nào để mình chuẩn bị phiếu đặt sân cho bạn ạ?",
+        "aiCalls": 3,
+        "options": [
+          {
+            "courtId": 5,
+            "name": "Bình Thạnh · Sân 1",
+            "venue": "Bình Thạnh · Sân 1",
+            "address": "Địa chỉ test · Bình Thạnh",
+            "image": null,
+            "date": "2026-12-02",
+            "hours": [
+              18,
+              19
+            ],
+            "total": 200000,
+            "url": "/courts/5?date=2026-12-02"
+          },
+          {
+            "courtId": 6,
+            "name": "Bình Thạnh · Sân 2",
+            "venue": "Bình Thạnh · Sân 2",
+            "address": "Địa chỉ test · Bình Thạnh",
+            "image": null,
+            "date": "2026-12-02",
+            "hours": [
+              18,
+              19
+            ],
+            "total": 240000,
+            "url": "/courts/6?date=2026-12-02"
+          }
+        ],
+        "hasQuote": false,
+        "hasReceipt": false,
+        "hasStep": false,
+        "mocked": false
+      },
+      {
+        "status": 200,
+        "code": "QUOTE",
+        "answer": "Kiểm tra từng giờ, tổng tiền và chính sách. Phiếu có hạn 5 phút; chưa giữ chỗ.",
+        "aiCalls": 4,
+        "hasQuote": true,
+        "hasReceipt": false,
+        "hasStep": false,
+        "mocked": false
+      }
+    ],
+    "rawReport": "target/assistant-intro-live/report.json",
+    "rawOverallStatus": "UNVERIFIED",
+    "rawExtraCleanupUiWarning": "Timed out: !!document.querySelector(\".sn-ai-cancel-quote:not([data-invalidated=true])\")",
+    "qaBookingCancelled": true,
+    "note": "Raw script retains UNVERIFIED for an extra cleanup touch that did not dispatch during QR layout changes. Requested AI search/quote/confirm passed. Separate zero-AI UI cleanup test passed after waiting for QR."
+  },
+  "tests": {
+    "status": "PASS",
+    "total": 109,
+    "suites": [
+      {
+        "name": "AiIntentClientTest",
+        "tests": 39,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "name": "AssistantBookingIntegrationTest",
+        "tests": 39,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "name": "AssistantConversationIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0
+      },
+      {
+        "name": "AssistantIntegrationTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0
+      }
+    ],
+    "log": "target/assistant-intro-final-tests.log"
+  },
+  "retryUi": {
+    "status": "PASS",
+    "checks": 14,
+    "mode": "MOCK_HTTP_NETWORK_FAILURES",
+    "realAiCalls": 0,
+    "report": "target/assistant-retry-ui/report.json"
+  },
+  "cleanupUi": {
+    "status": "PASS",
+    "checks": 8,
+    "mode": "ACTUAL_H2_BACKEND_WITH_MOCKED_RESULT_PRESENTATION",
+    "realAiCalls": 0,
+    "report": "target/assistant-cancel-qa/report.json"
+  },
+  "diffCheck": "PASS",
+  "javascriptSyntax": "PASS",
+  "demo": {
+    "url": "http://127.0.0.1:18091",
+    "pid": 26612,
+    "database": "fresh isolated H2",
+    "mode": "REAL_GEMINI",
+    "health": {
+      "modelConfigured": true,
+      "keyLeakFound": false,
+      "keyConfigured": true,
+      "health": "UP",
+      "configurationCode": "READY"
+    },
+    "newDemoProviderCalls": 0,
+    "qaDatabaseDiscarded": true
+  },
+  "limitations": [
+    "Cannot retroactively establish the cause of the original intermittent error",
+    "Last live script extra cancellation touch is not marked PASS; separate backend/UI QA verifies it with zero AI calls",
+    "No guarantee against future provider timeouts; no model or timeout change used to hide errors"
+  ]
+}

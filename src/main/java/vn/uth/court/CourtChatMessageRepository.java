@@ -20,4 +20,8 @@ public interface CourtChatMessageRepository extends JpaRepository<CourtChatMessa
   long unread(@Param("conversation") Long conversation,@Param("actor") Long actor,@Param("through") long through);
   @Query("select count(m) from CourtChatMessage m join m.conversation c where m.sender.id<>:actor and ((c.customer.id=:actor and m.id>c.customerReadThrough) or (c.owner.id=:actor and m.id>c.ownerReadThrough))")
   long totalUnread(@Param("actor") Long actor);
+  @Query("select coalesce(max(m.id),0) from CourtChatMessage m join m.conversation c where m.sender.id<>:actor and m.messageKind='HUMAN' and (c.customer.id=:actor or c.owner.id=:actor)")
+  long latestIncoming(@Param("actor") Long actor);
+  @Query("select m from CourtChatMessage m join m.conversation c where m.id>:after and m.id<=:head and m.sender.id<>:actor and m.messageKind='HUMAN' and ((c.customer.id=:actor and m.id>c.customerReadThrough) or (c.owner.id=:actor and m.id>c.ownerReadThrough)) order by m.id")
+  List<CourtChatMessage> incomingUnread(@Param("actor") Long actor,@Param("after") long after,@Param("head") long head,Pageable page);
 }

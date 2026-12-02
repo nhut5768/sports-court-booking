@@ -3,6 +3,12 @@ package vn.uth.court;
 import jakarta.validation.constraints.*;
 
 public class RegistrationForm {
+  private boolean ownerTermsAccepted;
+  private String ownerTermsVersion;
+  public boolean isOwnerTermsAccepted(){return ownerTermsAccepted;}
+  public void setOwnerTermsAccepted(boolean value){ownerTermsAccepted=value;}
+  public String getOwnerTermsVersion(){return ownerTermsVersion;}
+  public void setOwnerTermsVersion(String value){ownerTermsVersion=value;}
   @NotBlank(message = "Vui lòng nhập họ tên")
   @Size(max = 100)
   public String name;

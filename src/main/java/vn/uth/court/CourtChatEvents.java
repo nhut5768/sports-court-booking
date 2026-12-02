@@ -24,35 +24,52 @@ public class CourtChatEvents {
   private final AccountRepository accounts;
   public CourtChatEvents(AccountRepository accounts) { this.accounts=accounts; heartbeat.scheduleAtFixedRate(this::ping,15,15,TimeUnit.SECONDS); }
   public synchronized SseEmitter subscribe(Account account,HttpSession session) {
-    if(subscribers.size()>=2000||subscribers.stream().filter(s->s.accountId==account.getId()).count()>=3)
+    if(subscribers.size()>=2000||subscribers.stream().filter(s->s.accountId==account.getId()).count()>=6)
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Đã mở quá nhiều cửa sổ tin nhắn.");
     var emitter=new SseEmitter(300000L);var subscription=new Subscription(account.getId(),account.getEmail(),account.getSecurityVersion(),session,emitter);
     if(!valid(subscription))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Vui lòng đăng nhập lại.");
     subscribers.add(subscription);
     emitter.onCompletion(()->subscribers.remove(subscription));
-    emitter.onTimeout(()->{subscribers.remove(subscription);emitter.complete();});
+    emitter.onTimeout(()->close(subscription));
     emitter.onError(error->subscribers.remove(subscription));
     send(subscription,"ready",Map.of("connected",true));return emitter;
   }
   private boolean valid(Subscription s) {
     try {
       var account=accounts.findById(s.accountId).orElse(null);
-      if(account==null||account.isLocked()||account.getSecurityVersion()!=s.version)return false;
+      if(account==null||account.isLocked()||!Set.of("CUSTOMER","OWNER").contains(account.getRole())||account.getSecurityVersion()!=s.version)return false;
       var stored=s.session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
       return stored instanceof SecurityContext context && context.getAuthentication()!=null
-          && context.getAuthentication().isAuthenticated() && s.email.equals(context.getAuthentication().getName());
+          && context.getAuthentication().isAuthenticated() && s.email.equals(context.getAuthentication().getName())
+          && context.getAuthentication().getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_"+account.getRole()));
     } catch(RuntimeException ex) { return false; }
+  }
+  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+  public void deleted(AdminAccountService.Deleted event) {
+    for(var s:subscribers)if(s.accountId==event.accountId()){
+      try{s.session.invalidate();}catch(IllegalStateException ignored){}
+      close(s);
+    }
   }
   @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
   public void committed(CourtMessagingService.Changed event) {
     for(var s:subscribers) if(s.accountId==event.customerId()||s.accountId==event.ownerId())
       send(s,"message",Map.of("conversationId",event.conversationId()));
   }
-  private void ping() { for(var s:subscribers)send(s,"heartbeat",Map.of("connected",true)); }
-  private void send(Subscription s,String type,Object data) {
-    if(!valid(s)){subscribers.remove(s);s.emitter.complete();return;}
-    try { s.emitter.send(SseEmitter.event().name(type).data(data)); }
-    catch(IOException|IllegalStateException ex){subscribers.remove(s);s.emitter.complete();}
+  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+  public void read(CourtMessagingService.ReadChanged event) {
+    for(var s:subscribers)if(s.accountId==event.accountId())send(s,"read",Map.of("conversationId",event.conversationId()));
   }
-  @PreDestroy public void stop() { heartbeat.shutdownNow();for(var s:subscribers)s.emitter.complete();subscribers.clear(); }
+  private void ping() { for(var s:subscribers)send(s,"heartbeat",Map.of("connected",true)); }
+  private void close(Subscription s) {
+    subscribers.remove(s);
+    // A disconnected servlet stream may already have completed on another thread.
+    try{s.emitter.complete();}catch(IllegalStateException ignored){}
+  }
+  private void send(Subscription s,String type,Object data) {
+    if(!valid(s)){close(s);return;}
+    try { s.emitter.send(SseEmitter.event().name(type).data(data)); }
+    catch(IOException|IllegalStateException ex){close(s);}
+  }
+  @PreDestroy public void stop() { heartbeat.shutdownNow();for(var s:subscribers)close(s);subscribers.clear(); }
 }

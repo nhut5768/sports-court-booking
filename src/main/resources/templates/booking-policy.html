@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Chính sách đặt sân')}"></head>
+<body class="sn-app">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space">
+ <section class="surface">
+  <h1>Chính sách đặt sân</h1>
+  <p th:text="${policy}"></p>
+  <p>Giá và giờ trống được kiểm tra lại khi xác nhận. Phiếu tư vấn có hạn 5 phút và chưa giữ chỗ. Chỉ nút Xác nhận đặt sân mới tạo đơn.</p>
+  <a href="/" class="btn btn-primary">Tìm sân</a>
+ </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách vãng lai" as guest
+actor "Khách hàng" as cust
+actor "Trợ lý AI (Groq)" as ai <<hệ thống>>
+actor "Chủ sân" as owner
+actor "Quản trị viên" as admin
+actor "Bộ hẹn giờ" as timer <<hệ thống>>
+rectangle "Hệ thống Sân Nhà" {
+  usecase "Hỏi trợ lý AI" as p3
+  usecase "Tìm và xem sân" as p1
+  usecase "Đăng ký, đăng nhập" as p2
+  usecase "Đặt sân và chuyển cọc" as p4
+  usecase "Hủy đơn, đánh giá sân" as p5
+  usecase "Nhắn tin khách – chủ sân" as p6
+  usecase "Quản lý địa điểm, sân con" as p7
+  usecase "Xử lý đơn, xác nhận cọc" as p8
+  usecase "Doanh thu và phí nền tảng" as p9
+  usecase "Duyệt hồ sơ chủ sân" as p10
+  usecase "Quản trị tài khoản, nhật ký" as p11
+  usecase "Tự hủy đơn quá hạn cọc" as p12
+}
+cust --|> guest
+guest -- p1
+guest -- p2
+guest -- p3
+ai -- p3
+cust -- p4
+cust -- p5
+cust -- p6
+owner -- p6
+owner -- p7
+owner -- p8
+owner -- p9
+admin -- p9
+admin -- p10
+admin -- p11
+timer -- p12
+@enduml

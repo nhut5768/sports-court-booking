@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách vãng lai" as guest
+actor "Khách hàng" as cust
+actor "Nhà cung cấp AI (Groq)" as ai <<hệ thống>>
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC31 Hỏi bằng ngôn ngữ tự nhiên" as c1
+  usecase "UC32 Hiểu ý định câu hỏi" as c2
+  usecase "UC33 Đối chiếu với dữ liệu thật" as c3
+  usecase "UC34 Tìm sân theo từng bước" as c4
+  usecase "UC35 Xem đánh giá sân qua trợ lý" as c5
+  usecase "UC36 Xóa lịch sử trò chuyện" as c6
+  usecase "UC37 Chọn sân, lập phiếu đặt" as c7
+  usecase "UC38 Xác nhận phiếu để đặt sân" as c8
+  usecase "UC39 Xem đơn của tôi" as c10
+  usecase "UC40 Xem hậu quả, xác nhận hủy đơn" as c11
+}
+cust --|> guest
+guest -- c1
+guest -- c4
+guest -- c5
+guest -- c6
+ai -- c2
+cust -- c7
+cust -- c8
+cust -- c10
+cust -- c11
+c1 .> c2 : <<include>>
+c1 .> c3 : <<include>>
+@enduml

@@ -2,7 +2,7 @@
 
 Múi giờ nghiệp vụ: **Asia/Ho_Chi_Minh**. Schema do **Flyway** quản lý: `src/main/resources/db/migration/V1__init.sql`.
 
-Profile `mysql`: `ddl-auto=validate`, Flyway bật.<br>
+Profile `mysql`: `ddl-auto=validate`, Flyway bật.  
 Profile `demo`: H2 trong bộ nhớ, `ddl-auto=create-drop`, Flyway tắt — **chỉ minh họa**, mất dữ liệu khi tắt app.
 
 ## Sơ đồ quan hệ (ERD)

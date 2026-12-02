@@ -23,18 +23,20 @@ class RegistrationFlowsTest {
  @Autowired CourtRepository courts;
  static final String PASS="OwnerSelfSet123!";
  @ParameterizedTest @ValueSource(strings={"ADMIN","CUSTOMER","OWNER"})
- void ownerRegistrationIgnoresClientRoleAndGoesStraightToOwnerAfterLogin(String requested)throws Exception{
+ void ownerRegistrationIgnoresClientRoleAndWaitsForApprovalAfterOtp(String requested)throws Exception{
   String email="owner-"+requested.toLowerCase()+"@signup.test";
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Independent Owner").param("email",email)
+  mvc.perform(post("/register/owner").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Independent Owner").param("email",email)
     .param("phone","0904445566").param("password",PASS).param("role",requested).param("mustChangePassword","true"))
     .andExpect(redirectedUrl("/login?owner_registered"));
   var a=accounts.findByEmail(email).orElseThrow();
+  assertThat(a.isEmailVerificationRequired()).isTrue();assertThat(a.isEmailVerified()).isFalse();
+  a.setEmailVerified(true);accounts.saveAndFlush(a);
   assertThat(a.getRole()).isEqualTo("OWNER");assertThat(a.getMustChangePassword()).isFalse();assertThat(a.isLocked()).isFalse();
   assertThat(courts.countByOwnerId(a.getId())).isZero();
   var login=mvc.perform(post("/login").with(csrf()).param("username",email).param("password",PASS))
-    .andExpect(redirectedUrl("/owner")).andReturn();
+    .andExpect(redirectedUrl("/owner/application")).andReturn();
   mvc.perform(get("/owner").session((org.springframework.mock.web.MockHttpSession)login.getRequest().getSession()))
-    .andExpect(status().isOk());
+    .andExpect(redirectedUrl("/owner/application"));
  }
  @ParameterizedTest @ValueSource(strings={"/register","/register/customer"})
  void customerRegistrationCannotRequestAdminOrOwner(String path)throws Exception{
@@ -49,7 +51,7 @@ class RegistrationFlowsTest {
     .param("phone","0906667788").param("password",PASS)).andExpect(status().is3xxRedirection());
   var original=accounts.findByEmail("existing@signup.test").orElseThrow();original.setGoogleSub("linked-sub");accounts.saveAndFlush(original);
   String hash=original.getPassword();
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Other Owner").param("email","EXISTING@signup.test")
+  mvc.perform(post("/register/owner").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Other Owner").param("email","EXISTING@signup.test")
     .param("phone","0907778899").param("password",PASS).param("role","OWNER")).andExpect(status().isOk()).andExpect(view().name("register-owner"));
   assertThat(accounts.findByEmail("existing@signup.test").orElseThrow().getRole()).isEqualTo("CUSTOMER");
   assertThat(original.getPassword()).isEqualTo(hash);assertThat(accounts.count()).isEqualTo(1);
@@ -63,11 +65,12 @@ class RegistrationFlowsTest {
  @Test void twoSelfRegisteredOwnersAreIndependent()throws Exception{
   int i=0;
   for(String email:List.of("first@signup.test","second@signup.test")){
-   mvc.perform(post("/register/owner").with(csrf()).param("name","Owner "+i).param("email",email)
+   mvc.perform(post("/register/owner").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Owner "+i).param("email",email)
      .param("phone",i++==0?"0908889900":"0909990011").param("password",PASS)).andExpect(status().is3xxRedirection());
   }
   var one=accounts.findByEmail("first@signup.test").orElseThrow();
   var two=accounts.findByEmail("second@signup.test").orElseThrow();
+  one.setEmailVerified(true);two.setEmailVerified(true);one.setOwnerApprovalStatus("APPROVED");two.setOwnerApprovalStatus("APPROVED");accounts.saveAllAndFlush(List.of(one,two));
   org.springframework.mock.web.MockHttpSession firstSession=null;
   for(var owner:List.of(one,two)){
    var login=mvc.perform(post("/login").with(csrf()).param("username",owner.getEmail()).param("password",PASS)).andReturn();

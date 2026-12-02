@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Địa điểm & sân con')}"></head>
+<body class="sn-app sn-owner sn-venue-workspace">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space venue-workspace">
+  <div class="venue-page-heading"><div><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Địa điểm &amp; sân con</h1><p class="muted">Chọn địa điểm để quản lý sân con, lịch và bảng giá.</p></div><a class="btn btn-primary" th:href="@{/owner/venues(create=true)}">+ Thêm địa điểm</a></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <section class="venue-cards" aria-label="Địa điểm của tôi" th:unless="${#lists.isEmpty(venueCards)}">
+    <article class="venue-card" th:each="card:${venueCards}" th:attr="data-venue-id=${card.venue.id}">
+      <img class="venue-card-cover" th:if="${card.cover!=null}" th:src="@{/media/courts/{id}/{file}(id=${card.cover.court.id},file=${card.cover.storedName},width=480)}" alt="" loading="lazy">
+      <div class="venue-card-placeholder" th:unless="${card.cover!=null}" aria-hidden="true"><svg th:replace="~{fragments :: icon('court')}"></svg><span>SÂN NHÀ</span></div>
+      <div class="venue-card-content"><span class="venue-status" th:classappend="${card.active==0?'is-muted':''}" th:text="${card.status()}"></span><h2 th:text="${card.venue.name}"></h2><p class="venue-address"><svg th:replace="~{fragments :: icon('pin')}"></svg><span th:text="${card.venue.address}+' · '+${card.venue.area}"></span></p>
+      <div class="venue-card-bottom"><strong th:text="|${card.count} sân con|"></strong><a class="btn btn-outline-success" th:href="@{/owner/venues/{id}(id=${card.venue.id})}" th:aria-label="'Quản lý '+${card.venue.name}">Quản lý <span aria-hidden="true">→</span></a></div></div>
+    </article>
+  </section>
+  <section class="surface venue-empty" th:if="${#lists.isEmpty(venueCards)}"><svg th:replace="~{fragments :: icon('court')}"></svg><h2>Địa điểm đầu tiên của bạn</h2><p>Thêm địa điểm, sau đó tạo các sân con với lịch và giá riêng.</p><a class="btn btn-primary" th:href="@{/owner/venues(create=true)}">+ Thêm địa điểm</a></section>
+  <dialog class="venue-editor" open data-venue-dialog th:if="${createVenue}" aria-labelledby="venue-dialog-title">
+    <div class="venue-dialog-heading"><div><p class="eyebrow text-green">ĐỊA ĐIỂM MỚI</p><h2 id="venue-dialog-title">Thêm địa điểm</h2></div><a class="venue-dialog-close" th:href="@{/owner/venues}" aria-label="Đóng panel">×</a></div>
+    <form class="venue-settings-form" method="post" th:action="@{/owner/venues}" th:object="${venueForm}"><th:block th:replace="~{owner-venue-parts :: venueFields}"></th:block><p class="muted">Bạn có thể thêm sân con sau khi lưu địa điểm.</p><button class="btn btn-primary" type="submit">Lưu địa điểm</button><a class="btn btn-outline-secondary" th:href="@{/owner/venues}">Hủy</a></form>
+  </dialog>
+</main>
+<script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

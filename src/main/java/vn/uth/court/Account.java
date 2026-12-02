@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "accounts")
 public class Account {
   @Id
@@ -59,11 +60,77 @@ public class Account {
   private boolean locked;
   @Column(nullable=false)
   private long securityVersion;
-  public boolean isLocked() { return locked; }
+  private LocalDateTime deletedAt;
+  private Long deletedBy;
+  @Column(length=250)
+  private String deletionReason;
+  public LocalDateTime getDeletedAt(){return deletedAt;}
+  public Long getDeletedBy(){return deletedBy;}
+  public String getDeletionReason(){return deletionReason;}
+  public boolean isDeleted(){return deletedAt!=null;}
+  void softDelete(Long actor,String reason){
+    deletedAt=LocalDateTime.now(AppConstants.ZONE);deletedBy=actor;deletionReason=reason;locked=true;revokeSessions();
+  }
+  public boolean isLocked() { return locked || isDeleted(); }
   public void setLocked(boolean value) { locked=value; }
   public long getSecurityVersion() { return securityVersion; }
   public void revokeSessions() { securityVersion++; }
   public boolean isAdmin() { return "ADMIN".equals(role); }
+
+  @Column(nullable=false)
+  private boolean emailVerified;
+  @Column(nullable=false)
+  private boolean emailVerificationRequired;
+  public boolean isEmailVerified() { return emailVerified; }
+  public void setEmailVerified(boolean value) { emailVerified=value; }
+  public boolean isEmailVerificationRequired() { return emailVerificationRequired; }
+  public void setEmailVerificationRequired(boolean value) { emailVerificationRequired=value; }
+  // Only a successfully consumed San Nha VERIFY OTP may populate this snapshot.
+  @Column(length=190)
+  private String otpVerifiedEmail;
+  public String getOtpVerifiedEmail() { return otpVerifiedEmail; }
+  public void setOtpVerifiedEmail(String value) { otpVerifiedEmail=value; }
+  public boolean requiresEmailOtp() {
+    return (googleSub!=null && !email.equals(otpVerifiedEmail))
+        || (emailVerificationRequired && !emailVerified);
+  }
+  // Existing accounts retain approval without retroactively verifying their email.
+  @Column(nullable=false)
+  private boolean ownerApprovalRequired;
+  @Column(nullable=false,length=20)
+  private String ownerApprovalStatus="APPROVED";
+  private Long ownerReviewedBy;
+  private LocalDateTime ownerReviewedAt;
+  @Column(length=250)
+  private String ownerReviewReason;
+  public boolean isOwnerApprovalRequired(){return ownerApprovalRequired;}
+  public void setOwnerApprovalRequired(boolean value){ownerApprovalRequired=value;}
+  public String getOwnerApprovalStatus(){return ownerApprovalStatus;}
+  public void setOwnerApprovalStatus(String value){ownerApprovalStatus=value;}
+  public Long getOwnerReviewedBy(){return ownerReviewedBy;}
+  public void setOwnerReviewedBy(Long value){ownerReviewedBy=value;}
+  public LocalDateTime getOwnerReviewedAt(){return ownerReviewedAt;}
+  public void setOwnerReviewedAt(LocalDateTime value){ownerReviewedAt=value;}
+  public String getOwnerReviewReason(){return ownerReviewReason;}
+  public void setOwnerReviewReason(String value){ownerReviewReason=value;}
+  public boolean canManageCourts(){
+    return isOwner()&&!locked&&!requiresEmailOtp()&&hasAcceptedOwnerTerms()&&openingFeeSettled()
+        &&(!ownerApprovalRequired||(emailVerified&&"APPROVED".equals(ownerApprovalStatus)));
+  }
+  @Column(length=40)
+  private String ownerTermsVersion;
+  private LocalDateTime ownerTermsAcceptedAt;
+  public String getOwnerTermsVersion(){return ownerTermsVersion;}
+  public void setOwnerTermsVersion(String value){ownerTermsVersion=value;}
+  public LocalDateTime getOwnerTermsAcceptedAt(){return ownerTermsAcceptedAt;}
+  public void setOwnerTermsAcceptedAt(LocalDateTime value){ownerTermsAcceptedAt=value;}
+  public boolean hasAcceptedOwnerTerms(){return OwnerTerms.VERSION.equals(ownerTermsVersion)&&ownerTermsAcceptedAt!=null;}
+  @Column(nullable=false,length=24)
+  private String openingFeeStatus="EXEMPT_LEGACY";
+  public String getOpeningFeeStatus(){return openingFeeStatus;}
+  public void setOpeningFeeStatus(String value){openingFeeStatus=value;}
+  public boolean openingFeeSettled(){return java.util.Set.of("EXEMPT_LEGACY","NOT_REQUIRED","PAID").contains(openingFeeStatus);}
+  public String openingFeeLabel(){return switch(openingFeeStatus){case "EXEMPT_LEGACY"->"Miễn phí — tài khoản hiện có";case "NOT_REQUIRED"->"Không thu phí khi đăng ký";case "PAID"->"Đã xác nhận hoàn tất phí";case "VOID"->"Không thu phí — hồ sơ bị từ chối";default->"Chưa hoàn tất phí mở tài khoản";};}
 
   @PrePersist
   void onCreate() {

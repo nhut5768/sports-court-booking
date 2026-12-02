@@ -32,9 +32,11 @@
                   th:text="'Đơn #' + ${booking.id}">
             </span>
 
+            <small th:if="${booking.groupKey!=null}">Thuộc nhóm nhiều giờ — thao tác áp dụng cả nhóm</small>
+
             <a class="booking-history-name"
-               th:href="@{/courts/{id}(id=${booking.court.id})}"
-               th:text="${booking.court.name}">
+               th:href="${booking.court.deleted} ? null : @{/courts/{id}(id=${booking.court.id})}"
+               th:text="${booking.court.name} + (${booking.court.deleted} ? ' · Đã xóa' : '')">
               Tên sân
             </a>
 
@@ -89,8 +91,9 @@
                   : booking.status == 'CONFIRMED'
                   ? ''
                   : 'pending'}"
-                th:text="${booking.statusLabel()}">
+                th:text="${booking.holdOverdue?'Hết hạn giữ chỗ':booking.statusLabel()}">
           </span>
+          <small class="booking-hold-deadline" th:if="${booking.status=='DEPOSIT_SENT'}">Khách đã báo chuyển · chờ đối chiếu tiền thực nhận</small>
           <small class="booking-hold-deadline"
                  th:if="${booking.status == 'PENDING_DEPOSIT' and booking.holdUntil != null}"
                  th:text="|Giữ đến ${#temporals.format(booking.holdUntil, 'HH:mm dd/MM/yyyy')}|"></small>

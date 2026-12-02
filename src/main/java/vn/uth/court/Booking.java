@@ -12,6 +12,13 @@ public class Booking {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(length=36) private String groupKey;
+  @Column(length=100,unique=true) private String requestKey;
+  public String getGroupKey(){return groupKey;}
+  public void setGroupKey(String v){groupKey=v;}
+  public String getRequestKey(){return requestKey;}
+  public void setRequestKey(String v){requestKey=v;}
+
   @ManyToOne(optional = false, fetch = FetchType.EAGER)
   private Court court;
 
@@ -190,7 +197,7 @@ public class Booking {
   }
 
   public String transferNote() {
-    return "SANNHA " + id;
+    return groupKey==null ? "SANNHA " + id : "SANNHA G" + groupKey.replace("-", "");
   }
 
   public String statusLabel() {
@@ -203,4 +210,5 @@ public class Booking {
       default -> status;
     };
   }
+  public boolean isHoldOverdue(){return "PENDING_DEPOSIT".equals(status)&&holdUntil!=null&&!LocalDateTime.now(AppConstants.ZONE).isBefore(holdUntil);}
 }

@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-23",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "status": "LOCAL_GUIDED_FLOW_VERIFIED",
+  "tests": {
+    "total": 112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": {
+      "AssistantBookingIntegrationTest": 28,
+      "AssistantIntegrationTest": 17,
+      "AiIntentClientTest": 36,
+      "MultiCourtIntegrationTest": 18,
+      "CourtMessagingIntegrationTest": 10,
+      "AiConfigurationResilienceTest": 3
+    },
+    "note": "Six relevant suites passed. The 45 tests in AssistantBookingIntegrationTest/AssistantIntegrationTest were rerun after the last deterministic-command and cooldown-cache changes. Gemini and quota are mocked."
+  },
+  "checks": {
+    "git_diff_check": "PASS",
+    "javascript_syntax": "PASS",
+    "powershell_demo_script_parse": "PASS",
+    "demo_script_launch": "PASS: scripts/run-assistant-demo.ps1 ran tests then launched local H2 + mocked Gemini",
+    "package": "PASS: mvnw -q -DskipTests package; AssistantFlowService included and test preview excluded",
+    "jar": "target/sports-court-booking-1.0.0.jar",
+    "jar_contents": "New services and V25 migration present; test preview and Mockito configuration excluded",
+    "browser": "PASS: 26 assertions at desktop 1440px and touch mobile 390px/320px, including budget edits after no matches, zero-AI guided search/quote/confirmation/QR, pending deposit, idempotent replay, quota, no automatic retry and guided booking after quota",
+    "browser_evidence": "target/assistant-ui/report.json and PNG screenshots",
+    "secret_log_check": "PASS: submitted secret marker absent from latest test logs; only random diagnostic conversation ID and numeric counts logged"
+  },
+  "important_behavior": [
+    "No bookings on messages/search/selection",
+    "Server quote has random UUID, customer ID, 5-minute expiry and immutable per-hour snapshot",
+    "Confirmation rechecks customer, court, availability and each hourly price under transaction locks",
+    "Changed price returns a replacement quote and requires another explicit confirmation",
+    "Idempotent replay returns original booking IDs; concurrent confirms create only one group",
+    "Second-row insert failure rolls back the complete group",
+    "Booking attendance is committed only by explicit confirmation; money transfer is never reported or confirmed automatically",
+    "Account purge removes related UUID quotes",
+    "AI failure leaves ordinary search/booking and existing quote confirmation usable"
+  ],
+  "limitations": [
+    "Search evaluates at most 200 matching active subcourts and returns the cheapest three from that set",
+    "Courts without uploaded photos show a placeholder",
+    "Expired quotes are unusable but remain stored until account purge; no timed retention job yet",
+    "Local demo parser is a mock for documented examples, not evidence of real Gemini language accuracy"
+  ],
+  "not_verified": [
+    "V25 migration and concurrency on a real MySQL server",
+    "Live Gemini language understanding, permissions, quota and production latency",
+    "Real payment transfer, SMTP delivery or real Google OAuth login",
+    "Production deployment and production acceptance",
+    "Long-lived or cross-instance persisted AI usage analytics; current counters are session scoped"
+  ],
+  "production_deployed": false,
+  "real_accounts_modified": false,
+  "database_imported_or_overwritten": false,
+  "commit_or_push": false,
+  "demo_after_checks": "Stopped; disposable H2 test data discarded. Restart using scripts/run-assistant-demo.ps1.",
+  "previous_implementation_tests": {
+    "total": 127,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": {
+      "AssistantBookingIntegrationTest": 21,
+      "AssistantBookingMigrationTest": 1,
+      "AssistantIntegrationTest": 17,
+      "AiIntentClientTest": 36,
+      "MultiCourtIntegrationTest": 18,
+      "AccountDeletionIntegrationTest": 21,
+      "CourtMessagingIntegrationTest": 10,
+      "AiConfigurationResilienceTest": 3
+    },
+    "note": "Focused suite passed; AssistantBookingIntegrationTest and AssistantIntegrationTest were rerun successfully after the final log redaction changes. Gemini mocked; provider HTTP tests use loopback fake servers."
+  },
+  "guided_flow": {
+    "steps": [
+      "sport",
+      "area",
+      "date",
+      "hours",
+      "budget"
+    ],
+    "provider_dependency": "None for typed choices, simple commands, court selection, quotes, bookings or QR",
+    "source": "BACKEND; interpretedByGemini and aiInvoked distinguish interpretation/failed provider calls; replayed response makes no new AI call",
+    "deduplication": "UUID plus SHA-256 fingerprint, 32 bounded entries, revision check, busy guard; 10-second natural-text duplicate suppression",
+    "retry": "No automatic retry; 60-second provider cooldown, backend choices unaffected",
+    "meter": "Per browser chat session; counts interpreter invocations including errors/backpressure, not Google-confirmed billable requests; reset conditions does not reset counts or cooldown",
+    "browser_ai_calls_before_quota": 0,
+    "browser_ai_calls_after_quota_and_second_booking": 1
+  }
+}

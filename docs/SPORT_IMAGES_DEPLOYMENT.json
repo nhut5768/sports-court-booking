@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-02",
+  "site": "https://sannha.site",
+  "status": "PASS",
+  "image": "sannha:20261202-sport-images",
+  "imageId": "sha256:eb2b3cf373a7250fa5351f30d831761265bc1f54f4f2d9ed6e1839380dfc8506",
+  "previousImage": "sannha:20261202-ai-no-budget",
+  "source": "/opt/sannha-releases/20261202-sport-images",
+  "scope": [
+    "src/main/resources/templates/home.html",
+    "src/main/resources/static/css/platform.css",
+    "src/main/resources/static/images/optimized/pickleball.jpg",
+    "src/main/resources/static/images/optimized/table-tennis.jpg"
+  ],
+  "javaAndMigrationsUnchanged": true,
+  "configurationChanged": "APP_IMAGE only; existing provider and credentials preserved",
+  "backup": {
+    "path": "/var/backups/sannha/pre-sport-images-20261202/20261202T062852Z.6ucUjy",
+    "contents": "database, uploads, Caddy data/config, private release configuration and previous source",
+    "checksumAndArchiveValidation": "PASS",
+    "isolatedMysqlRestore": "PASS",
+    "allTableCountsAndCourtVenueNamesMatch": true,
+    "restoreTarget": "new disposable MySQL 26.10.0 container/volume; network none; removed after verification"
+  },
+  "rollbackCommand": "bash /root/sannha-incoming/sport-images-20261202/release.sh rollback",
+  "rollbackRequiresDatabaseRestore": false,
+  "verification": {
+    "localBuild": "PASS: target/home-sport-images-build.log",
+    "linuxImageBuild": "PASS",
+    "gitDiffCheck": "PASS",
+    "health": "UP",
+    "productionUi": "PASS: 27 checks on 1440px, 390px and 320px",
+    "productionUiReport": "target/home-sport-images-production/report.json",
+    "bothImagesHttp200AndSha256MatchLocal": true,
+    "actualCourtCountsPreserved": true,
+    "zeroCourtImagesVisible": true,
+    "image404Fallback": "PASS",
+    "originalBusinessRecordsUnchanged": true,
+    "productionDatabaseImportedOrOverwritten": false,
+    "realAiCallsForThisRelease": 0
+  },
+  "committed": false,
+  "pushed": false,
+  "paymentTransferredOrConfirmed": false
+}

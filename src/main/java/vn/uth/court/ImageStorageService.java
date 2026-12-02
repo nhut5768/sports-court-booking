@@ -140,6 +140,24 @@ public class ImageStorageService {
     deleteIn(courtDir(courtId), storedName);
   }
 
+  /** Enumerate private cached originals only; static/shared directories are excluded. */
+  public Set<String> privateKeys(Long accountId, java.util.List<Long> courtIds) {
+    var keys=new java.util.HashSet<String>();
+    var directories=new java.util.ArrayList<Path>();
+    directories.add(paymentQrDir(accountId));
+    for(Long id:courtIds)directories.add(courtDir(id));
+    for(Path dir:directories){
+      if(!Files.isDirectory(dir,java.nio.file.LinkOption.NOFOLLOW_LINKS))continue;
+      try(var entries=Files.list(dir)){
+        entries.filter(p->Files.isRegularFile(p,java.nio.file.LinkOption.NOFOLLOW_LINKS)).forEach(p->{
+          String name=p.getFileName().toString();
+          try{validateStoredName(name);keys.add(objectKey(dir,name));}catch(NotFoundException ignored){}
+        });
+      }catch(IOException ex){throw new IllegalStateException("Không đọc được danh sách ảnh riêng để xóa.",ex);}
+    }
+    return keys;
+  }
+
   private String objectKey(Path dir, String storedName) {
     return root.relativize(dir.resolve(storedName)).toString().replace('\\', '/');
   }

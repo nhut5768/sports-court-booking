@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-01",
+  "status": "PREPARED_MOCK_VERIFIED_REAL_PROVIDER_NOT_CONFIGURED",
+  "productionTouched": false,
+  "deployed": false,
+  "committed": false,
+  "pushed": false,
+  "registeredNewService": false,
+  "billingEnabled": false,
+  "realDataChanged": false,
+  "architecture": {
+    "facade": "AiIntentClient",
+    "boundary": "ChatProvider",
+    "implementations": [
+      "GeminiChatProvider",
+      "OpenAiCompatibleChatProvider"
+    ],
+    "keySource": "AiEnvironmentCredentials: System.getenv only",
+    "naturalConversationRetained": true,
+    "keywordParserPrimary": false,
+    "automaticWizard": false,
+    "backendAuthorizationCsrfQuoteIdempotencyTransactionsRetained": true,
+    "privateResultsToModel": false,
+    "automaticProviderFallback": false,
+    "automaticRetry": false
+  },
+  "config": {
+    "required": [
+      "CHAT_PROVIDER",
+      "CHAT_BASE_URL",
+      "CHAT_MODEL",
+      "CHAT_API_KEY"
+    ],
+    "providerValue": "openai-compatible",
+    "optional": {
+      "CHAT_RESPONSE_FORMAT": "json_object | json_schema | none",
+      "CHAT_TOKEN_PARAMETER": "max_tokens | max_completion_tokens"
+    },
+    "legacyEnvironment": [
+      "GEMINI_API_KEY",
+      "GEMINI_MODEL"
+    ],
+    "keysInFrontendLogsOrGit": false
+  },
+  "tests": {
+    "status": "PASS",
+    "total": 210,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "AiConfigurationResilienceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AiIntentClientTest",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantBookingIntegrationTest",
+        "tests": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantBookingMigrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantConversationIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantIntegrationTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantOpenAiProtocolIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "CourtMessagingIntegrationTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "GoogleLoginIntegrationTest",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "MultiCourtIntegrationTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "OpenAiCompatibleProviderTest",
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "log": "target/assistant-provider-final-tests.log",
+    "mockOpenAiWireTests": 29,
+    "mockOpenAiBackendConversationTests": 14
+  },
+  "mysql": {
+    "status": "PASS",
+    "tests": 53,
+    "skipped": 0,
+    "isolation": "isolated MySQL port 13317",
+    "realDataTouched": false,
+    "report": "target/assistant-mysql-verification.json"
+  },
+  "ui": {
+    "status": "PASS",
+    "checks": 14,
+    "scope": "HTTP/network retry UI regression, desktop/390/320px",
+    "mode": "MOCK_HTTP_FAILURES_ONLY",
+    "realAiCalls": 0,
+    "report": "target/assistant-retry-ui/report.json"
+  },
+  "build": {
+    "status": "PASS",
+    "artifact": "target\\sports-court-booking-1.0.0.jar",
+    "sha256": "ae2832fc1c4944fbd55e73beaeee7d48e7dd47fc06030ad5feda387f64e9fcd3",
+    "unresolvedBytecodeStubs": 0
+  },
+  "diffCheck": "PASS",
+  "javascriptSyntax": "PASS",
+  "realProvider": {
+    "status": "NOT_CONFIGURED",
+    "providerCalls": 0,
+    "accepted": false,
+    "missingVariables": [
+      "CHAT_PROVIDER",
+      "CHAT_BASE_URL",
+      "CHAT_MODEL",
+      "CHAT_API_KEY"
+    ],
+    "mockAcceptedAsReal": false,
+    "report": "target/assistant-compatible-real.json"
+  },
+  "limits": [
+    "Real compatible provider language quality, model-specific capabilities and quota not verified because configuration is absent",
+    "Chat Completions modern tools only; no Responses API, streaming, legacy function_call, arbitrary headers or Azure query API version",
+    "Response format and token parameter must match configured provider; no silent retry to guess capabilities",
+    "Prior Gemini acceptance is not acceptance of the new provider"
+  ],
+  "groqLiveAcceptance": {
+    "date": "2026-12-02",
+    "status": "PASS",
+    "provider": "Groq (openai-compatible)",
+    "model": "openai/gpt-oss-120b",
+    "database": "isolated H2 RAM",
+    "productionTouched": false,
+    "naturalMessages": 5,
+    "providerRetries": 0,
+    "qaBookingCreatedAndCancelled": true,
+    "paymentTransferredOrConfirmed": false,
+    "finalBuild": {
+      "tests": 141,
+      "failures": 0,
+      "skipped": 0,
+      "log": "target/groq-final-build.log"
+    },
+    "report": "target/groq-live-ui/report.json",
+    "standaloneProbe": {
+      "file": "target/assistant-compatible-real.json",
+      "status": "UNVERIFIED",
+      "reason": "ran before final fix; stopped at HTTP 429 TPM limit"
+    },
+    "doc": "docs/GROQ_CHAT_ACCEPTANCE.md"
+  }
+}

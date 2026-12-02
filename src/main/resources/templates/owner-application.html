@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Hồ sơ chủ sân')}"></head><body class="sn-app sn-account">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><p class="eyebrow text-green">SÂN NHÀ · HÀNH TRÌNH CHỦ SÂN</p><h1>Hồ sơ chủ sân của bạn</h1><p>Email đã được xác thực. Quyền quản lý sân được mở sau khi admin duyệt hồ sơ.</p></section>
+<section class="admin-card"><h2 th:text="${entry.name}"></h2><p th:text="${entry.email}"></p><p th:text="${entry.phone}"></p>
+<div th:switch="${entry.state}">
+<div th:case="'PENDING'" class="alert alert-info"><strong>Đang chờ admin duyệt</strong><p>Bạn đã hoàn tất bước xác thực email. Trong thời gian xét duyệt, bạn chưa thể tạo hoặc đăng sân.</p></div>
+<div th:case="'REJECTED'" class="alert alert-warning"><strong>Hồ sơ chưa được chấp thuận</strong><p th:text="${entry.reason}"></p><p>Vui lòng liên hệ quản trị viên để được hướng dẫn về hồ sơ.</p></div>
+<div th:case="'APPROVED'" class="alert alert-success"><strong>Hồ sơ đã được duyệt</strong><p>Hoàn tất phí mở tài khoản nếu có để bắt đầu quản lý và đăng sân.</p><a class="btn btn-primary" th:href="@{/owner}">Tiếp tục</a></div>
+</div>
+<p th:if="${entry.reviewedAt}" th:text="|Xử lý lúc: ${entry.reviewedAt} · Quản trị viên #${entry.reviewerId}|"></p>
+<a th:href="@{/owner/fees}">Phí mở tài khoản và chiết khấu</a> · <a th:href="@{/account}">Xem tài khoản</a></section>
+</main><footer th:replace="~{fragments :: footer}"></footer></body></html>

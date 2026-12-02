@@ -1,0 +1,35 @@
+{
+	email {$ACME_EMAIL}
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request delete
+			}
+		}
+	}
+}
+{$WWW_HOST} {
+	redir https://{$SITE_HOST}{uri} 308
+}
+{$SITE_HOST} {
+	# Event streams must bypass compression as well as proxy buffering.
+	@compress not path /api/messages/events
+	encode @compress zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# No access log; omit request fields from error logs to protect OAuth codes/cookies.
+	reverse_proxy app:8080 {
+		flush_interval -1
+		header_up -Forwarded
+		header_up -X-Forwarded-Prefix
+		header_up -X-Forwarded-Ssl
+		header_up X-Forwarded-Port 443
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 40s
+		}
+	}
+}

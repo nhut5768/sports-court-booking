@@ -1,0 +1,8 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="chart(points,title,description)" class="workspace-chart surface">
+ <div class="section-heading"><div><h2 th:text="${title}"></h2><p class="muted" th:text="${description}"></p></div><span class="chart-unit">Đơn vị: VNĐ</span></div>
+ <div th:if="${#lists.isEmpty(points)}" class="empty-state"><strong>Chưa có số liệu trong khoảng này</strong><p>Thử chọn khoảng thời gian khác. Chỉ hiển thị giao dịch đã được ghi nhận.</p></div>
+ <div th:unless="${#lists.isEmpty(points)}" class="chart-scroll" tabindex="0" aria-label="Biểu đồ và số liệu đối chiếu">
+  <div class="money-chart" data-money-chart role="img" th:aria-label="${title}"><div th:each="p:${points}" class="chart-column" th:attr="data-value=${p.value}"><span th:text="${T(vn.uth.court.Vnd).format(p.value)}"></span><i></i><small th:text="${p.label}"></small></div></div>
+  <details class="chart-data"><summary>Xem bảng số liệu</summary><table class="table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Số tiền (VNĐ)</th></tr></thead><tbody><tr th:each="p:${points}"><td th:text="${p.label}"></td><td th:text="${T(vn.uth.court.Vnd).format(p.value)}"></td></tr></tbody></table></details>
+ </div>
+</section>

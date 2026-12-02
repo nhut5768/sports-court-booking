@@ -346,9 +346,6 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
 .account-shortcut p { font-size:.8rem; color:var(--muted); margin:5px 0 0; }
 .payment-qr-current { display:flex; flex-wrap:wrap; align-items:center; gap:24px; margin-block:20px; }
 .payment-qr-current img { width:160px; height:auto; border:1px solid var(--line); border-radius:12px; }
-.temp-password { border:1px solid #edd59a; border-radius:12px; background:#fff8e8; padding:20px; margin-block:20px; }
-.temp-password > * { display:block; }
-.temp-password code { font-size:1.4rem; margin:8px 0; }
 /* Ratings */
 .stars { --rating:0; display:inline-block; font-size:1rem; line-height:1; letter-spacing:1px; vertical-align:-1px; }
 .stars::before { content:'★★★★★'; background:linear-gradient(90deg,#b77b08 calc(var(--rating)/5*100%),#cbd6d0 calc(var(--rating)/5*100%)); background-clip:text; -webkit-background-clip:text; color:transparent; }
@@ -587,6 +584,10 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
 .sn-chat-bubble a { display:block; margin-top:8px; color:#07634f; font-weight:600; text-decoration:underline; }
 .sn-chat-user { align-self:flex-end; background:#096b58; color:white; border-radius:14px 14px 3px 14px; }
 .sn-chat-error { background:#fff2ef; color:#963c31; }
+.sn-chat-bubble button.sn-ai-retry { min-height:44px; padding:10px 14px; border:1px solid #b7cfbf; border-radius:8px; background:#f4f8f0; color:#21563c; font:inherit; cursor:pointer; }
+.sn-chat-bubble button.sn-ai-retry:hover { background:#e6f0e1; }
+.sn-chat-bubble button.sn-ai-retry:focus-visible { outline:2px solid #096b58; outline-offset:3px; }
+.sn-chat-bubble button.sn-ai-retry:disabled { opacity:.55; cursor:wait; }
 .sn-chat-suggestions { display:flex; flex-wrap:wrap; gap:6px; padding:0 18px 8px; }
 .sn-chat-suggestions button { padding:6px 10px; border:1px solid #dce7df; background:white; border-radius:99px; font-size:.68rem; color:#4c6b5d; cursor:pointer; text-align:left; }
 .sn-chat-status { min-height:22px; margin:0; padding:0 20px 4px; font-size:.71rem; color:#687d71; }
@@ -704,3 +705,36 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
  .sn-chat-messages { min-height:60px; }
  .sn-chat-form,.sn-chat-bottom { flex-shrink:0; }
 }
+
+/* Conversational booking uses the same green cards and scrollable chat on mobile. */
+.sn-ai-answer { width:100%; white-space:normal; }
+.sn-ai-option,.sn-ai-quote,.sn-ai-receipt { margin-top:12px; padding:12px; border:1px solid #bfd4c6; border-radius:12px; background:#fff; color:#244b38; }
+.sn-ai-option h3,.sn-ai-quote h3,.sn-ai-receipt h3 { margin:8px 0; font-size:.95rem; line-height:1.4; }
+.sn-ai-option p,.sn-ai-quote p,.sn-ai-receipt p { margin:7px 0; }
+.sn-ai-option img { width:100%; height:112px; object-fit:cover; border-radius:8px; }
+.sn-ai-image-placeholder { display:grid; place-items:center; min-height:76px; padding:12px; background:#e5eee0; border-radius:8px; font-weight:700; }
+.sn-ai-option button,.sn-ai-confirm { min-height:44px; width:100%; margin-top:10px; border:0; border-radius:8px; background:#1b6547; color:#fff; padding:10px; font-weight:700; }
+.sn-ai-option button:disabled,.sn-ai-confirm:disabled { opacity:.5; cursor:default; }
+.sn-ai-agreement { display:flex; align-items:flex-start; gap:8px; margin-top:12px; cursor:pointer; }
+.sn-ai-agreement input { flex:0 0 20px; width:20px; height:20px; margin-top:2px; }
+.sn-ai-quote ul { padding-left:18px; margin:10px 0; }
+.sn-ai-qr { display:block; width:min(100%,240px); height:auto; margin:10px auto; }
+.sn-chat-bottom { flex-wrap:wrap; gap:6px; }
+.sn-ai-option button:focus-visible,.sn-ai-confirm:focus-visible { outline:3px solid #dca72c; outline-offset:2px; }
+@media(max-width:600px) { .sn-chat-panel { max-height:calc(100dvh - 90px); } .sn-chat-notice { font-size:.65rem; } .sn-ai-quote,.sn-ai-option,.sn-ai-receipt { padding:10px; } }
+.sn-ai-booking-active .sn-chat-peer,.sn-ai-booking-active .sn-chat-notice,.sn-ai-booking-active .sn-chat-suggestions { display:none; }
+.sn-ai-agreement { min-height:44px; }
+.sn-flow-step { margin-top:10px; padding:12px; background:#fff; border:1px solid #bfd4c6; border-radius:12px; }
+.sn-flow-step h3 { margin:0 0 10px; font-size:.9rem; line-height:1.4; }
+.sn-flow-form { display:grid; gap:10px; }
+.sn-flow-form input[type=date],.sn-flow-form input[type=number],.sn-flow-form select { min-width:0; width:100%; min-height:44px; padding:8px; border:1px solid #a9c4b3; border-radius:8px; background:#fff; font:inherit; }
+.sn-flow-form button,.sn-flow-quick button,.sn-flow-actions button { min-height:44px; padding:8px 12px; border:1px solid #b7cfbf; border-radius:8px; background:#f4f8f0; color:#21563c; font:inherit; cursor:pointer; }
+.sn-flow-form button[type=submit] { background:#1b6547; color:#fff; font-weight:700; }
+.sn-flow-form fieldset { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; border:0; }
+.sn-flow-form legend { float:none; font-size:.75rem; margin-bottom:8px; }
+.sn-flow-form fieldset label { display:flex; align-items:center; gap:5px; min-height:44px; padding:6px; border:1px solid #c6d9cd; border-radius:6px; }
+.sn-flow-form input[type=checkbox] { width:18px; height:18px; }
+.sn-flow-quick,.sn-flow-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.sn-chat-usage { margin:0; padding:4px 18px; font-size:.65rem; color:#43664d; }
+.sn-chat-bottom [data-guided-start] { border:0; background:none; color:#19644a; padding:0; font:inherit; cursor:pointer; min-height:30px; }
+.sn-flow-step[data-inactive=true] { opacity:.65; }

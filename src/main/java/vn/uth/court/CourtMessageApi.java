@@ -21,6 +21,7 @@ public class CourtMessageApi {
     return ok(chat.inbox(p.getName(),page));
   }
   @GetMapping("/conversations/{id}") public ResponseEntity<?> thread(@PathVariable long id,Principal p) {return ok(chat.detail(id,p.getName()));}
+  @GetMapping("/updates") public ResponseEntity<?> updates(Principal p,@RequestParam(required=false) Long after) {return ok(chat.updates(p.getName(),after));}
   @GetMapping("/conversations/{id}/messages") public ResponseEntity<?> history(@PathVariable long id,Principal p,
       @RequestParam(defaultValue="0") long before,@RequestParam(defaultValue="0") long after) {return ok(chat.history(id,p.getName(),before,after));}
   @PostMapping("/conversations/{id}/messages") public ResponseEntity<?> send(@PathVariable long id,Principal p,@Valid @RequestBody Send input) {
