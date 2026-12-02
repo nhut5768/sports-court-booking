@@ -5,8 +5,11 @@ name: CI/CD
 on:
   push:
     branches: [main, ui/professional-redesign]
+    # Documentation-only changes do not need a test, build or deploy.
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
     inputs:
       simulate_failure:
