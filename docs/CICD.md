@@ -6,22 +6,48 @@ Pipeline: [.github/workflows/cicd.yml](../.github/workflows/cicd.yml)
 - Jira: https://hkdnnhom2.atlassian.net, dự án **KAN**
 
 ```
-push / PR ──► 1. Kiểm thử ──► 2. Build image ──► 3. Triển khai ──► 4. Kiểm tra sau triển khai
-               mvnw verify     Docker, đóng gói    (cần duyệt)       /health, /, /login
-                    │               │                    │                    │
-                    └───────────────┴──── lỗi ở bất kỳ bước nào ──────────────┘
-                                              ▼
-                                5. Tạo BUG trên Jira (kèm commit, người commit, link nhật ký)
+push / PR ─┬─► 1. Kiểm thử (mvnw verify) ──────────────┬─► 2. Build image ──► 3. Triển khai ──► 4. Kiểm tra sau triển khai
+           └─► 1b. Bảo mật (SonarCloud, Quality Gate) ─┘   Docker, đóng gói    (cần duyệt)       /health, /, /login
+                                  │
+                                  │  lỗi ở bất kỳ bước nào
+                                  ▼
+            5. Tạo BUG trên Jira (kèm commit, người commit, link nhật ký, link SonarCloud)
 ```
 
 | Sự kiện | Bước chạy |
 |---|---|
-| Pull request vào `main` | 1 (chỉ kiểm thử, không báo Jira) |
+| Pull request vào `main` | 1 và 1b (SonarCloud ghi kết quả vào PR), không báo Jira |
 | Thay đổi chỉ trong `docs/` hoặc file `.md` | Không chạy (không cần test, build hay deploy) |
-| Push lên `ui/professional-redesign` | 1, nếu lỗi thì báo Jira |
-| Push lên `main` | 1 → 2 → 3 → 4, lỗi thì báo Jira. Bước 3 chỉ chạy khi biến `CD_ENABLED = true` và có người bấm duyệt |
+| Push lên `ui/professional-redesign` | 1 và 1b, nếu lỗi thì báo Jira |
+| Push lên `main` | 1 + 1b → 2 → 3 → 4, lỗi thì báo Jira. Bước 3 chỉ chạy khi biến `CD_ENABLED = true` và có người bấm duyệt |
 | Chạy tay (Actions → CI/CD → Run workflow) | Như push lên `main`, cho nhánh được chọn |
 | Chạy tay, tích **simulate_failure** | Demo: bước kiểm thử cố ý lỗi → BUG `[DEMO]` xuất hiện trên Jira. Không build, không deploy |
+
+## Bước 1b: kiểm tra bảo mật bằng SonarCloud
+
+Chạy song song với bước 1: `mvnw -Pcoverage verify` (đo độ phủ test bằng JaCoCo) rồi gửi mã lên [SonarCloud](https://sonarcloud.io) phân tích:
+
+- **Vulnerabilities**: lỗ hổng chắc chắn (SQL injection, XSS, lộ thông tin, cấu hình bảo mật sai...).
+- **Security Hotspots**: đoạn mã nhạy cảm cần người xem lại (mật khẩu, CSRF, regex, cookie...), đánh dấu Safe/Fixed trên SonarCloud.
+- **Bugs, Code Smells, Duplications, Coverage**: chất lượng mã chung.
+
+Pipeline chờ **Quality Gate** (mặc định "Sonar way", chỉ xét mã mới hoặc mã vừa sửa). Không đạt thì bước 1b đỏ, **không build, không deploy**, và tạo BUG trên Jira kèm link SonarCloud. Trên PR, SonarCloud ghi kết quả thẳng vào PR.
+
+Chưa cấu hình SonarCloud thì bước 1b chỉ cảnh báo và cho qua. Cài đặt xem mục e bên dưới.
+
+### Kết quả quét lần đầu (02/12/2026, PR #39)
+
+Kết quả: https://sonarcloud.io/project/overview?id=nhut5768_sports-court-booking. 13.606 dòng mã; Quality Gate của PR: **đạt**. SonarCloud báo 11 vulnerability trên mã có sẵn; nhóm đã xem từng cái:
+
+| Cảnh báo | Vị trí | Đánh giá |
+|---|---|---|
+| Mật khẩu viết cứng `Demo@12345` (BLOCKER, S6437) | `SeedData.java:82` | Chỉ dùng tạo tài khoản demo khi `app.demo.seed=true` (profile `demo` trên máy cá nhân). Production đặt `APP_DEMO_SEED=false` trong `deploy/compose.yaml`, nên không có tài khoản này. Không phải lỗ hổng trên sannha.site. |
+| SQL ghép chuỗi (S2077), 3 chỗ | `AccountPurgeService.java:62, 87, 88` | Tên bảng là hằng số trong mã; giá trị ghép vào là `id` kiểu `long` và danh sách id lấy từ database, không có chuỗi người dùng nhập. Không SQL injection được. |
+| Truy vấn ghép chuỗi (S2077), 2 chỗ | `WorkspaceService.java:32, 33` | Chỉ ghép các đoạn JPQL cố định; mọi giá trị lọc đều truyền qua tham số (`:court`, `:venue`, `:status`). An toàn. |
+| Giới hạn upload lớn hơn 8 MB (S5693), 4 chỗ | `application*.properties` | Cố ý: ảnh sân tối đa 10 MB, một lần gửi nhiều ảnh tối đa 85 MB. Nếu muốn chặt hơn thì giảm hai giá trị này. |
+| Cookie không bật `secure` (S2092) | `application-shared.properties:17` | Profile `shared` chỉ chạy trên `127.0.0.1` ở máy thành viên (HTTP). Production bật `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`. |
+
+Các mục trên có thể đánh dấu **False positive** hoặc **Accept** ngay trên SonarCloud (Issues → chọn issue → đổi trạng thái), kèm lý do ở cột cuối. Ngoài ra SonarCloud báo 62 bug, chủ yếu là trang HTML thiếu thẻ `<title>` (36) và biến đếm nên dùng `AtomicLong`/`AtomicInteger` (13). Đây là các việc chất lượng mã nên sửa dần, không phải lỗ hổng bảo mật.
 
 ## Bước 3 làm gì trên VPS
 
@@ -74,6 +100,9 @@ Repo → **Settings → Secrets and variables → Actions**:
 | Variable | `JIRA_PROJECT_KEY` | `KAN` |
 | Variable | `JIRA_ISSUE_TYPE` | bỏ trống: thử `Bug`, nếu dự án không có loại này thì tạo `Task` có nhãn `bug` |
 | Variable | `CD_ENABLED` | `true` khi đã xong bước a và b |
+| Secret | `SONAR_TOKEN` | token SonarCloud (mục e) |
+| Variable | `SONAR_ORGANIZATION` | `nhut5768` |
+| Variable | `SONAR_PROJECT_KEY` | `nhut5768_sports-court-booking` |
 
 Không dán khóa riêng, token hay mật khẩu vào chat, issue hoặc commit.
 
@@ -81,9 +110,18 @@ Không dán khóa riêng, token hay mật khẩu vào chat, issue hoặc commit.
 
 Repo → **Settings → Environments → New environment** tên `production` → bật **Required reviewers**, chọn người duyệt (ví dụ trưởng nhóm). Mỗi lần `main` thay đổi, bước 3 sẽ dừng chờ người đó bấm **Approve** trong tab Actions.
 
+### e. SonarCloud
+
+1. Vào https://sonarcloud.io → **Log in with GitHub**.
+2. **+ → Analyze new project** → import tài khoản `nhut5768` (cài SonarCloud GitHub App, có thể chỉ cho repo `sports-court-booking`) → chọn repo → **Set up**. Khi được hỏi "New code", chọn **Previous version**.
+3. **My Account → Security → Generate token**, sao chép token.
+4. Chạy trong terminal của mình: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-sonarcloud.ps1`. Script nhập token ở chế độ ẩn, kiểm tra token và dự án, tắt **Automatic Analysis** (pipeline phân tích thay, có độ phủ test; bật cả hai thì SonarCloud báo lỗi), rồi lưu `SONAR_TOKEN`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY` vào GitHub.
+
+Repo public nên SonarCloud miễn phí.
+
 ## BUG tự động trên Jira
 
-Cài đặt một lần (đăng nhập GitHub CLI, kiểm tra token Jira, lưu secrets, tạo environment `production`, mở PR): `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-github-jira.ps1`. Chỉ thử token Jira: ``scripts\ci	est-jira.ps1``. Cả hai tạo một issue `[DEMO]` trong KAN.
+Cài đặt một lần (đăng nhập GitHub CLI, kiểm tra token Jira, lưu secrets, tạo environment `production`, mở PR): `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-github-jira.ps1`. Chỉ thử token Jira: `scripts\ci	est-jira.ps1`. Cả hai tạo một issue `[DEMO]` trong KAN.
 
 Script [scripts/ci/jira_issue.py](../scripts/ci/jira_issue.py) tạo issue loại Bug:
 
@@ -97,3 +135,4 @@ Script [scripts/ci/jira_issue.py](../scripts/ci/jira_issue.py) tạo issue loạ
 - `jira_issue.py` chạy với server Jira giả lập: tạo BUG đúng tiêu đề, nhãn và nội dung; lần lỗi thứ hai cùng commit thêm bình luận; commit khác tạo BUG mới; thiếu cấu hình thì bỏ qua; sai token báo HTTP 401.
 - `ci-deploy.sh` chạy với docker/compose/curl giả lập: thành công; container không healthy → rollback; health công khai lỗi → rollback; backup lỗi → giữ nguyên; bản cũ hơn database → từ chối, không backup, không đổi gì; tag lạ hoặc thiếu ổ → từ chối. Thử cố ý làm hỏng script thì các test tương ứng báo lỗi.
 - Đã chạy thật ngày 02/12/2026: PR #36 kiểm thử qua; demo `simulate_failure` tạo KAN-67; lần triển khai tự động đầu tiên (PR #37, image `sannha:ci-d8e0337bae98`) qua cả kiểm tra sau triển khai.
+- SonarCloud chạy thật lần đầu trên PR #39: bước 1b qua, Quality Gate đạt, SonarCloud tự bình luận kết quả vào PR.

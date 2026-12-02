@@ -1,4 +1,5 @@
-# CI/CD Sân Nhà: test -> build image -> (approved) deploy to sannha.site -> smoke test; any failure opens a Jira Bug.
+# CI/CD Sân Nhà: test + SonarCloud security scan -> build image -> (approved) deploy to sannha.site -> smoke test;
+# any failure opens a Jira Bug.
 # Setup (secrets, approval, Jira): docs/CICD.md. Deploy stays off until the repository variable CD_ENABLED is "true".
 name: CI/CD
 
@@ -51,9 +52,68 @@ jobs:
           path: target/surefire-reports/
           retention-days: 7
 
+  # SonarCloud: vulnerabilities, security hotspots, bugs, code smells, coverage. A failed quality gate blocks the deploy
+  # and opens a Jira Bug. Until SONAR_TOKEN, SONAR_ORGANIZATION and SONAR_PROJECT_KEY are set this job only warns.
+  security:
+    name: Bảo mật và chất lượng mã (SonarCloud)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+    steps:
+      - id: cfg
+        name: Kiểm tra cấu hình SonarCloud
+        env:
+          SIMULATE: ${{ inputs.simulate_failure }}
+        run: |
+          if [ "$SIMULATE" = true ]; then echo 'Chạy demo Jira: bỏ qua SonarCloud.'; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_ORGANIZATION" ] || [ -z "$SONAR_PROJECT_KEY" ]; then
+            echo '::warning::SonarCloud chưa được cấu hình (secret SONAR_TOKEN, biến SONAR_ORGANIZATION, SONAR_PROJECT_KEY); bỏ qua kiểm tra bảo mật. Xem docs/CICD.md.'
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          fetch-depth: 0  # full history: SonarCloud needs it to tell new code from old and to blame issues
+      - uses: actions/setup-java@v6
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/cache@v5
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}
+      - name: Phân tích và chờ Quality Gate
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          chmod +x mvnw
+          ./mvnw --batch-mode --no-transfer-progress -Pcoverage verify \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=300
+      - name: Link kết quả
+        if: always() && steps.cfg.outputs.ok == 'true'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          url="https://sonarcloud.io/dashboard?id=$SONAR_PROJECT_KEY"
+          if [ -n "$PR" ]; then url="$url&pullRequest=$PR"; else url="$url&branch=$GITHUB_REF_NAME"; fi
+          echo "SonarCloud: $url" >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build Docker image
-    needs: test
+    needs: [test, security]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -146,7 +206,7 @@ jobs:
 
   report-bug:
     name: Báo BUG sang Jira
-    needs: [test, build, deploy, smoke]
+    needs: [test, security, build, deploy, smoke]
     if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -163,7 +223,8 @@ jobs:
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_PROJECT_KEY: ${{ vars.JIRA_PROJECT_KEY }}
           JIRA_ISSUE_TYPE: ${{ vars.JIRA_ISSUE_TYPE }}
-          FAILED_STAGE: ${{ needs.test.result == 'failure' && 'test' || needs.build.result == 'failure' && 'build' || needs.deploy.result == 'failure' && 'deploy' || 'smoke' }}
+          SONAR_URL: ${{ vars.SONAR_PROJECT_KEY && format('https://sonarcloud.io/dashboard?id={0}&branch={1}', vars.SONAR_PROJECT_KEY, github.ref_name) || '' }}
+          FAILED_STAGE: ${{ needs.test.result == 'failure' && 'test' || needs.security.result == 'failure' && 'security' || needs.build.result == 'failure' && 'build' || needs.deploy.result == 'failure' && 'deploy' || 'smoke' }}
           COMMIT_SHA: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.actor }}
