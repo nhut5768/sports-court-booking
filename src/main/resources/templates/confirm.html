@@ -7,11 +7,12 @@
 
 <main id="main-content" tabindex="-1" class="container page-space confirm-page">
 <a class="cf-back"
-     th:href="@{/courts/{id}(id=${court.id},date=${date},returnTo=${searchReturnTo})}">
+     th:href="@{/courts/{id}(id=${court.id},date=${date})}">
     ← Chọn lại khung giờ
   </a>
 
-  <div th:replace="~{fragments :: flash}"></div>
+
+<div th:replace="~{fragments :: flash}"></div>
 
   <div class="cf-heading">
     <p class="cf-eyebrow">KIỂM TRA THÔNG TIN</p>
@@ -55,7 +56,7 @@
 
           <div>
             <dt>THỜI LƯỢNG</dt>
-            <dd>60 phút</dd>
+            <dd th:text="|${hours.size()*60} phút|"></dd>
           </div>
 
           <div>
@@ -64,6 +65,7 @@
           </div>
         </dl>
 
+        <table class="table"><thead><tr><th>Khung giờ</th><th>Tiền thuê</th></tr></thead><tbody><tr th:each="h:${hours}"><td th:text="|${h}:00 – ${h+1}:00|"></td><td th:text="${#numbers.formatInteger(hourPrices.get(h),1,'POINT')}+' VNĐ'"></td></tr></tbody></table>
         <p class="cf-notice">
           Khung giờ chưa được giữ khi bạn đang xem trang này.
           Hệ thống sẽ kiểm tra lại khi bạn xác nhận đặt sân.
@@ -81,7 +83,7 @@
             <p>
               Sau khi giữ khung giờ, bạn xác nhận chắc chắn đến sân
               rồi chuyển cọc 50% bằng mã QR. Phần còn lại trả tại sân.
-              Khung giờ chỉ được giữ 30 phút nếu bạn chưa báo chuyển cọc.
+              Khung giờ chỉ được giữ 10 phút nếu bạn chưa báo chuyển cọc.
             </p>
           </div>
         </div>
@@ -118,7 +120,7 @@
 
         <div class="cf-payment-row">
           <span>Thời lượng</span>
-          <strong>60 phút</strong>
+          <strong th:text="|${hours.size()*60} phút|"></strong>
         </div>
 
         <div class="cf-total">
@@ -139,14 +141,7 @@
         <form method="post" th:action="@{/bookings}">
           <input type="hidden" name="courtId" th:value="${court.id}">
           <input type="hidden" name="date" th:value="${date}">
-          <input type="hidden" name="hour" th:value="${hour}">
-          <input type="hidden" name="returnTo" th:value="${searchReturnTo}">
-          <input type="hidden" name="expectedPrice" th:value="${price}">
-
-          <p th:if="${missingPhone}" role="alert">
-            Bạn cần <a th:href="@{/account}">cập nhật số điện thoại</a> trước khi đặt sân.
-            Sau đó quay lại sân và chọn khung giờ.
-          </p>
+          <input th:each="h:${hours}" type="hidden" name="hours" th:value="${h}"><input type="hidden" name="requestToken" th:value="${requestToken}">
 
           <div class="cf-agreement">
             <input id="confirm-agreement"
@@ -159,14 +154,13 @@
           </div>
 
           <button type="submit"
-                  th:disabled="${missingPhone}"
                   class="btn btn-primary w-100 cf-submit">
             Giữ khung giờ và đặt cọc
           </button>
         </form>
 
         <a class="cf-change"
-           th:href="@{/courts/{id}(id=${court.id},date=${date},returnTo=${searchReturnTo})}">
+           th:href="@{/courts/{id}(id=${court.id},date=${date})}">
           Chọn lại khung giờ
         </a>
 

@@ -43,6 +43,7 @@ class MysqlBookingIT {
 
   @Autowired AccountRepository accounts;
   @Autowired CourtRepository courts;
+  @Autowired VenueRepository venues;
   @Autowired BookingRepository bookings;
   @Autowired BlockedSlotRepository blocks;
   @Autowired PriceRuleRepository prices;
@@ -55,14 +56,14 @@ class MysqlBookingIT {
     prices.deleteAll();
     blocks.deleteAll();
     bookings.deleteAll();
-    courts.deleteAll();
+    courts.deleteAll(); venues.deleteAll();
     accounts.deleteAll();
   }
 
   @Test
   void flywaySchemaAllowsConcurrentBookingOnMysql() throws Exception {
-    Account owner = account("owner-mysql@test.vn", "0900000001", "OWNER");
-    Account guest = account("guest-mysql@test.vn", "0900000002", "CUSTOMER");
+    Account owner = account("owner-mysql@test.vn", "OWNER");
+    Account guest = account("guest-mysql@test.vn", "CUSTOMER");
     Court court = new Court();
     court.setName("Sân MySQL");
     court.setSport("Tennis");
@@ -101,13 +102,13 @@ class MysqlBookingIT {
     }
   }
 
-  private Account account(String email, String phone, String role) {
+  private Account account(String email, String role) {
     Account a = new Account();
     a.setName(email);
     a.setEmail(email);
-    a.setPhone(phone);
+    a.setPhone("0900000000");
     a.setPassword("unused");
-    a.setRole(role);
+    a.setRole(role);TestOwnerTerms.accept(a);
     return accounts.saveAndFlush(a);
   }
 }

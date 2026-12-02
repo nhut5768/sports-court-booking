@@ -1,0 +1,15 @@
+.sn-chat-unread { display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 5px; border-radius:999px; background:#b93434; color:#fff; font-size:.7rem; font-weight:700; line-height:1; }
+.sn-chat-launch > .sn-chat-unread { position:absolute; top:-6px; right:-5px; border:2px solid #fff; min-width:25px; height:25px; }
+/* platform.css and workspace.css (!important, <=991px) collapse the launcher to an icon by hiding its spans; the unread badge must stay visible. */
+.sn-chat-launch > .sn-chat-unread:not([hidden]) { display:inline-flex!important; }
+.sn-chat-unread[hidden],.nav-badge[data-chat-unread][hidden] { display:none!important; }
+.sn-chat-choice > .sn-chat-unread { display:inline-flex; justify-self:end; width:max-content; }
+.sn-message-notifications { position:fixed; right:24px; bottom:100px; z-index:1100; width:min(360px,calc(100vw - 24px)); display:grid; gap:10px; pointer-events:none; }
+.sn-message-notification { position:relative; border:1px solid #b9d5c7; border-radius:14px; background:#fff; box-shadow:0 8px 30px #123e2e24; overflow:hidden; pointer-events:auto; }
+.sn-message-notification-open { display:block; width:100%; border:0; border-left:4px solid #08745c; padding:14px 44px 14px 16px; background:none; text-align:left; color:#183c2e; cursor:pointer; min-height:70px; }
+.sn-message-notification-open strong,.sn-message-notification-open small { display:block; }
+.sn-message-notification-open p { margin:6px 0; font-size:.84rem; overflow-wrap:anywhere; white-space:pre-wrap; max-height:4em; overflow:hidden; }
+.sn-message-notification-open small { color:#08745c; font-size:.75rem; }
+.sn-message-notification-close { position:absolute; top:2px; right:2px; width:40px; height:40px; border:0; background:none; color:#456957; font-size:1.5rem; cursor:pointer; }
+.sn-message-notification button:focus-visible { outline:3px solid #08745c; outline-offset:-3px; }
+@media(max-width:600px) { .sn-message-notifications { right:12px; bottom:80px; }.workspace-nav [data-chat-unread] { margin-left:auto; } }

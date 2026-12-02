@@ -1,7 +1,6 @@
 package vn.uth.court;
 
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Optional;
@@ -12,29 +11,26 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AccountService {
-  // Bỏ các ký tự dễ nhầm khi đọc qua điện thoại (0/O, 1/l/I)
-  private static final String TEMP_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
   private final AccountRepository accounts;
-  private final BookingRepository bookings;
   private final PasswordEncoder encoder;
   private final ImageStorageService storage;
-  private final SecureRandom random = new SecureRandom();
+  private final FeeService fees;
+  public FeeService.Offer ownerFeeOffer(){return fees.offer();}
 
   public AccountService(
       AccountRepository accounts,
-      BookingRepository bookings,
       PasswordEncoder encoder,
-      ImageStorageService storage) {
+      ImageStorageService storage,FeeService fees) {
+    this.fees=fees;
     this.accounts = accounts;
-    this.bookings = bookings;
     this.encoder = encoder;
     this.storage = storage;
   }
 
   @Transactional
   public void changePassword(String email, String current, String password, String confirm) {
-    Account a = current(email);
+    Account a = lockedCurrent(email);
     if (current == null || !encoder.matches(current, a.getPassword())) {
       throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
     }
@@ -47,37 +43,7 @@ public class AccountService {
     accounts.saveAndFlush(a);
   }
 
-  /**
-   * Khách quên mật khẩu gọi cho chủ sân; chủ sân cấp mật khẩu tạm (chỉ cho khách đã từng đặt sân
-   * của mình) và đọc cho khách. Khách đăng nhập bằng mật khẩu tạm thì bắt buộc đổi ngay.
-   */
-  @Transactional
-  public String issueTemporaryPassword(String ownerEmail, Long customerId) {
-    Account owner = current(ownerEmail);
-    Account customer =
-        accounts
-            .findById(customerId)
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy khách hàng."));
-    if (!owner.isOwner()
-        || !"CUSTOMER".equals(customer.getRole())
-        || !bookings.existsByCustomerIdAndCourtOwnerId(customer.getId(), owner.getId())) {
-      throw new org.springframework.security.access.AccessDeniedException(
-          "Chỉ cấp mật khẩu tạm cho khách đã đặt sân của bạn.");
-    }
-    if (customer.getGoogleSub() != null) {
-      throw new IllegalArgumentException("Tài khoản này đăng nhập bằng Google; không cấp mật khẩu tạm.");
-    }
-    StringBuilder temp = new StringBuilder();
-    for (int i = 0; i < 10; i++) {
-      temp.append(TEMP_CHARS.charAt(random.nextInt(TEMP_CHARS.length())));
-    }
-    customer.setPassword(encoder.encode(temp.toString()));
-    customer.setMustChangePassword(true);
-    accounts.saveAndFlush(customer);
-    return temp.toString();
-  }
-
-  private static void checkNewPassword(String password, String confirm) {
+  static void checkNewPassword(String password, String confirm) {
     if (password == null || password.length() < 8 || password.length() > 64) {
       throw new IllegalArgumentException("Mật khẩu mới cần 8–64 ký tự.");
     }
@@ -105,7 +71,7 @@ public class AccountService {
 
   @Transactional
   public void updatePhone(String email, String rawPhone) {
-    Account a = current(email);
+    Account a = lockedCurrent(email);
     String phone = Phones.require(rawPhone);
     if (phone.equals(a.getPhone())) {
       return;
@@ -119,7 +85,7 @@ public class AccountService {
 
   @Transactional
   public void updatePaymentQr(String email, MultipartFile file) {
-    Account a = current(email);
+    Account a = lockedCurrent(email);
     if (!a.isOwner()) {
       throw new IllegalArgumentException("Chỉ chủ sân cần mã QR nhận cọc.");
     }
@@ -136,7 +102,7 @@ public class AccountService {
 
   @Transactional
   public void removePaymentQr(String email) {
-    Account a = current(email);
+    Account a = lockedCurrent(email);
     if (a.getPaymentQr() == null) {
       return;
     }
@@ -151,7 +117,10 @@ public class AccountService {
   public Account register(RegistrationForm f) { return registerNew(f,"CUSTOMER"); }
 
   @Transactional
-  public Account registerOwner(RegistrationForm f) { return registerNew(f,"OWNER"); }
+  public Account registerOwner(RegistrationForm f) {
+    OwnerTerms.require(f.isOwnerTermsAccepted(),f.getOwnerTermsVersion());
+    return registerNew(f,"OWNER");
+  }
 
   private Account registerNew(RegistrationForm f,String fixedRole) {
     if (f.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -172,13 +141,23 @@ public class AccountService {
     a.setPhone(phone);
     a.setPassword(encoder.encode(f.getPassword()));
     a.setRole(fixedRole);
+    if("OWNER".equals(fixedRole)){
+      a.setOwnerApprovalRequired(true);
+      a.setOpeningFeeStatus("ASSESSING");
+      a.setOwnerApprovalStatus("PENDING");
+      a.setOwnerTermsVersion(OwnerTerms.VERSION);
+      a.setOwnerTermsAcceptedAt(java.time.LocalDateTime.now(AppConstants.ZONE));
+    }
+    a.setEmailVerificationRequired(true);
     a.setMustChangePassword(false);
-    return accounts.saveAndFlush(a);
+    accounts.saveAndFlush(a);
+    if(a.isOwner())fees.assessNewOwner(a);
+    return a;
   }
 
   @Transactional
   public void updateBank(String email, String bankCode, String accountNo, String accountName) {
-    Account a = current(email);
+    Account a = lockedCurrent(email);
     if (!a.isOwner()) {
       throw new IllegalArgumentException("Chỉ chủ sân cần tài khoản nhận cọc.");
     }
@@ -196,8 +175,8 @@ public class AccountService {
     if (!AppConstants.BANKS.containsKey(code)) {
       throw new IllegalArgumentException("Chọn ngân hàng hợp lệ.");
     }
-    if (!no.matches("\\d{6,20}")) {
-      throw new IllegalArgumentException("Số tài khoản gồm 6–20 chữ số.");
+    if (!no.matches("\\d{6,19}")) {
+      throw new IllegalArgumentException("Số tài khoản gồm 6–19 chữ số.");
     }
     if (!name.matches("[A-Z ]{2,100}")) {
       throw new IllegalArgumentException("Nhập tên chủ tài khoản đúng như trên ngân hàng.");
@@ -206,6 +185,14 @@ public class AccountService {
     a.setBankAccountNo(no);
     a.setBankAccountName(name);
     accounts.saveAndFlush(a);
+  }
+
+  private Account lockedCurrent(String email) {
+    var a=accounts.lockByEmail(email)
+        .orElseThrow(() -> new IllegalArgumentException("Tài khoản không tồn tại hoặc đã bị khóa/xóa."));
+    entityManager.refresh(a);
+    if(a.isLocked())throw new IllegalArgumentException("Tài khoản không tồn tại hoặc đã bị khóa/xóa.");
+    return a;
   }
 
   public Account current(String email) {

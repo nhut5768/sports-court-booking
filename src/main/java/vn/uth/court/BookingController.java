@@ -1,10 +1,8 @@
 package vn.uth.court;
 
-import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,25 +33,25 @@ public class BookingController {
   String confirm(
       @RequestParam Long courtId,
       @RequestParam LocalDate date,
-      @RequestParam int hour,
-      @RequestParam(defaultValue = "/") String returnTo,
+      @RequestParam(required=false) Integer hour,
+      @RequestParam(required=false) java.util.List<Integer> hours,
       Principal p,
       Model m) {
     Court c = service.loadDetails(courtId);
-    Account customer = accounts.current(p.getName());
-    if (!"CUSTOMER".equals(customer.getRole())) {
-      throw new AccessDeniedException("Chỉ khách hàng được đặt sân.");
-    }
-    service.assertBookable(c, date, hour);
-    BigDecimal price = service.priceFor(c, hour);
+    java.util.List<Integer> selected=BookingService.validateHours(hours==null ? (hour==null?java.util.List.of():java.util.List.of(hour)):hours);
+    java.math.BigDecimal price=java.math.BigDecimal.ZERO,deposit=java.math.BigDecimal.ZERO;
+    for(int h:selected){service.assertBookable(c,date,h);price=price.add(service.priceFor(c,h));deposit=deposit.add(BookingService.depositFor(service.priceFor(c,h)));}
+    m.addAttribute("hours",selected);
+    var hourPrices=new java.util.LinkedHashMap<Integer,java.math.BigDecimal>();
+    for(int h:selected)hourPrices.put(h,service.priceFor(c,h));
+    m.addAttribute("hourPrices",hourPrices);
+    m.addAttribute("requestToken",java.util.UUID.randomUUID().toString());
     m.addAttribute("court", c);
-    m.addAttribute("searchReturnTo", CustomerNavigation.safeSearchUrl(returnTo));
     m.addAttribute("date", date);
     m.addAttribute("hour", hour);
     m.addAttribute("price", price);
-    m.addAttribute("deposit", BookingService.depositFor(price));
-    m.addAttribute("missingPhone", customer.getPhone() == null || customer.getPhone().isBlank());
-    m.addAttribute("label", String.format("%02d:00 – %02d:00", hour, hour + 1));
+    m.addAttribute("deposit", deposit);
+    m.addAttribute("label", selected.stream().map(h -> String.format("%02d:00 – %02d:00",h,h+1)).collect(java.util.stream.Collectors.joining(", ")));
     return "confirm";
   }
 
@@ -61,13 +59,14 @@ public class BookingController {
   String book(
       @RequestParam Long courtId,
       @RequestParam LocalDate date,
-      @RequestParam int hour,
-      @RequestParam(required = false) BigDecimal expectedPrice,
-      @RequestParam(defaultValue = "/") String returnTo,
+      @RequestParam(required=false) Integer hour,
+      @RequestParam(required=false) java.util.List<Integer> hours,
+      @RequestParam(required=false) String requestToken,
       Principal p,
       RedirectAttributes r) {
     try {
-      Booking b = service.book(courtId, date, hour, accounts.current(p.getName()), expectedPrice);
+      Booking b = hours==null && requestToken==null && hour!=null ? service.book(courtId,date,hour,accounts.current(p.getName()))
+          : service.bookHours(courtId,date,hours==null?(hour==null?java.util.List.of():java.util.List.of(hour)):hours,accounts.current(p.getName()),requestToken).get(0);
       r.addFlashAttribute(
           "success",
           "Đã giữ khung giờ cho đơn #"
@@ -75,12 +74,13 @@ public class BookingController {
               + ". Xác nhận chắc chắn đến sân rồi chuyển cọc 50% để hoàn tất đặt sân.");
       return "redirect:/bookings/" + b.getId();
     } catch (IllegalArgumentException | org.springframework.dao.DataIntegrityViolationException e) {
+      r.addFlashAttribute("selectedHours",hours==null?(hour==null?java.util.List.of():java.util.List.of(hour)):hours);
       r.addFlashAttribute(
           "error",
           e instanceof IllegalArgumentException
               ? e.getMessage()
               : "Khung giờ đã có người đặt. Vui lòng chọn lại.");
-      return "redirect:" + CustomerNavigation.detailUrl(courtId, date, returnTo);
+      return "redirect:/courts/" + courtId + "?date=" + date;
     }
   }
 
@@ -107,7 +107,13 @@ public class BookingController {
     Booking b = service.requireOwnedBooking(id, viewer);
     service.markNotificationsRead(viewer, id);
     m.addAttribute("booking", b);
-    m.addAttribute("qrUrl", BookingService.depositQrUrl(b));
+    var members=service.group(b);
+    m.addAttribute("groupBookings",members);
+    m.addAttribute("groupTotal",service.groupAmount(members));
+    m.addAttribute("groupDeposit",service.groupDeposit(members));
+    m.addAttribute("serverNow",service.now().atZone(AppConstants.ZONE).toInstant().toEpochMilli());
+    m.addAttribute("holdEpoch",b.getHoldUntil()==null?null:b.getHoldUntil().atZone(AppConstants.ZONE).toInstant().toEpochMilli());
+    m.addAttribute("qrUrl", service.groupQr(b,members));
     m.addAttribute("bankName", AppConstants.BANKS.get(b.getCourt().getOwner().getBankCode()));
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", false);

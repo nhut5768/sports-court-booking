@@ -43,8 +43,9 @@
         <p class="muted">Tiếp tục những cuộc hẹn trên sân của bạn.</p>
       </div>
 
+      <div th:if="${success}" th:text="${success}" class="alert alert-success" role="status"></div>
       <div th:if="${param.session_expired != null}" class="alert alert-warning" role="alert">Phiên đã bị thu hồi hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.</div>
-      <div th:if="${param.owner_registered != null}" class="alert alert-success" role="status">Đã tạo tài khoản chủ sân. Đăng nhập để vào trang quản lý và tự thêm sân.</div>
+      <div th:if="${param.owner_registered != null}" class="alert alert-success" role="status">Đã tạo tài khoản chủ sân. Hãy đăng nhập và xác thực email bằng OTP, sau đó admin sẽ xét duyệt hồ sơ.</div>
       <div th:if="${param.error != null}"
            class="alert alert-danger"
            role="alert">
@@ -54,7 +55,7 @@
       <div th:if="${param.registered != null}"
            class="alert alert-success"
            role="status">
-        Đăng ký thành công. Bạn có thể đăng nhập ngay.
+        Đăng ký thành công. Vui lòng xác thực email bằng OTP trước khi sử dụng tài khoản.
       </div>
 
       <div th:if="${param.logout != null}"
@@ -63,9 +64,16 @@
         Bạn đã đăng xuất.
       </div>
 
-      <div th:if="${param.google_error != null}" class="alert alert-danger" role="alert">
-        <span th:if="${param.google_error[0] == 'email_conflict'}">Email Google đã thuộc tài khoản có sẵn. Hãy đăng nhập bằng mật khẩu hiện tại; hệ thống không tự liên kết tài khoản.</span>
-        <span th:if="${param.google_error[0] != 'email_conflict'}">Không thể đăng nhập Google. Vui lòng thử lại hoặc dùng cách đăng nhập hiện tại.</span>
+      <div th:if="${param.google_error != null}" th:switch="${param.google_error[0]}" class="alert alert-danger" role="alert">
+        <span th:case="'email_conflict'">Email Google đã thuộc tài khoản có sẵn. Hãy đăng nhập bằng mật khẩu hiện tại; hệ thống không tự liên kết tài khoản.</span>
+        <span th:case="'credentials'">Google từ chối xác thực ứng dụng. Quản trị viên cần kiểm tra Client ID và Client Secret của cùng OAuth client.</span>
+        <span th:case="'session'">Phiên đăng nhập Google không còn hợp lệ. Hãy bắt đầu lại từ trang đăng nhập, dùng cùng trình duyệt và cùng địa chỉ máy chủ.</span>
+        <span th:case="'identity'">Không thể xác minh danh tính hoặc email Google. Vui lòng thử lại hoặc dùng cách đăng nhập hiện tại.</span>
+        <span th:case="'account_restricted'">Tài khoản không được phép đăng nhập Google hoặc đã bị khóa. Vui lòng dùng phương thức đăng nhập hiện có hoặc liên hệ quản trị viên.</span>
+        <span th:case="'registration_conflict'">Không thể hoàn tất tạo tài khoản Google do xung đột dữ liệu. Vui lòng thử lại hoặc dùng tài khoản hiện có.</span>
+        <span th:case="'unavailable'">Máy chủ chưa kết nối được với Google. Vui lòng thử lại sau.</span>
+        <span th:case="'cancelled'">Bạn chưa cấp quyền đăng nhập Google. Hãy thử lại nếu muốn tiếp tục.</span>
+        <span th:case="*">Không thể đăng nhập Google. Vui lòng thử lại hoặc dùng cách đăng nhập hiện tại.</span>
       </div>
       <form th:action="@{/login}" method="post" class="login-form">
         <div class="mb-3">
@@ -117,7 +125,7 @@
       <p th:unless="${googleEnabled}" class="login-google-unavailable">Đăng nhập Google chưa được cấu hình trên máy chủ.</p>
 
       <p class="login-forgot-note">
-        Quên mật khẩu? Gọi cho chủ sân nơi bạn đã đặt để được cấp mật khẩu tạm.
+        <a th:href="@{/password/forgot}">Quên mật khẩu?</a> · <a th:href="@{/email/verify}">Xác thực email</a>
       </p>
 
       <div class="login-register">

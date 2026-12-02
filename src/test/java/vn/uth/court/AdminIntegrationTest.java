@@ -38,7 +38,7 @@ class AdminIntegrationTest {
  Court c1,c2;
  static final String PASSWORD="UniqueTestPassword123!";
  Account account(String email,String role){
-  Account a=new Account();a.setName(role+" "+email.split("@")[0]);a.setEmail(email);a.setRole(role);
+  Account a=new Account();a.setName(role+" "+email.split("@")[0]);a.setEmail(email);a.setRole(role);TestOwnerTerms.accept(a);
   a.setPassword(passwords.encode(PASSWORD));return accounts.saveAndFlush(a);
  }
  Court court(Account owner,String name){

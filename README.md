@@ -1,134 +1,60 @@
-# Website đặt sân thể thao trực tuyến
+# Sân Nhà
 
-HKDN – Nhóm 2: Website đặt sân thể thao trực tuyến
+Website đặt sân thể thao bằng Java 21, Spring Boot, Thymeleaf và MySQL.
+Có đăng nhập email/Google, đặt sân và cọc QR, quản lý chủ sân, đánh giá, Gemini AI và chat khách–chủ sân.
 
-## 1. Thông tin dự án
+## Giao diện hiện tại
 
-- Học phần: HKDN
-- Nhóm: 2
-- Số thành viên: 6
+Giao diện xanh thể thao dựa trên Tabler 1.4.0 (MIT), responsive cho khách hàng, chủ sân và quản trị. CSS, JavaScript và ảnh giới thiệu được lưu trong project; không cần cài Node để chạy website. Tài khoản nhận cọc hỗ trợ xem trước QR khi nhập ngân hàng, số tài khoản và tên người nhận.
 
-## 2. Mục tiêu
+- [Chi tiết giao diện và kiểm thử](docs/UI_TEMPLATE_REDESIGN.md)
+- [Nguồn và giấy phép Tabler](src/main/resources/static/vendor/tabler/README.md)
+- [Nguồn ảnh giới thiệu](src/main/resources/static/images/generated/SOURCES.md)
 
-Hỗ trợ khách hàng tìm kiếm sân, xem lịch trống và đặt sân trực tuyến.
-Hỗ trợ chủ sân quản lý lịch đặt, giá thuê và thông tin khách hàng, hạn chế đặt sân trùng giờ.
+## Thành viên lấy về chạy
 
-## 3. Chức năng chính
+Cần Git, JDK 21 và MySQL 8.4 trở lên. Bản hiện tại được chia sẻ trên nhánh main:
 
-- Xem và tìm kiếm sân.
-- Xem lịch trống.
-- Đặt và hủy sân.
-- Quản lý sân, khung giờ và giá thuê.
-- Quản lý đơn đặt và thông tin khách hàng liên quan.
-- Thống kê doanh thu.
-- Đăng nhập bằng email hoặc Google.
-- Quản lý tài khoản và phân quyền.
-- Quản lý tài khoản bị khóa và lịch sử quản trị.
-- Chat giữa khách hàng và chủ sân.
+    git clone https://github.com/nhut5768/san-nha-team.git
+    cd san-nha-team
 
-## 4. Thành viên
+Mở MySQL Workbench, chạy database/setup-local.sql và tạo user/cấp quyền theo chú thích trong file. File chỉ tạo database utf8mb4, Flyway tự tạo bảng. Sau đó chạy:
 
-1. Lê Bá Hoài Phong
-2. Nguyễn Thanh Thành Nhựt
-3. Trần Minh Khang
-4. Nguyễn Thanh Phú
-5. Bùi Đặng Quỳnh Như
-6. Lê Chi Min
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local.ps1 -DatabaseName sports_court_booking
 
-## 5. Công nghệ
+Mở http://localhost:8082. Lần đầu nhập mật khẩu MySQL bằng nhập ẩn; script nhớ credentials trong Windows Credential Manager của chính máy đó. Google/Gemini là tùy chọn: để trống nếu chưa có credentials. Gemini free có quota, lỗi AI không làm dừng website hoặc chat chủ sân.
 
-| Thành phần | Công nghệ |
-|---|---|
-| Backend | Java 21 + Spring Boot |
-| Giao diện | Thymeleaf + Bootstrap |
-| Truy cập dữ liệu | Spring Data JPA |
-| Cơ sở dữ liệu | MySQL |
-| Quản lý thư viện | Maven |
-| Xác thực | Spring Security, Google OAuth |
+Clone Git chỉ lấy mã nguồn, không lấy database, tài khoản hay ảnh/QR upload. Mỗi thành viên có MySQL riêng và credentials riêng. Cài mới không có dữ liệu sân mẫu; chủ sân tự đăng ký tại /register/owner và thêm sân, khách tại /register/customer hoặc Google (chỉ CUSTOMER). Admin chỉ quản lý tài khoản.
 
-## 6. Hướng dẫn chạy dự án local
-
-### Yêu cầu
-
-- Git
-- JDK 21
-- MySQL 8.4 trở lên
-
-### Cấu hình cơ sở dữ liệu
-
-1. Mở MySQL Workbench.
-2. Chạy file `database/setup-local.sql`.
-3. Tạo tài khoản MySQL và cấp quyền theo hướng dẫn trong file.
-4. Flyway sẽ tự động tạo các bảng khi ứng dụng khởi động.
-
-### Khởi chạy
-
-Tại thư mục dự án, chạy:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local.ps1
-```
-
-Sau khi khởi chạy, truy cập:
-
-http://localhost:8082
-
-Thông tin kết nối MySQL được nhập theo hướng dẫn của script. Google và Gemini là các cấu hình tùy chọn; không cần nhập nếu chưa sử dụng.
-
-### Các luồng đăng ký
-
-- Khách hàng: `/register/customer`
-- Chủ sân: `/register/owner`
-- Quản trị viên: tạo tài khoản bằng công cụ bootstrap local, không đăng ký công khai.
-
-## 7. Quản lý tài khoản và phân quyền
-
-- CUSTOMER: tìm kiếm sân, đặt sân và quản lý thông tin cá nhân.
-- OWNER: quản lý sân, giá thuê, lịch đặt và thông tin liên quan đến sân của mình.
-- ADMIN: quản lý tài khoản, khóa/mở khóa tài khoản và xem lịch sử quản trị.
-
-Việc phân quyền được kiểm tra ở phía máy chủ. Không sử dụng dữ liệu role do trình duyệt gửi lên để cấp quyền.
-
-Tài liệu chi tiết:
-
-- [Quản trị tài khoản](docs/ACCOUNT_ADMIN.md)
-- [Cấu hình Google OAuth](docs/GOOGLE_OAUTH.md)
-- [Chạy dự án local](docs/RUN_LOCAL.md)
-
-## 8. Tài liệu dự án
-
-- [Hướng dẫn MySQL, backup và khôi phục](database/README.md)
+- [Hướng dẫn MySQL, backup và khôi phục bằng Workbench](database/README.md)
 - [Quy trình Git cho thành viên](docs/GITHUB_TEAM.md)
+- [Tạo admin local bằng mật khẩu riêng](docs/ACCOUNT_ADMIN.md)
+
+Nếu cần cùng bộ dữ liệu, chuyển backup SQL + uploads.zip qua kênh riêng, chỉ restore vào database mới trống; không commit backup, tài khoản, hash password, QR, API key hay file .env. Windows Credential Manager và biến môi trường không được chia sẻ qua Git.
+
+## Hosting miễn phí
+
+Hướng dẫn từng bước: [Render Free + Aiven MySQL](docs/HOSTING_DEMO.md).
+Dockerfile và render.yaml ở gốc repository. Chọn main, Dockerfile Path ./Dockerfile, Free.
+Ảnh upload trên Render được lưu MySQL, không phụ thuộc ổ đĩa tạm. Chưa tạo tài nguyên cloud tự động.
+Không commit .env, ảnh upload, dump hoặc API key. Secret chỉ đặt trong Environment/Secret Files phía server.
+
+## Tài liệu
+
+- [Google OAuth](docs/GOOGLE_OAUTH.md)
 - [Gemini AI](docs/AI_ASSISTANT.md)
-- [Chat khách hàng và chủ sân](docs/COURT_MESSAGING.md)
+- [Chat khách và chủ sân](docs/COURT_MESSAGING.md)
 - [Thiết kế và nguồn ảnh](docs/DESIGN_SYSTEM.md)
-- [Nguồn ảnh minh họa và giấy phép](src/main/resources/static/images/editorial/SOURCES.md)
+- [Ảnh minh họa và giấy phép](src/main/resources/static/images/editorial/SOURCES.md)
 
-## 9. Kiểm tra dự án
+## Kiểm tra
 
-Các lệnh kiểm tra được cấu hình trong dự án:
+    .\mvnw.cmd test
+    .\mvnw.cmd test "-DsanNha.uiSnapshots=true"
+    node scripts/ui-smoke.mjs
 
-```powershell
-.\mvnw.cmd test
-.\mvnw.cmd test "-DsanNha.uiSnapshots=true"
-node scripts/ui-smoke.mjs
-```
+CI dùng JDK 21 trên main. Các kiểm thử AI/OAuth không gọi nhà cung cấp thật hoặc phát sinh phí.
 
-## 10. Quản lý công việc
+Quản trị tài khoản bản local: [ACCOUNT_ADMIN.md](docs/ACCOUNT_ADMIN.md).
 
-- Jira: https://hkdnnhom2.atlassian.net/jira/software/projects/KAN/boards/2/backlog
-- Báo cáo Overleaf: bổ sung sau.
-
-## 11. Quy trình làm việc Git
-
-- Mỗi công việc phát triển trên một nhánh riêng.
-- Commit cần có nội dung mô tả rõ ràng.
-- Tạo Pull Request khi hoàn thành.
-- Có thành viên kiểm tra trước khi merge vào `main`.
-
-## 12. Lưu ý bảo mật
-
-- Không commit file `.env`, API key, mật khẩu, hash mật khẩu hoặc thông tin đăng nhập.
-- Không đưa database backup, ảnh upload hoặc QR cá nhân lên Git.
-- Mỗi thành viên sử dụng database và thông tin kết nối riêng.
-- Không chia sẻ credentials qua Git hoặc tài liệu công khai.
+Chạy local có Google/Gemini bằng nhập ẩn: [RUN_LOCAL.md](docs/RUN_LOCAL.md).

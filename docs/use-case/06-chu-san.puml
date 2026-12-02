@@ -1,0 +1,41 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Chủ sân" as owner
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC48 Xem tổng quan hoạt động" as o1
+  usecase "UC49 Thêm, sửa địa điểm" as o2
+  usecase "UC50 Thêm, sửa sân con" as o3
+  usecase "UC51 Đặt giá theo khung giờ" as o4
+  usecase "UC52 Tải, xóa ảnh sân" as o5
+  usecase "UC53 Khóa, mở sân con" as o6
+  usecase "UC54 Xóa sân con" as o7
+  usecase "UC55 Xem lịch đặt theo ngày" as o8
+  usecase "UC56 Xem, lọc đơn đặt" as o9
+  usecase "UC57 Kiểm tra cọc khách báo" as o10
+  usecase "UC58 Xác nhận đã nhận cọc" as o11
+  usecase "UC59 Từ chối cọc" as o12
+  usecase "UC60 Hoàn tất đơn sau buổi chơi" as o13
+  usecase "UC61 Hủy đơn của khách" as o14
+  usecase "UC62 Trả lời đánh giá" as o15
+  usecase "UC63 Xem doanh thu" as o16
+  usecase "UC64 Xem phí, báo đã nộp phí" as o17
+}
+owner -- o1
+owner -- o2
+owner -- o3
+owner -- o6
+owner -- o7
+owner -- o8
+owner -- o9
+owner -- o10
+owner -- o13
+owner -- o14
+owner -- o15
+owner -- o16
+owner -- o17
+o3 .> o4 : <<include>>
+o3 .> o5 : <<include>>
+o11 .> o10 : <<extend>>
+o12 .> o10 : <<extend>>
+@enduml

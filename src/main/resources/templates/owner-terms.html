@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Điều khoản dành cho chủ sân')}"></head><body class="sn-app sn-account">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><p class="eyebrow text-green">SÂN NHÀ · MINH BẠCH CÙNG NHAU</p><h1>Điều khoản và cam kết chống gian lận dành cho chủ sân</h1><p th:text="|Phiên bản ${termsVersion} · Công bố ngày 14/11/2026|"></p></section>
+<!-- Published text for 2026-11-14.1: retain this version when publishing future versions. -->
+<article class="admin-card">
+<h2>1. Thông tin và quyền quản lý sân</h2><p>Tôi cam kết cung cấp thông tin đăng ký, liên hệ và hồ sơ sân chính xác, đầy đủ; cập nhật khi có thay đổi. Tôi có quyền sở hữu, quản lý hoặc được ủy quyền hợp lệ để đăng và vận hành các sân do mình cung cấp trên Sân Nhà. Tôi chịu trách nhiệm về thông tin và nội dung mình đăng.</p>
+<h2>2. Giá, lịch và hình ảnh trung thực</h2><p>Tôi cam kết đăng đúng giá, lịch trống, địa chỉ, tiện ích và hình ảnh phản ánh thực tế của sân; có quyền sử dụng các hình ảnh đó. Tôi cập nhật kịp thời khung giờ không còn trống, công bố rõ khoản thu và điều kiện đặt sân, không tạo thông tin sai lệch để lôi kéo người đặt.</p>
+<h2>3. Không giả mạo hoặc thu tiền gian dối</h2><p>Tôi không giả mạo danh tính, giấy tờ, chủ sân khác hoặc sân không có thật; không dùng thông tin người khác khi chưa được phép. Tôi không nhận tiền bằng thủ đoạn gian dối, yêu cầu thanh toán cho dịch vụ không có khả năng cung cấp, che giấu khoản thu hoặc lợi dụng nền tảng để chiếm đoạt tiền của khách.</p>
+<h2>4. Hủy lịch và hoàn tiền</h2><p>Tôi thực hiện chính sách hủy lịch, xử lý tiền cọc và hoàn tiền đã công bố cho khách khi đặt sân; thông báo rõ điều kiện trước khi nhận đặt chỗ. Tôi không tự ý áp dụng điều kiện bất lợi khác với nội dung đã công bố cho giao dịch đã xác nhận và phối hợp giải quyết phản ánh, đối soát thanh toán với khách.</p>
+<h2>5. Phối hợp xác minh và xử lý vi phạm</h2><p>Tôi phối hợp cung cấp thông tin chứng minh quyền quản lý và tính chính xác của hồ sơ khi Sân Nhà yêu cầu, tiếp nhận phản ánh và khắc phục thông tin sai. Sân Nhà có thể từ chối hồ sơ hoặc áp dụng biện pháp hạn chế tài khoản/nội dung theo quy trình quản trị khi phát hiện thông tin không chính xác hoặc dấu hiệu gian lận. Tôi cam kết không tìm cách vượt qua bước xác thực hoặc phê duyệt.</p>
+<h2>6. Xác nhận và điều kiện sử dụng</h2><p>Việc đồng ý được ghi nhận cùng tài khoản, phiên bản điều khoản và thời điểm xác nhận trên máy chủ. Đồng ý điều khoản, xác thực email và phê duyệt hồ sơ là các trạng thái riêng. Chủ sân mới vẫn phải hoàn tất OTP rồi được admin duyệt trước khi quản lý và đăng sân. Chủ sân cũ cần xác nhận điều khoản hiện hành khi vào khu vực chủ sân; dữ liệu và trạng thái duyệt đã có được giữ nguyên.</p>
+</article>
+<section class="admin-card" th:if="${confirm}"><h2>Xác nhận cam kết</h2>
+<form th:action="@{/owner/terms}" method="post"><input type="hidden" name="version" th:value="${termsVersion}">
+<div class="form-check mb-3"><input id="accepted" name="accepted" type="checkbox" value="true" class="form-check-input" required><label for="accepted" class="form-check-label">Tôi đã đọc và đồng ý toàn bộ điều khoản, cam kết trên.</label></div>
+<button class="btn btn-primary" type="submit">Đồng ý và tiếp tục</button></form></section>
+</main><footer th:replace="~{fragments :: footer}"></footer></body></html>

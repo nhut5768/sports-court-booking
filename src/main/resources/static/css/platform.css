@@ -124,3 +124,5 @@ h1,h2,h3 { font-weight:700; letter-spacing:-.045em; }h1 { line-height:1.14; }h2 
 .court-photo-thumbs:has(> a:nth-child(2):last-child) { grid-template-columns:1fr; }
 @media(min-width:768px) and (max-width:991px) { .court-photo-thumbs a { height:169px; min-height:169px; }.court-photo-thumbs img { min-height:0; } }
 @media(max-width:767px) { .court-photo-thumbs a { height:95px; min-height:95px; }.court-photo-thumbs img { height:95px; min-height:95px; } }
+
+.sn-home .sport-photo-card > img[hidden] { display:none; }

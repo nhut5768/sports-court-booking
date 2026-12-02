@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-. (Join-Path $PSScriptRoot 'local-credentials.ps1')
+. (Join-Path $PSScriptRoot 'local-settings.ps1')
 . (Join-Path $PSScriptRoot 'local-mysql.ps1')
 # SQL transaction snapshots do not freeze filesystem images. Stop writers first.
 $writers=@(Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object {
@@ -33,8 +33,15 @@ if(-not $MysqlBin){
 if(-not $MysqlBin -or -not (Test-Path -LiteralPath (Join-Path $MysqlBin 'mysqldump.exe'))){throw 'mysqldump.exe not found; supply -MysqlBin.'}
 $vault=$null;$password=$null;$secure=$null;$child=$null;$info=$null;$folder=$null
 try {
- $encoded=[SanNhaLocalVault]::Read('SanNha/localhost8082')
- if($encoded){$vault=$encoded | ConvertFrom-Json};$encoded=$null
+ # Current DPAPI file first; local-settings retains the old Windows vault fallback.
+ $vault=Read-LocalConfig
+ if($vault.DB_NAME -and -not $PSBoundParameters.ContainsKey('DatabaseName')){$DatabaseName=$vault.DB_NAME}
+ if($DatabaseName -notmatch '^[a-zA-Z][a-zA-Z0-9_]{0,63}$'){throw 'Invalid saved database name.'}
+ if($vault.UPLOAD_DIR -and -not $PSBoundParameters.ContainsKey('UploadDir')){
+  $UploadDir=$vault.UPLOAD_DIR
+  if(-not [IO.Path]::IsPathRooted($UploadDir)){$UploadDir=Join-Path $repo $UploadDir}
+  $UploadDir=[IO.Path]::GetFullPath($UploadDir)
+ }
  if(-not $DatabaseUser){$resolvedUser=$env:DB_USERNAME;if(-not $resolvedUser -and $vault){$resolvedUser=$vault.DB_USERNAME};if(-not $resolvedUser){$resolvedUser='court_app'};$DatabaseUser=$resolvedUser}
  if($DatabaseUser -notmatch '^[A-Za-z0-9_]+$'){throw 'Invalid database username.'}
  # Do not use another account's remembered password when a different user was requested.
@@ -89,7 +96,8 @@ try {
   $zipFile=Join-Path $folder 'uploads.zip'
   [IO.Compression.ZipFile]::CreateFromDirectory($UploadDir,$zipFile,[IO.Compression.CompressionLevel]::Optimal,$false)
  }
- $manifest=[ordered]@{database=$DatabaseName;createdUtc=[DateTime]::UtcNow.ToString('o');host='127.0.0.1';port=3306;sqlSha256=(Get-FileHash -LiteralPath $sqlFile -Algorithm SHA256).Hash;uploadsSha256=$null;filesystemReferences=$diskAssets;flywayIncluded=$true;requiresEmptyRestoreTarget=$true}
+ $serverVersion=Invoke-LocalMysql 'SELECT VERSION();' $DatabaseUser $password
+ $manifest=[ordered]@{database=$DatabaseName;mysqlVersion=$serverVersion;createdUtc=[DateTime]::UtcNow.ToString('o');host='127.0.0.1';port=3306;sqlSha256=(Get-FileHash -LiteralPath $sqlFile -Algorithm SHA256).Hash;uploadsSha256=$null;filesystemReferences=$diskAssets;flywayIncluded=$true;requiresEmptyRestoreTarget=$true}
  if($zipFile){$manifest.uploadsSha256=(Get-FileHash -LiteralPath $zipFile -Algorithm SHA256).Hash}
  [IO.File]::WriteAllText((Join-Path $folder 'manifest.json'),($manifest | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
  [IO.File]::WriteAllText((Join-Path $folder 'COMPLETE.txt'),'SQL and uploads backup finished. Restore only into a NEW EMPTY database. Keep this directory private.',[Text.UTF8Encoding]::new($false))
@@ -99,5 +107,6 @@ try {
  if($child){if(-not $child.HasExited){$child.Kill()};$child.Dispose()}
  if($info){$info.EnvironmentVariables.Clear()}
  if($secure){$secure.Dispose()}
+ if($vault){$vault.Clear()}
  $password=$null;$vault=$null;$references=$null;$blobKeys=$null
 }

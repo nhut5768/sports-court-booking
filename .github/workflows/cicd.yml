@@ -1,0 +1,171 @@
+# CI/CD Sân Nhà: test -> build image -> (approved) deploy to sannha.site -> smoke test; any failure opens a Jira Bug.
+# Setup (secrets, approval, Jira): docs/CICD.md. Deploy stays off until the repository variable CD_ENABLED is "true".
+name: CI/CD
+
+on:
+  push:
+    branches: [main, ui/professional-redesign]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: 'Demo: cố ý làm bước kiểm thử lỗi để xem BUG tự tạo trên Jira (không build, không deploy)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cicd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Kiểm thử (mvnw verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Giả lập lỗi (demo Jira)
+        if: inputs.simulate_failure
+        run: |
+          echo '::error::Lỗi giả lập theo yêu cầu khi chạy tay: kiểm tra luồng tự báo BUG sang Jira.'
+          exit 1
+      - run: chmod +x mvnw
+      - run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Lưu báo cáo test khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          retention-days: 7
+
+  build:
+    name: Build Docker image
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      migration: ${{ steps.meta.outputs.migration }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          echo "image=sannha:ci-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          max=$(ls src/main/resources/db/migration | sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -1)
+          echo "migration=$max" >> "$GITHUB_OUTPUT"
+          echo "Image sannha:ci-${GITHUB_SHA::12}, migrations up to V$max" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build
+        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "${{ steps.meta.outputs.image }}" .
+      - name: Đóng gói image
+        run: docker save "${{ steps.meta.outputs.image }}" | gzip -1 > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-image
+          path: image.tar.gz
+          retention-days: 3
+          compression-level: 0
+
+  deploy:
+    name: Triển khai sannha.site
+    needs: build
+    if: vars.CD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Add required reviewers to this environment so every production deploy needs one approval.
+    environment:
+      name: production
+      url: https://sannha.site
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+      MIGRATION: ${{ needs.build.outputs.migration }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+      VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-image
+      - name: Cấu hình SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          test -n "$VPS_HOST" || { echo '::error::Thiếu secret VPS_HOST'; exit 1; }
+      - name: Gửi image và script lên VPS
+        run: |
+          dir="/root/sannha-ci/${GITHUB_SHA::12}"
+          ssh_opts=(-i ~/.ssh/deploy_key -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "install -d -m 700 '$dir'"
+          scp -i ~/.ssh/deploy_key -P "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes image.tar.gz deploy/ci-deploy.sh "$VPS_USER@$VPS_HOST:$dir/"
+      - name: Triển khai (tự rollback nếu lỗi)
+        run: |
+          dir="/root/sannha-ci/${GITHUB_SHA::12}"
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "bash '$dir/ci-deploy.sh' '$dir/image.tar.gz' '$IMAGE' '$MIGRATION'; code=\$?; rm -rf '$dir'; exit \$code" 2>&1 | tee deploy.log
+      - name: Lưu nhật ký triển khai
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log
+          path: deploy.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  smoke:
+    name: Kiểm tra sau triển khai
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Health, trang chủ, trang đăng nhập
+        run: |
+          set -e
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors --max-time 20 https://sannha.site/health
+          for path in / /login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://sannha.site$path")
+            echo "$path -> $code"; test "$code" = 200
+          done
+
+  report-bug:
+    name: Báo BUG sang Jira
+    needs: [test, build, deploy, smoke]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: deploy-log
+      - name: Tạo hoặc cập nhật BUG
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_PROJECT_KEY: ${{ vars.JIRA_PROJECT_KEY }}
+          JIRA_ISSUE_TYPE: ${{ vars.JIRA_ISSUE_TYPE }}
+          FAILED_STAGE: ${{ needs.test.result == 'failure' && 'test' || needs.build.result == 'failure' && 'build' || needs.deploy.result == 'failure' && 'deploy' || 'smoke' }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_AUTHOR: ${{ github.event.head_commit.author.name || github.actor }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DEPLOY_LOG: deploy.log
+          DEMO: ${{ inputs.simulate_failure }}
+        run: python3 scripts/ci/jira_issue.py

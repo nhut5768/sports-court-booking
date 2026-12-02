@@ -31,13 +31,7 @@ public class SecurityConfig {
     return login ->
         accounts
             .findByLogin(login)
-            .map(
-                account ->
-                    User.withUsername(account.getEmail())
-                        .password(account.getPassword())
-                        .roles(account.getRole())
-                        .disabled(account.isLocked())
-                        .build())
+            .map(AccountPasswordPrincipal::new)
             .orElseThrow(
                 () -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
   }
@@ -45,7 +39,8 @@ public class SecurityConfig {
   @Bean
   SecurityFilterChain filterChain(HttpSecurity http,
       org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients,
-      GoogleOidcUserService googleUsers, AccountRepository accounts, RoleLoginSuccessHandler success) throws Exception {
+      GoogleOidcUserService googleUsers, AccountRepository accounts, RoleLoginSuccessHandler success,
+      GoogleOAuthFailureHandler googleFailure) throws Exception {
     http.authorizeHttpRequests(
             authorization ->
                 authorization
@@ -53,7 +48,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/",
                         "/courts/**",
-                        "/login",
+                        "/login", "/email/**", "/password/**", "/terms/owners", "/policies/booking",
                         "/register",
                         "/register/customer",
                         "/register/owner",
@@ -68,6 +63,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/messages/**", "/messages/**", "/messages")
                     .hasAnyRole("CUSTOMER", "OWNER")
                     .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/owner/bookings/*/temp-password", "/owner/bookings/*/temp-password/**").denyAll()
                     .requestMatchers("/owner", "/owner/**")
                     .hasRole("OWNER")
                     .anyRequest()
@@ -94,7 +90,7 @@ public class SecurityConfig {
         new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED),
         request -> request.getRequestURI().startsWith(request.getContextPath() + "/api/messages/")));
     var registrations = clients.getIfAvailable();
-    if (registrations != null) {
+    if (GoogleOAuthConfig.googleEnabled(registrations)) {
       var resolver = new org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver(
           registrations, "/oauth2/authorization");
       resolver.setAuthorizationRequestCustomizer(builder ->
@@ -105,12 +101,7 @@ public class SecurityConfig {
           .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(resolver))
           .userInfoEndpoint(info -> info.oidcUserService(googleUsers))
           .successHandler(success)
-          .failureHandler((request, response, exception) -> {
-            String code = exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException error
-                ? error.getError().getErrorCode() : "";
-            String reason = "google_email_conflict".equals(code) ? "email_conflict" : "failed";
-            response.sendRedirect(request.getContextPath() + "/login?google_error=" + reason);
-          }));
+          .failureHandler(googleFailure));
     }
     http.addFilterBefore(new AccountSessionFilter(accounts), org.springframework.security.web.access.intercept.AuthorizationFilter.class);
     return http.build();

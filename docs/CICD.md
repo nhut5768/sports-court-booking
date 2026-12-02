@@ -1,0 +1,98 @@
+# CI/CD Sân Nhà: GitHub Actions → sannha.site, lỗi tự báo BUG sang Jira
+
+Pipeline: [.github/workflows/cicd.yml](../.github/workflows/cicd.yml)
+
+- Repo GitHub của nhóm: https://github.com/nhut5768/sports-court-booking
+- Jira: https://hkdnnhom2.atlassian.net, dự án **KAN**
+
+```
+push / PR ──► 1. Kiểm thử ──► 2. Build image ──► 3. Triển khai ──► 4. Kiểm tra sau triển khai
+               mvnw verify     Docker, đóng gói    (cần duyệt)       /health, /, /login
+                    │               │                    │                    │
+                    └───────────────┴──── lỗi ở bất kỳ bước nào ──────────────┘
+                                              ▼
+                                5. Tạo BUG trên Jira (kèm commit, người commit, link nhật ký)
+```
+
+| Sự kiện | Bước chạy |
+|---|---|
+| Pull request vào `main` | 1 (chỉ kiểm thử, không báo Jira) |
+| Push lên `ui/professional-redesign` | 1, nếu lỗi thì báo Jira |
+| Push lên `main` | 1 → 2 → 3 → 4, lỗi thì báo Jira. Bước 3 chỉ chạy khi biến `CD_ENABLED = true` và có người bấm duyệt |
+| Chạy tay (Actions → CI/CD → Run workflow) | Như push lên `main`, cho nhánh được chọn |
+| Chạy tay, tích **simulate_failure** | Demo: bước kiểm thử cố ý lỗi → BUG `[DEMO]` xuất hiện trên Jira. Không build, không deploy |
+
+## Bước 3 làm gì trên VPS
+
+Script [deploy/ci-deploy.sh](../deploy/ci-deploy.sh) chạy qua SSH với image đã build trên GitHub, nên VPS không phải build (tránh tranh RAM với web đang chạy):
+
+1. **Từ chối trước khi đụng production** (mã thoát 10) khi: tag image lạ; ổ còn dưới 3 GB; bản mới có migration thấp hơn database đang chạy (ví dụ `main` còn V15 trong khi web đã V26). Lớp chặn này tránh việc vô tình đưa bản cũ đè lên web.
+2. Nạp image, chạy preflight, **backup** database, uploads và chứng chỉ vào `/var/backups/sannha/ci-<commit>` (web tạm dừng trong lúc dump).
+3. Đổi `APP_IMAGE` trong `deploy/.env` (các dòng khác giữ nguyên), khởi động app, chờ healthy, kiểm tra `https://sannha.site/health` và trang chủ.
+4. **Lỗi ở bất kỳ bước nào sau khi bắt đầu thì tự quay về image cũ** (mã thoát 20, in `ROLLBACK_COMPLETED`). Database không bị khôi phục tự động; nếu cần thì dùng bản backup ở bước 2 theo [DEPLOY.md](DEPLOY.md). Nếu quay về cũng lỗi thì in `ROLLBACK_FAILED` (mã 30) và phải xử lý tay.
+5. Thành công thì giữ 3 image CI gần nhất cùng image đang chạy, xóa image CI cũ hơn. Không bao giờ xóa volume.
+
+CD chỉ thay **image ứng dụng**. Thay đổi `compose.yaml`, `Caddyfile`, `.env` vẫn làm tay theo [DEPLOY.md](DEPLOY.md).
+
+## Cài đặt một lần
+
+### a. Đưa mã đang chạy lên `main` trước khi bật CD
+
+Hiện bản trên sannha.site (V26) mới hơn `main` của `sports-court-booking` (V15, commit 40e372d) vì các bản gần đây deploy từ mã chưa commit. Phải commit và merge mã hiện tại vào `main` rồi mới đặt `CD_ENABLED = true`. Nếu quên thì bước 1 của script vẫn chặn, nhưng không nên dựa vào đó.
+
+### b. Khóa SSH riêng cho GitHub Actions
+
+Trên máy cá nhân (không dùng mật khẩu root):
+
+```powershell
+ssh-keygen -t ed25519 -N '""' -C "github-actions-sannha" -f $HOME\.ssh\sannha_ci
+```
+
+Thêm nội dung `sannha_ci.pub` vào cuối `/root/.ssh/authorized_keys` trên VPS, có tiền tố `restrict` để khóa này không mở được port forwarding hay terminal:
+
+```
+restrict ssh-ed25519 AAAA... github-actions-sannha
+```
+
+Lấy dấu vân tay máy chủ đúng (đã kiểm tra trước đó) từ file `known_hosts` của phiên SSH đang dùng, không dùng `ssh-keyscan` qua mạng chưa tin cậy.
+
+### c. Secrets và variables trên GitHub
+
+Repo → **Settings → Secrets and variables → Actions**:
+
+| Loại | Tên | Giá trị |
+|---|---|---|
+| Secret | `VPS_HOST` | IP hoặc tên máy chủ VPS |
+| Secret | `VPS_USER` | `root` (bỏ trống cũng được) |
+| Secret | `VPS_PORT` | cổng SSH (bỏ trống = 22) |
+| Secret | `VPS_SSH_KEY` | toàn bộ nội dung file `sannha_ci` (khóa riêng) |
+| Secret | `VPS_KNOWN_HOSTS` | dòng known_hosts của VPS |
+| Secret | `JIRA_BASE_URL` | `https://hkdnnhom2.atlassian.net` |
+| Secret | `JIRA_EMAIL` | email tài khoản Atlassian tạo token (phải là thành viên dự án KAN, có quyền tạo issue) |
+| Secret | `JIRA_API_TOKEN` | tạo tại https://id.atlassian.com/manage-profile/security/api-tokens |
+| Variable | `JIRA_PROJECT_KEY` | `KAN` |
+| Variable | `JIRA_ISSUE_TYPE` | bỏ trống: thử `Bug`, nếu dự án không có loại này thì tạo `Task` có nhãn `bug` |
+| Variable | `CD_ENABLED` | `true` khi đã xong bước a và b |
+
+Không dán khóa riêng, token hay mật khẩu vào chat, issue hoặc commit.
+
+### d. Bắt buộc duyệt trước khi deploy
+
+Repo → **Settings → Environments → New environment** tên `production` → bật **Required reviewers**, chọn người duyệt (ví dụ trưởng nhóm). Mỗi lần `main` thay đổi, bước 3 sẽ dừng chờ người đó bấm **Approve** trong tab Actions.
+
+## BUG tự động trên Jira
+
+Cài đặt một lần (đăng nhập GitHub CLI, kiểm tra token Jira, lưu secrets, tạo environment `production`, mở PR): `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-github-jira.ps1`. Chỉ thử token Jira: `scripts\ci	est-jira.ps1`. Cả hai tạo một issue `[DEMO]` trong KAN.
+
+Script [scripts/ci/jira_issue.py](../scripts/ci/jira_issue.py) tạo issue loại Bug:
+
+- Tiêu đề: `[CI/CD] <bước lỗi> – commit <7 ký tự>`, ví dụ `[CI/CD] Triển khai lên sannha.site thất bại – commit abcdef1`.
+- Nội dung: bước lỗi, nhánh, commit, người commit, dòng đầu commit message, link nhật ký GitHub Actions, 40 dòng cuối nhật ký triển khai (có `ROLLBACK_COMPLETED` / `ROLLBACK_FAILED`).
+- Nhãn: `cicd`, `auto-reported`, `cicd-<commit>`. Cùng một commit lỗi lại (chạy lại workflow) thì **thêm bình luận** vào BUG đang mở, không tạo trùng.
+- Chưa cấu hình Jira thì bỏ qua kèm cảnh báo; pipeline vẫn báo đỏ đúng bước lỗi.
+
+## Kiểm tra đã làm
+
+- `jira_issue.py` chạy với server Jira giả lập: tạo BUG đúng tiêu đề, nhãn và nội dung; lần lỗi thứ hai cùng commit thêm bình luận; commit khác tạo BUG mới; thiếu cấu hình thì bỏ qua; sai token báo HTTP 401.
+- `ci-deploy.sh` chạy với docker/compose/curl giả lập: thành công; container không healthy → rollback; health công khai lỗi → rollback; backup lỗi → giữ nguyên; bản cũ hơn database → từ chối, không backup, không đổi gì; tag lạ hoặc thiếu ổ → từ chối. Thử cố ý làm hỏng script thì các test tương ứng báo lỗi.
+- Chưa chạy trên GitHub và VPS thật: cần cài đặt các bước a–d ở trên.

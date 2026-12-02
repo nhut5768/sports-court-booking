@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách vãng lai" as guest
+actor "Khách hàng" as cust
+actor "VietQR" as qr <<hệ thống>>
+actor "Bộ hẹn giờ" as timer <<hệ thống>>
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC15 Tìm sân theo môn, khu vực, ngày" as b1
+  usecase "UC16 Xem chi tiết sân, lịch trống" as b2
+  usecase "UC17 Xem đánh giá của sân" as b3
+  usecase "UC18 Xem chính sách đặt, hủy" as b4
+  usecase "UC19 Chọn khung giờ và đặt sân" as b5
+  usecase "UC20 Kiểm tra khung giờ còn trống" as b6
+  usecase "UC21 Tính tiền theo giá từng giờ" as b7
+  usecase "UC22 Xác nhận chắc chắn đến sân" as b16
+  usecase "UC23 Xem mã QR chuyển cọc" as b8
+  usecase "UC24 Tạo ảnh QR theo số tiền cọc" as b9
+  usecase "UC25 Báo đã chuyển cọc" as b10
+  usecase "UC26 Xem đơn và thông báo" as b11
+  usecase "UC27 Hủy đơn" as b12
+  usecase "UC28 Mất cọc nếu đã báo chuyển cọc" as b13
+  usecase "UC29 Đánh giá sân sau buổi chơi" as b14
+  usecase "UC30 Tự hủy đơn quá hạn giữ chỗ" as b15
+}
+cust --|> guest
+guest -- b1
+guest -- b2
+guest -- b3
+guest -- b4
+cust -- b5
+cust -- b16
+cust -- b8
+cust -- b10
+cust -- b11
+cust -- b12
+cust -- b14
+qr -- b9
+timer -- b15
+b5 .> b6 : <<include>>
+b5 .> b7 : <<include>>
+b8 .> b9 : <<include>>
+b13 .> b12 : <<extend>>
+@enduml

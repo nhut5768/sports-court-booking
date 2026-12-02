@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 /** Mỗi phút hủy các đơn chờ cọc đã quá hạn giữ chỗ để trả lại khung giờ. */
 @Configuration
 @EnableScheduling
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.hold-job.enabled",havingValue="true",matchIfMissing=true)
 public class DepositHoldJob {
   private static final Logger log = LoggerFactory.getLogger(DepositHoldJob.class);
 
@@ -18,7 +19,7 @@ public class DepositHoldJob {
     this.bookings = bookings;
   }
 
-  @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
+  @Scheduled(fixedDelay = 5_000, initialDelay = 5_000)
   void expireHolds() {
     int count = bookings.expireHolds();
     if (count > 0) {

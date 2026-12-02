@@ -9,7 +9,9 @@
     <h1>Chưa thể thực hiện yêu cầu</h1>
     <p th:text="${message!=null?message:'Đường dẫn không tồn tại hoặc yêu cầu không hợp lệ. Vui lòng quay lại và thử lại.'}"></p>
     <div th:replace="~{fragments :: pager(${page}, '/')}"></div>
-    <a class="btn btn-primary" th:href="@{/}">Về trang tìm sân</a>
+    <button class="btn btn-outline-success" type="button" data-return-previous>Quay lại để chỉnh sửa</button>
+    <a th:if="${viewer!=null and (viewer.owner or viewer.admin)}" class="btn btn-primary" th:href="${viewer.admin?'/admin':'/owner'}">Về khu quản lý</a>
+    <a class="btn btn-outline-secondary" th:href="@{/}">Về trang tìm sân</a>
   </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

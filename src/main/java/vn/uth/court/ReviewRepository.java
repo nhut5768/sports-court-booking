@@ -22,6 +22,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
   Optional<Review> findByBookingId(Long bookingId);
 
   Page<Review> findByCourtIdOrderByCreatedAtDesc(Long courtId, Pageable pageable);
+  Page<Review> findByCourtIdInOrderByCreatedAtDesc(Collection<Long> courtIds, Pageable pageable);
 
   @Query(
       """

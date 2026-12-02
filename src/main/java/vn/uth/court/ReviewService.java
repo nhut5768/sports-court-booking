@@ -114,6 +114,14 @@ public class ReviewService {
     return ratings(List.of(courtId)).get(courtId);
   }
 
+  public Rating venueRating(List<Long> courtIds) {
+    var stats=ratings(courtIds).values();long total=stats.stream().mapToLong(Rating::total).sum();
+    return total==0?null:new Rating(stats.stream().mapToDouble(r -> r.average()*r.total()).sum()/total,total);
+  }
+  public Page<Review> venueLatest(List<Long> courtIds,int page) {
+    return reviews.findByCourtIdInOrderByCreatedAtDesc(courtIds,PageRequest.of(Math.max(0,page),10));
+  }
+
   /** Sân chưa có đánh giá không nằm trong kết quả. */
   public Map<Long, Rating> ratings(List<Long> courtIds) {
     Map<Long, Rating> out = new HashMap<>();

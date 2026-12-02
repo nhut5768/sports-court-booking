@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Quản trị viên" as admin
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC65 Xem tổng quan hệ thống" as q1
+  usecase "UC66 Duyệt, từ chối hồ sơ chủ sân" as q2
+  usecase "UC67 Tìm, xem tài khoản" as q3
+  usecase "UC68 Sửa thông tin tài khoản" as q4
+  usecase "UC69 Khóa, mở khóa tài khoản" as q5
+  usecase "UC70 Thu hồi phiên đăng nhập" as q6
+  usecase "UC71 Xóa tài khoản" as q7
+  usecase "UC72 Dọn ảnh, tệp của tài khoản" as q13
+  usecase "UC73 Xem nhật ký quản trị" as q8
+  usecase "UC74 Cấu hình mức phí nền tảng" as q9
+  usecase "UC75 Xem trước, chốt phí tháng" as q10
+  usecase "UC76 Tính hoa hồng theo doanh thu" as q11
+  usecase "UC77 Xác nhận đã thu phí" as q12
+}
+admin -- q1
+admin -- q2
+admin -- q3
+admin -- q4
+admin -- q5
+admin -- q7
+admin -- q8
+admin -- q9
+admin -- q10
+admin -- q12
+q5 .> q6 : <<include>>
+q7 .> q13 : <<include>>
+q10 .> q11 : <<include>>
+@enduml

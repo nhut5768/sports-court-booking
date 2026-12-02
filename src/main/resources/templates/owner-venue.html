@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Quản lý địa điểm')}"></head>
+<body class="sn-app sn-owner sn-venue-workspace">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space venue-workspace">
+  <a class="back-link" th:href="@{/owner/venues}">← Địa điểm &amp; sân con</a>
+  <div class="venue-page-heading"><div><p class="eyebrow text-green">QUẢN LÝ ĐỊA ĐIỂM</p><h1 th:text="${venue.name}"></h1><p class="muted" th:text="${venue.address}+' · '+${venue.area}"></p></div><div class="venue-actions"><a class="btn btn-outline-success" th:href="@{/owner/venues/{id}(id=${venue.id},courtId=${scheduleCourt?.id},date=${scheduleDate},panel='venue')}">Thông tin địa điểm</a><a class="btn btn-primary" th:href="@{/owner/venues/{id}(id=${venue.id},courtId=${scheduleCourt?.id},date=${scheduleDate},panel='add')}">+ Thêm sân con</a></div></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="venue-management" th:unless="${#lists.isEmpty(children)}">
+    <aside class="venue-children surface" aria-label="Chọn sân con"><details open data-child-selector><summary><span>Sân con <b th:text="${#lists.size(children)}"></b></span><small th:text="${scheduleCourt.name}"></small></summary>
+      <nav class="venue-child-list" aria-label="Danh sách sân con"><a class="venue-child" th:each="child:${children}" th:href="@{/owner/venues/{id}(id=${venue.id},courtId=${child.id},date=${scheduleDate})}" th:classappend="${child.id==scheduleCourt.id?'is-selected':''}" th:attr="aria-current=${child.id==scheduleCourt.id?'page':null},data-child-id=${child.id}">
+        <img th:if="${childCovers.get(child.id)!=null}" th:src="@{/media/courts/{id}/{file}(id=${child.id},file=${childCovers.get(child.id).storedName},width=480)}" alt="" loading="lazy">
+        <span class="venue-child-icon" th:unless="${childCovers.get(child.id)!=null}"><svg th:replace="~{fragments :: icon('court')}"></svg></span>
+        <span class="venue-child-copy"><strong th:text="${child.name}"></strong><small th:text="${child.sport}+' · '+${T(vn.uth.court.Vnd).format(child.price)}+'/giờ'"></small><span class="venue-status" th:classappend="${!child.active?'is-muted':''}" th:text="${child.active?'Đang nhận đặt':'Ngừng nhận đặt'}"></span></span>
+      </a></nav>
+    </details></aside>
+    <section class="surface venue-calendar" aria-labelledby="selected-court-name" th:attr="data-selected-court=${scheduleCourt.id}">
+      <div class="venue-calendar-heading"><div><p class="eyebrow text-green">LỊCH SÂN CON</p><h2 id="selected-court-name" th:text="${scheduleCourt.name}"></h2><p class="muted" th:text="${scheduleCourt.sport}"></p></div><span class="venue-status" th:classappend="${!scheduleCourt.active?'is-muted':''}" th:text="${scheduleCourt.active?'Đang nhận đặt':'Ngừng nhận đặt'}"></span></div>
+      <div class="venue-actions venue-court-actions"><a class="btn btn-outline-success" th:href="@{/owner/venues/{id}(id=${venue.id},courtId=${scheduleCourt.id},date=${scheduleDate},panel='edit')}">Sửa thông tin, ảnh &amp; giá</a><a class="btn btn-outline-secondary" th:href="@{/courts/{id}(id=${scheduleCourt.id},date=${scheduleDate})}">Xem trang khách</a>
+        <form method="post" th:action="@{/owner/venues/{venue}/courts/{court}/delete(venue=${venue.id},court=${scheduleCourt.id})}" th:attr="data-court-name=${scheduleCourt.name}" onsubmit="return confirm('Xóa sân con “'+this.dataset.courtName+'”? Sân có đơn hoặc nghĩa vụ còn hiệu lực sẽ không thể xóa. Lịch sử vẫn được giữ lại.');"><input type="hidden" name="selectedCourtId" th:value="${scheduleCourt.id}"><input type="hidden" name="date" th:value="${scheduleDate}"><button class="btn btn-outline-danger" type="submit">Xóa sân con</button></form>
+      </div>
+      <div class="venue-pricing"><div><small>Giá mặc định / giờ</small><strong th:text="${T(vn.uth.court.Vnd).format(scheduleCourt.price)}"></strong></div><div th:each="rule:${scheduleCourt.priceRules}"><small th:text="|${rule.startHour}:00 – ${rule.endHour}:00|"></small><strong th:text="${T(vn.uth.court.Vnd).format(rule.price)}"></strong></div><p class="muted">Giá từng khung giờ hiển thị ngay trong lịch bên dưới.</p></div>
+      <form class="venue-date-form" method="get" th:action="@{/owner/venues/{id}(id=${venue.id})}"><input type="hidden" name="courtId" th:value="${scheduleCourt.id}"><label for="venue-date">Ngày xem lịch<input id="venue-date" class="form-control" type="date" name="date" th:value="${scheduleDate}" th:min="${today}" th:max="${lastDate}" required></label><button class="btn btn-outline-success" type="submit">Xem lịch</button></form>
+      <div class="venue-legend" aria-label="Chú giải lịch"><span>Còn trống</span><span>Đã đặt</span><span>Đã khóa</span><span>Tạm ngưng / đã qua giờ</span></div>
+      <div th:replace="~{owner-venue-parts :: slots}"></div>
+    </section>
+  </div>
+  <section class="surface venue-empty" th:if="${#lists.isEmpty(children)}"><svg th:replace="~{fragments :: icon('court')}"></svg><h2>Địa điểm chưa có sân con</h2><p>Thêm sân đầu tiên để thiết lập lịch, giá thuê và bắt đầu nhận đặt.</p><a class="btn btn-primary" th:href="@{/owner/venues/{id}(id=${venue.id},date=${scheduleDate},panel='add')}">+ Thêm sân con</a></section>
+  <dialog class="venue-editor" open data-venue-dialog th:if="${panel!=null}" aria-labelledby="venue-dialog-title">
+    <div class="venue-dialog-heading"><div><p class="eyebrow text-green" th:text="${panel=='venue'?'THÔNG TIN CHUNG':'THÔNG TIN SÂN CON'}"></p><h2 id="venue-dialog-title" th:text="${panel=='venue'?'Sửa địa điểm':panel=='add'?'Thêm sân con':'Chỉnh sửa sân con'}"></h2></div><a class="venue-dialog-close" th:href="@{/owner/venues/{id}(id=${venue.id},courtId=${scheduleCourt?.id},date=${scheduleDate})}" aria-label="Đóng panel">×</a></div>
+    <div th:if="${panel=='add' or panel=='edit'}" class="venue-court-editor"><div th:replace="~{court-form :: editor}"></div></div>
+    <form th:if="${panel=='venue'}" class="venue-settings-form" method="post" th:action="@{/owner/venues/{id}/settings(id=${venue.id})}" th:object="${venueForm}"><input type="hidden" name="selectedCourtId" th:value="${scheduleCourt?.id}"><input type="hidden" name="date" th:value="${scheduleDate}"><p>Thông tin chung áp dụng cho địa điểm và địa chỉ của các sân con. Tên riêng, ảnh và giá của sân con được chỉnh ở mục riêng.</p><th:block th:replace="~{owner-venue-parts :: venueFields}"></th:block><button class="btn btn-primary" type="submit">Lưu địa điểm</button></form>
+  </dialog>
+</main>
+<script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

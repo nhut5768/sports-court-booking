@@ -26,12 +26,6 @@ public class GoogleOidcUserService extends OidcUserService {
     } catch (DataIntegrityViolationException ex) {
       throw GoogleAccountService.failure("google_registration_conflict");
     }
-    final String email = account.getEmail();
-    return new DefaultOidcUser(
-        List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole())),
-        google.getIdToken(), google.getUserInfo()) {
-      @Override
-      public String getName() { return email; }
-    };
+    return new AccountOidcPrincipal(account,google);
   }
 }

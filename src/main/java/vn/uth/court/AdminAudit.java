@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public class AdminAudit {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
  @Column(nullable=false) private Long actorId;
- @Column(nullable=false) private Long targetId;
+ @Column private Long targetId;
  @Column(nullable=false,length=40) private String action;
  @Column(nullable=false,length=250) private String detail;
  @Column(nullable=false) private LocalDateTime createdAt;

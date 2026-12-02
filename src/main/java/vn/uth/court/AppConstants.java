@@ -22,7 +22,7 @@ public final class AppConstants {
   public static final int CUSTOMER_CANCEL_HOURS = 2;
   public static final int DEPOSIT_PERCENT = 50;
   // Đơn chờ cọc chỉ giữ khung giờ trong khoảng này
-  public static final int DEPOSIT_HOLD_MINUTES = 30;
+  public static final int DEPOSIT_HOLD_MINUTES = 10;
   public static final List<String> ACTIVE_STATUSES =
       List.of("PENDING_DEPOSIT", "DEPOSIT_SENT", "CONFIRMED");
   // Mã ngân hàng theo VietQR, dùng cho ảnh QR chuyển khoản

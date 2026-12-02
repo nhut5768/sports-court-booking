@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Xác thực tài khoản')}"></head>
+<body class="sn-app sn-login">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container login-page">
+<section class="login-panel">
+<p class="eyebrow text-green">SÂN NHÀ · BẢO VỆ TÀI KHOẢN</p>
+<h1 th:text="${reset ? 'Quên mật khẩu' : 'Xác thực email'}"></h1>
+<p th:unless="${emailLocked}">Nhập email đã đăng ký để nhận mã OTP gồm 6 chữ số. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
+<p th:if="${emailLocked}">Xác thực bằng mã OTP gửi đến email tài khoản đang đăng nhập. Không thể thay đổi email tại bước này. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
+<p>Tối thiểu 60 giây giữa hai lần gửi; tối đa 5 lần nhập sai mỗi mã.</p>
+<div th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></div>
+<div th:if="${success}" th:text="${success}" class="alert alert-success" role="status"></div>
+<div th:if="${notice}" th:text="${notice}" class="alert alert-info" role="status"></div>
+<form th:action="${reset} ? @{/password/forgot} : @{/email/send}" method="post">
+<label for="send-email" class="form-label">Email tài khoản</label>
+<input id="send-email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control mb-3" th:value="${email}" th:readonly="${emailLocked}">
+<button class="btn btn-primary" type="submit">Gửi / gửi lại OTP</button>
+</form>
+<hr>
+<form th:action="${reset} ? @{/password/reset} : @{/email/confirm}" method="post">
+<label for="email" class="form-label">Email nhận mã</label>
+<input id="email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control mb-3" th:value="${email}" th:readonly="${emailLocked}">
+<label for="code" class="form-label">Mã OTP</label>
+<input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required class="form-control mb-3">
+<div th:if="${reset}">
+<label for="password" class="form-label">Mật khẩu mới (8–64 ký tự)</label>
+<input id="password" name="password" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control mb-3">
+<label for="confirm" class="form-label">Nhập lại mật khẩu</label>
+<input id="confirm" name="confirm" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control mb-3">
+</div>
+<button type="submit" class="btn btn-primary" th:text="${reset ? 'Xác minh OTP và đổi mật khẩu' : 'Xác thực email'}"></button>
+</form>
+<p class="mt-3">Tài khoản chỉ dùng Google: chọn Đăng nhập Google, không đặt mật khẩu tại đây.</p>
+<a th:href="@{/login}">Về trang đăng nhập</a>
+<form th:action="@{/logout}" method="post"><button class="btn btn-link" type="submit">Đăng xuất</button></form>
+</section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-01",
+  "status": "IMPLEMENTED_REAL_AI_ACCEPTANCE_INCOMPLETE",
+  "productionTouched": false,
+  "committed": false,
+  "pushed": false,
+  "deployed": false,
+  "paymentsTransferredOrConfirmed": false,
+  "architecture": {
+    "primary": "Gemini native function calling on each non-replayed eligible message",
+    "keywordParserPrimary": false,
+    "automaticWizard": false,
+    "publicToolResultsFedToModel": true,
+    "privateOrderQuoteQrResultsFedToModel": false,
+    "maxProviderRounds": 3,
+    "maxBackendCalls": 2,
+    "maxOutputTokensPerRound": 2048,
+    "maxTotalOutputTokens": 6144,
+    "reportedUsageStopThreshold": 12000,
+    "providerDeadlineMs": 55000
+  },
+  "tests": {
+    "status": "PASS",
+    "total": 163,
+    "suites": [
+      {
+        "name": "AiConfigurationResilienceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AiIntentClientTest",
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantBookingIntegrationTest",
+        "tests": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantBookingMigrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantConversationIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "AssistantIntegrationTest",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "CourtMessagingIntegrationTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "GoogleLoginIntegrationTest",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "MultiCourtIntegrationTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "log": "target/assistant-llm-final-verified.log"
+  },
+  "build": {
+    "status": "PASS",
+    "artifact": "target/sports-court-booking-1.0.0.jar",
+    "sha256": "6b21278292b910f170eef8a7e014b4924a782bafa47c0875e7259cb19d454106"
+  },
+  "diffCheck": "PASS",
+  "javascriptSyntax": "PASS",
+  "ui": {
+    "status": "PASS",
+    "checks": 33,
+    "provider": "MOCK_FIXED_PROTOCOL_NOT_LANGUAGE_ACCEPTANCE",
+    "providerCalls": 14,
+    "widths": [
+      1440,
+      390,
+      320
+    ],
+    "report": "target/assistant-llm-ui/report.json",
+    "screenshots": [
+      "target/assistant-llm-ui/ratings-desktop.png",
+      "target/assistant-llm-ui/quote-mobile390.png",
+      "target/assistant-llm-ui/quote-mobile320.png",
+      "target/assistant-llm-ui/receipt-mobile320.png",
+      "target/assistant-llm-ui/cancel-mobile320.png"
+    ],
+    "qaBookingCancelled": true,
+    "mockDatabaseDiscarded": true
+  },
+  "realAi": {
+    "status": "UNVERIFIED",
+    "latestReport": "target/assistant-conversation-real-ai.json",
+    "configurationCode": "READY",
+    "lastCallCode": "TIMEOUT",
+    "attempts": 2,
+    "automaticRetry": false,
+    "previousReports": [
+      "target/assistant-conversation-real-ai-20261130.json",
+      "target/assistant-conversation-real-ai-rejected-20261201.json"
+    ],
+    "notes": [
+      "Earlier revision returned real public data for two novel prompts; stopped on QUOTA during area-change turn.",
+      "Earlier response inferred reputation from review count; prompt tightened, quality is not accepted.",
+      "Intermediate run rejected INVALID_RESPONSE.",
+      "Final native-response run timed out after two calls before a complete answer. No further retries."
+    ]
+  },
+  "demo": {
+    "url": "http://127.0.0.1:18091",
+    "mode": "REAL_GEMINI",
+    "database": "fresh isolated H2 RAM",
+    "pid": 16628,
+    "health": "UP",
+    "homepageStatus": 200,
+    "configurationCode": "READY",
+    "realProviderCallsOnThisDemo": 0,
+    "startCommand": ".\\scripts\\run-assistant-demo.ps1 -RealAi",
+    "stopCommand": "Stop-Process -Id 16628"
+  },
+  "unverified": [
+    "Final revision real LLM multi-turn quality, change of mind and ambiguity",
+    "Real LLM booking and cancellation handoff",
+    "Load and production MySQL behavior",
+    "Semantic grounding is a defense, not a proof of all generated assertions"
+  ],
+  "unsupported": [
+    "Direct rescheduling; no cancel-and-rebook workaround"
+  ]
+}

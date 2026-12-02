@@ -15,6 +15,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class AuthController {
   private final AccountService accounts;
+  @ModelAttribute("ownerTermsVersion") String ownerTermsVersion(){return OwnerTerms.VERSION;}
+  @ModelAttribute("ownerFeeOffer") FeeService.Offer ownerFeeOffer(jakarta.servlet.http.HttpServletRequest request){
+    return request.getRequestURI().endsWith("/register/owner")?accounts.ownerFeeOffer():null;
+  }
   private final org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients;
 
   public AuthController(AccountService accounts, org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients) {
@@ -24,7 +28,7 @@ public class AuthController {
 
   @GetMapping("/login")
   String login(Model model) {
-    model.addAttribute("googleEnabled", clients.getIfAvailable() != null);
+    model.addAttribute("googleEnabled", GoogleOAuthConfig.googleEnabled(clients.getIfAvailable()));
     return "login";
   }
 
@@ -93,6 +97,7 @@ public class AuthController {
   }
   @PostMapping("/register/owner")
   String ownerRegisterPost(@Valid @ModelAttribute("form") RegistrationForm f,BindingResult r) {
+    if(!OwnerTerms.VERSION.equals(f.getOwnerTermsVersion()))f.setOwnerTermsAccepted(false);
     if(r.hasErrors())return "register-owner";
     try { accounts.registerOwner(f); }
     catch(IllegalArgumentException e){r.reject("register",e.getMessage());return "register-owner";}

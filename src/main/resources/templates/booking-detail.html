@@ -3,7 +3,7 @@
 
 <head th:replace="~{fragments :: head('Chi tiết đơn đặt')}"></head>
 
-<body class="sn-app sn-booking-detail">
+<body class="sn-app sn-booking-detail"><link rel="stylesheet" href="/css/subcourts.css">
 <header th:replace="~{fragments :: siteHeader}"></header>
 
 <main id="main-content" tabindex="-1" class="container page-space order-detail-page">
@@ -14,6 +14,15 @@
   </a>
 
   <div th:replace="~{fragments :: flash}"></div>
+  <section class="surface mb-4">
+    <h2 th:text="${booking.groupKey==null?'Khung giờ đã đặt':'Nhóm giờ — thanh toán và xử lý cùng nhau'}"></h2>
+    <p th:text="${booking.court.venueName()}+' · '+${booking.court.name}"></p>
+    <table class="group-lines"><thead><tr><th>Giờ chơi</th><th>Tiền thuê</th><th>Tiền cọc</th></tr></thead>
+      <tbody><tr th:each="line:${groupBookings}"><td th:text="|${line.startHour}:00 – ${line.startHour+1}:00|"></td><td th:text="${#numbers.formatInteger(line.amount,1,'POINT')}+' VNĐ'"></td><td th:text="${line.depositAmount==null?'Không áp dụng':#numbers.formatInteger(line.depositAmount,1,'POINT')+' VNĐ'}"></td></tr></tbody>
+    </table>
+    <p>Tổng tiền và QR bên dưới áp dụng cho toàn bộ các giờ. Xác nhận cọc, hủy và hoàn tất xử lý cả nhóm.</p>
+    <p class="hold-countdown" th:if="${booking.status=='PENDING_DEPOSIT' and holdEpoch!=null}" th:attr="data-hold-until=${holdEpoch},data-server-now=${serverNow}" aria-live="polite">Đang tính thời gian còn lại…</p>
+  </section>
 
   <div class="reservation-intro"><span>01 · Chọn giờ</span><span>02 · Xác nhận</span><span>03 · Cọc &amp; theo dõi</span></div>
 
@@ -35,7 +44,7 @@
             : booking.status == 'CONFIRMED'
             ? ''
             : 'pending'}"
-          th:text="${booking.statusLabel()}">
+          th:text="${booking.holdOverdue?'Hết hạn giữ chỗ':booking.statusLabel()}">
     </span>
   </div>
 
@@ -86,7 +95,8 @@
           </div>
         </div>
 
-        <a class="btn btn-outline-success btn-sm mt-4"
+        <p class="muted mt-3" th:if="${booking.court.deleted}">Sân con đã xóa khỏi nhận đặt mới. Thông tin và thanh toán của đơn này được giữ nguyên.</p>
+        <a class="btn btn-outline-success btn-sm mt-4" th:if="${!booking.court.deleted}"
            th:href="@{/courts/{id}(
              id=${booking.court.id},
              date=${booking.playDate})}">
@@ -116,24 +126,6 @@
           </div>
         </dl>
 
-        <!-- Khách quên mật khẩu: chủ sân cấp mật khẩu tạm sau khi xác minh qua điện thoại -->
-        <div class="temp-password" th:if="${tempPassword != null}">
-          <span>Mật khẩu tạm (chỉ hiển thị một lần):</span>
-          <code th:text="${tempPassword}"></code>
-          <small>
-            Đọc cho khách qua điện thoại. Khách đăng nhập bằng mật khẩu này
-            sẽ phải đặt mật khẩu mới ngay.
-          </small>
-        </div>
-
-        <form class="mt-3"
-              th:action="@{/owner/bookings/{id}/temp-password(id=${booking.id})}"
-              method="post"
-              onsubmit="return confirm('Chỉ cấp khi khách gọi điện báo quên mật khẩu và bạn đã xác minh đúng người. Mật khẩu cũ của khách sẽ không dùng được nữa. Tiếp tục?');">
-          <button class="btn btn-outline-secondary btn-sm" type="submit">
-            Khách quên mật khẩu? Cấp mật khẩu tạm
-          </button>
-        </form>
       </section>
 
       <!-- Thông tin theo trạng thái -->
@@ -167,7 +159,7 @@
             ? 'Khung giờ đã được giữ'
             : 'Đã nhận cọc, lịch chơi được xác nhận'}"></h2>
           <p th:if="${booking.depositAmount != null}"
-             th:text="|Chủ sân đã xác nhận nhận cọc ${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')}đ. Phần còn lại thanh toán tại sân.|">
+             th:text="|Chủ sân đã xác nhận nhận cọc ${#numbers.formatInteger(groupDeposit, 1, 'POINT')}đ. Phần còn lại thanh toán tại sân.|">
           </p>
           <p th:if="${booking.depositAmount == null}">
             Đơn đang ở trạng thái đã xác nhận.
@@ -185,7 +177,7 @@
           <p th:if="${booking.depositForfeited}"
              class="deposit-warning">
             Khách hủy sau khi đã chuyển cọc nên tiền cọc
-            <strong th:text="${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')} + 'đ'"></strong>
+            <strong th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></strong>
             không được hoàn lại.
           </p>
           <p th:if="${ownerView and booking.depositPaid() and !booking.depositForfeited}"
@@ -221,7 +213,7 @@
           <div class="deposit-policy">
             <strong>Chính sách cọc</strong>
             <ul>
-              <li th:text="|Cọc ${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')}đ (50% giá đơn), phần còn lại trả tại sân.|"></li>
+              <li th:text="|Cọc ${#numbers.formatInteger(groupDeposit, 1, 'POINT')}đ (50% giá đơn), phần còn lại trả tại sân.|"></li>
               <li>Sau khi đã chuyển cọc, nếu bạn hủy đơn thì <b>mất cọc và không được hoàn tiền</b>.</li>
               <li>Nếu chủ sân hủy đơn, chủ sân hoàn lại tiền cọc cho bạn.</li>
             </ul>
@@ -235,7 +227,7 @@
                 hủy đơn sau khi chuyển cọc sẽ mất cọc, không hoàn tiền.
               </label>
             </div>
-            <button class="btn btn-primary" type="submit">
+            <button class="btn btn-primary" type="submit" data-hold-action>
               Xác nhận chắc chắn đến sân
             </button>
           </form>
@@ -269,7 +261,7 @@
               </th:block>
               <div>
                 <dt>Số tiền cọc</dt>
-                <dd class="deposit-amount"><span id="transfer-amount" th:attr="data-copy-value=${#numbers.formatInteger(booking.depositAmount, 1, 'NONE')}" th:text="${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')}"></span>đ<button type="button" class="copy-button" data-copy-target="transfer-amount" aria-label="Sao chép số tiền cọc"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Sao chép</span></button></dd>
+                <dd class="deposit-amount"><span id="transfer-amount" th:attr="data-copy-value=${#numbers.formatInteger(groupDeposit, 1, 'NONE')}" th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')}"></span>đ<button type="button" class="copy-button" data-copy-target="transfer-amount" aria-label="Sao chép số tiền cọc"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Sao chép</span></button></dd>
               </div>
               <div>
                 <dt>Nội dung chuyển khoản</dt>
@@ -294,7 +286,7 @@
                 th:action="@{/bookings/{id}/deposit(id=${booking.id})}"
                 method="post"
                 onsubmit="return confirm('Bạn đã chuyển khoản tiền cọc với đúng nội dung? Sau bước này, hủy đơn sẽ mất cọc và không được hoàn tiền.');">
-            <button class="btn btn-primary" type="submit">
+            <button class="btn btn-primary" type="submit" data-hold-action>
               Tôi đã chuyển khoản cọc
             </button>
           </form>
@@ -321,7 +313,7 @@
           <div>
             <dt>Số tiền cọc</dt>
             <dd class="deposit-amount"
-                th:text="${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')} + 'đ'"></dd>
+                th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></dd>
           </div>
           <div>
             <dt>Nội dung chuyển khoản</dt>
@@ -367,7 +359,7 @@
             <strong>Phản hồi của bạn</strong>
             <p class="preserve" th:text="${review.ownerReply}"></p>
           </div>
-          <a class="btn btn-outline-success btn-sm mt-3"
+          <a class="btn btn-outline-success btn-sm mt-3" th:if="${!booking.court.deleted}"
              th:href="@{/courts/{id}(id=${booking.court.id})} + '#review-' + ${review.id}"
              th:text="${review.ownerReply == null ? 'Trả lời đánh giá' : 'Sửa phản hồi'}"></a>
         </th:block>
@@ -427,19 +419,19 @@
 
         <div class="order-total">
           <strong th:text="${#numbers.formatInteger(
-                    booking.amount, 1, 'POINT')} + 'đ'">
+                    groupTotal, 1, 'POINT')} + 'đ'">
           </strong>
-          <span>Cho một khung giờ 60 phút</span>
+          <span>Cho các giờ trong cùng nhóm đặt</span>
         </div>
 
         <dl class="order-deposit-lines" th:if="${booking.depositAmount != null}">
           <div>
             <dt>Tiền cọc 50%</dt>
-            <dd th:text="${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')} + 'đ'"></dd>
+            <dd th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></dd>
           </div>
           <div>
             <dt>Còn lại trả tại sân</dt>
-            <dd th:text="${#numbers.formatInteger(booking.remainingAmount(), 1, 'POINT')} + 'đ'"></dd>
+            <dd th:text="${#numbers.formatInteger(groupTotal.subtract(groupDeposit), 1, 'POINT')} + 'đ'"></dd>
           </div>
         </dl>
 
@@ -531,5 +523,5 @@
 </main>
 
 <footer th:replace="~{fragments :: footer}"></footer>
-</body>
+<script src="/vendor/multi-hours.js" defer></script></body>
 </html>

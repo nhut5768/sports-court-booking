@@ -12,6 +12,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+  @Query("select b from Booking b where (b.customer.id=:id or b.court.owner.id=:id) and b.status not in ('COMPLETED','CANCELLED') order by b.id")
+  List<Booking> unfinishedForAccount(@Param("id") Long id);
+  @Query("select count(b) from Booking b where b.court.owner.id=:id and b.status='COMPLETED' and b.amount>0 and not exists (select i.id from FeeChargeItem i where i.bookingId=b.id)")
+  long unassessedFeeBookings(@Param("id") Long id);
+  boolean existsByCourtIdAndStatusIn(Long courtId, Collection<String> statuses);
+  List<Booking> findByGroupKeyOrderByStartHourAsc(String key);
+  Optional<Booking> findByRequestKey(String key);
   long countByCustomerId(Long id);
   @Query("select b.court.id from Booking b where b.id = :id")
   Optional<Long> courtIdFor(@Param("id") Long id);
@@ -29,6 +36,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
   List<Booking> findByCourtIdAndPlayDate(Long courtId, LocalDate date);
 
   Page<Booking> findByCustomerIdOrderByCreatedAtDesc(Long customerId, Pageable pageable);
+  @Query("select b from Booking b where b.customer.id=:customerId order by b.createdAt desc,b.id desc")
+  Page<Booking> assistantOrders(@Param("customerId") Long customerId,Pageable pageable);
 
   List<Booking> findByCourtOwnerIdOrderByCreatedAtDesc(Long ownerId);
 
@@ -38,6 +47,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
       where b.court.owner.id = :ownerId
         and (:status = '' or b.status = :status)
         and (:courtId is null or b.court.id = :courtId)
+        and (:venueId is null or b.court.venue.id = :venueId)
         and (:fromDate is null or b.playDate >= :fromDate)
         and (:toDate is null or b.playDate <= :toDate)
       order by b.createdAt desc
@@ -46,6 +56,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
       @Param("ownerId") Long ownerId,
       @Param("status") String status,
       @Param("courtId") Long courtId,
+      @Param("venueId") Long venueId,
       @Param("fromDate") LocalDate fromDate,
       @Param("toDate") LocalDate toDate,
       Pageable pageable);
@@ -80,6 +91,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
       Long ownerId, String status, LocalDate from, LocalDate to);
 
   long countByCourtOwnerIdAndStatus(Long ownerId, String status);
+
+  /** Play-date span of the owner's reported deposits, so the deposit alert links list exactly what it counts. */
+  @Query("select min(b.playDate) from Booking b where b.court.owner.id=:ownerId and b.status='DEPOSIT_SENT'")
+  LocalDate firstDepositSentPlayDate(@Param("ownerId") Long ownerId);
+
+  @Query("select max(b.playDate) from Booking b where b.court.owner.id=:ownerId and b.status='DEPOSIT_SENT'")
+  LocalDate lastDepositSentPlayDate(@Param("ownerId") Long ownerId);
 
   /** Đơn có tiền đã về tay chủ sân: hoàn tất hoặc đã xác nhận nhận cọc. */
   @Query(

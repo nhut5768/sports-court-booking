@@ -22,10 +22,22 @@ public class GoogleAccountService {
         || email == null || email.isBlank() || email.length() > 190) {
       throw failure("google_identity");
     }
-    Account existing = accounts.findByGoogleSub(sub).orElse(null);
+    try { email = EmailOtpService.email(email); }
+    catch (IllegalArgumentException ex) { throw failure("google_identity"); }
+    Account existing = accounts.lockByGoogleSub(sub).orElse(null);
     if (existing != null) {
       if(!"CUSTOMER".equals(existing.getRole())) throw failure("google_role");
       if(existing.isLocked()) throw failure("account_locked");
+      if (!existing.getEmail().equals(email)) {
+        var conflict = accounts.findByEmailIgnoreCase(email).orElse(null);
+        if (conflict != null && !conflict.getId().equals(existing.getId()))
+          throw failure("google_email_conflict");
+        existing.setEmail(email);
+        existing.setEmailVerified(false);
+        existing.setOtpVerifiedEmail(null);
+        existing.revokeSessions();
+      }
+      existing.setEmailVerificationRequired(true);
       return existing;
     }
     email = email.trim().toLowerCase(Locale.ROOT);
@@ -35,6 +47,7 @@ public class GoogleAccountService {
     }
     Account account = new Account();
     account.setGoogleSub(sub);
+    account.setEmailVerificationRequired(true);
     account.setEmail(email);
     String name = user.getFullName();
     if (name == null || name.isBlank()) name = email;

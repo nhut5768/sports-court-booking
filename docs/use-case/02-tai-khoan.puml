@@ -1,0 +1,42 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách vãng lai" as guest
+actor "Người dùng đã đăng nhập" as user
+actor "Google OAuth" as google <<hệ thống>>
+actor "Dịch vụ email (Gmail)" as mail <<hệ thống>>
+actor "Chủ sân" as owner
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC01 Đăng ký tài khoản khách hàng" as a1
+  usecase "UC02 Đăng ký làm chủ sân" as a2
+  usecase "UC03 Tạo hồ sơ chờ duyệt" as a3
+  usecase "UC04 Đăng nhập bằng mật khẩu" as a4
+  usecase "UC05 Đăng nhập bằng Google" as a5
+  usecase "UC06 Quên mật khẩu" as a6
+  usecase "UC07 Nhận mã OTP qua email" as a8
+  usecase "UC08 Xác thực email" as a7
+  usecase "UC09 Đổi mật khẩu" as a9
+  usecase "UC10 Cập nhật số điện thoại" as a10
+  usecase "UC11 Đăng xuất" as a11
+  usecase "UC12 Khai báo ngân hàng, mã QR nhận cọc" as a12
+  usecase "UC13 Chấp nhận điều khoản chủ sân" as a13
+  usecase "UC14 Xem trạng thái hồ sơ duyệt" as a14
+}
+guest -- a1
+guest -- a2
+guest -- a4
+guest -- a6
+google -- a5
+mail -- a8
+user -- a7
+user -- a9
+user -- a10
+user -- a11
+owner -- a12
+owner -- a13
+owner -- a14
+a2 .> a3 : <<include>>
+a5 .> a4 : <<extend>>
+a6 .> a8 : <<include>>
+a7 .> a8 : <<include>>
+@enduml

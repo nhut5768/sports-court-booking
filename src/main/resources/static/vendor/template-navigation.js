@@ -1,12 +1,18 @@
 /* Navigation enhancement only; authentication and actions remain server-owned. */
 (() => {
   'use strict';
-  const current = window.location.pathname;
-  document.querySelectorAll('.nav-links > a, .admin-nav a, .owner-section-links a').forEach(link => {
+  const current = window.location.pathname,view=new URLSearchParams(location.search).get('view')||'overview';
+  document.querySelectorAll('.nav-links > a, .workspace-nav nav a').forEach(link => {
     const target = new URL(link.href, window.location.href);
     if (target.origin !== window.location.origin || target.hash) return;
-    const exact = target.pathname === current;
-    const section = target.pathname !== '/' && target.pathname !== '/register' && current.startsWith(target.pathname + '/');
-    if (exact || section) { link.classList.add('sn-active'); if(exact) link.setAttribute('aria-current','page'); }
+    let active=target.pathname===current;
+    if(link.closest('.workspace-nav')){
+      if(link.dataset.view)active=(current==='/owner'&&link.dataset.view===view)||(link.dataset.view==='courts'&&(current.startsWith('/owner/courts/')||current.startsWith('/owner/venues')))||(link.dataset.view==='bookings'&&current.startsWith('/owner/bookings/'))||(link.dataset.view==='overview'&&['/owner/application','/owner/terms'].includes(current));
+      else if(target.pathname==='/admin')active=current==='/admin'&&!location.search;
+      else if(target.pathname==='/admin/accounts')active=current.startsWith('/admin/accounts')||(current==='/admin'&&!!location.search);
+      else if(target.pathname==='/admin/revenue')active=current.startsWith('/admin/revenue')&&!current.startsWith('/admin/revenue/settings');
+      else active=active||current.startsWith(target.pathname+'/');
+    }
+    if(active){link.classList.add('sn-active');link.setAttribute('aria-current','page');}
   });
 })();

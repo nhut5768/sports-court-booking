@@ -26,7 +26,11 @@ public class WebAdvice {
   }
 
   @ModelAttribute
-  public void common(Model m, Principal p) {
+  public void common(Model m, Principal p,jakarta.servlet.http.HttpServletRequest request) {
+    String path=request.getRequestURI().substring(request.getContextPath().length());
+    // REST/SSE responses do not render template attributes, including after stream revocation.
+    if(path.equals("/api/messages")||path.startsWith("/api/messages/"))return;
+    m.addAttribute("workspaceMode",path.startsWith("/owner")||path.startsWith("/admin")||path.startsWith("/account"));
     m.addAttribute("today", bookings.today());
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);
