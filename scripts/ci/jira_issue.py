@@ -7,7 +7,8 @@ Configuration comes from environment variables (GitHub secrets in CI):
   JIRA_API_TOKEN    API token from https://id.atlassian.com/manage-profile/security/api-tokens
   JIRA_PROJECT_KEY  e.g. SN
   JIRA_ISSUE_TYPE   optional, default "Bug"
-Pipeline context: FAILED_STAGE, COMMIT_SHA, COMMIT_MESSAGE, COMMIT_AUTHOR, BRANCH, RUN_URL, DEPLOY_LOG (path, optional).
+Pipeline context: FAILED_STAGE, COMMIT_SHA, COMMIT_MESSAGE, COMMIT_AUTHOR, BRANCH, RUN_URL, DEPLOY_LOG (path, optional),
+SONAR_URL (optional, SonarCloud dashboard linked from a failed security check).
 
 One issue per commit: a second failure of the same commit adds a comment instead of a duplicate issue.
 Without Jira configuration the script prints a warning and exits 0, so it never hides the real failure.
@@ -23,6 +24,7 @@ import urllib.request
 
 STAGES = {
     'test': 'Kiểm thử tự động (mvnw verify) thất bại',
+    'security': 'Kiểm tra bảo mật và chất lượng mã (SonarCloud) không đạt',
     'build': 'Build Docker image thất bại',
     'deploy': 'Triển khai lên sannha.site thất bại',
     'smoke': 'Kiểm tra sau triển khai trên sannha.site thất bại',
@@ -55,6 +57,9 @@ def build_description(ctx, log_tail):
         for k, v in rows]})
     if ctx['run_url']:
         content.append({'type': 'paragraph', 'content': [adf_text('Nhật ký đầy đủ: '), adf_link(ctx['run_url'], ctx['run_url'])]})
+    if ctx['stage'] == 'security' and ctx['sonar_url']:
+        content.append({'type': 'paragraph', 'content': [
+            adf_text('Lỗ hổng, điểm nóng bảo mật và lỗi mã trên SonarCloud: '), adf_link(ctx['sonar_url'], ctx['sonar_url'])]})
     if ctx['stage'] in ('deploy', 'smoke'):
         content.append({'type': 'paragraph', 'content': [adf_text(
             'Khi triển khai lỗi, script trên VPS tự quay về image trước đó (không khôi phục database). '
@@ -93,6 +98,7 @@ def main():
         'author': env('COMMIT_AUTHOR'),
         'branch': env('BRANCH'),
         'run_url': env('RUN_URL'),
+        'sonar_url': env('SONAR_URL'),
     }
     base, email, token, project = env('JIRA_BASE_URL'), env('JIRA_EMAIL'), env('JIRA_API_TOKEN'), env('JIRA_PROJECT_KEY')
     if not (base and email and token and project):
