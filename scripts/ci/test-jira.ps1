@@ -7,8 +7,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$python = (Get-Command python -ErrorAction SilentlyContinue).Source
-if (-not $python) { $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python39\python.exe' }
+# Skip the Microsoft Store "python" alias in WindowsApps: it only prints an install hint.
+$python = @(Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | ForEach-Object FullName) +
+  @(Get-Command python, py -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' } | ForEach-Object Source) | Select-Object -First 1
+if (-not $python) { throw 'Không tìm thấy Python 3 thật (chỉ có lối tắt Microsoft Store). Cài Python từ python.org rồi chạy lại.' }
 
 $email = Read-Host 'Email tài khoản Atlassian'
 $secure = Read-Host 'Jira API token (ẩn)' -AsSecureString
