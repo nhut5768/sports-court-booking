@@ -17,6 +17,7 @@ push / PR ──► 1. Kiểm thử ──► 2. Build image ──► 3. Triể
 | Sự kiện | Bước chạy |
 |---|---|
 | Pull request vào `main` | 1 (chỉ kiểm thử, không báo Jira) |
+| Thay đổi chỉ trong `docs/` hoặc file `.md` | Không chạy (không cần test, build hay deploy) |
 | Push lên `ui/professional-redesign` | 1, nếu lỗi thì báo Jira |
 | Push lên `main` | 1 → 2 → 3 → 4, lỗi thì báo Jira. Bước 3 chỉ chạy khi biến `CD_ENABLED = true` và có người bấm duyệt |
 | Chạy tay (Actions → CI/CD → Run workflow) | Như push lên `main`, cho nhánh được chọn |
@@ -82,7 +83,7 @@ Repo → **Settings → Environments → New environment** tên `production` →
 
 ## BUG tự động trên Jira
 
-Cài đặt một lần (đăng nhập GitHub CLI, kiểm tra token Jira, lưu secrets, tạo environment `production`, mở PR): `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-github-jira.ps1`. Chỉ thử token Jira: `scripts\ci	est-jira.ps1`. Cả hai tạo một issue `[DEMO]` trong KAN.
+Cài đặt một lần (đăng nhập GitHub CLI, kiểm tra token Jira, lưu secrets, tạo environment `production`, mở PR): `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\ci\setup-github-jira.ps1`. Chỉ thử token Jira: ``scripts\ci	est-jira.ps1``. Cả hai tạo một issue `[DEMO]` trong KAN.
 
 Script [scripts/ci/jira_issue.py](../scripts/ci/jira_issue.py) tạo issue loại Bug:
 
@@ -95,4 +96,4 @@ Script [scripts/ci/jira_issue.py](../scripts/ci/jira_issue.py) tạo issue loạ
 
 - `jira_issue.py` chạy với server Jira giả lập: tạo BUG đúng tiêu đề, nhãn và nội dung; lần lỗi thứ hai cùng commit thêm bình luận; commit khác tạo BUG mới; thiếu cấu hình thì bỏ qua; sai token báo HTTP 401.
 - `ci-deploy.sh` chạy với docker/compose/curl giả lập: thành công; container không healthy → rollback; health công khai lỗi → rollback; backup lỗi → giữ nguyên; bản cũ hơn database → từ chối, không backup, không đổi gì; tag lạ hoặc thiếu ổ → từ chối. Thử cố ý làm hỏng script thì các test tương ứng báo lỗi.
-- Chưa chạy trên GitHub và VPS thật: cần cài đặt các bước a–d ở trên.
+- Đã chạy thật ngày 02/12/2026: PR #36 kiểm thử qua; demo `simulate_failure` tạo KAN-67; lần triển khai tự động đầu tiên (PR #37, image `sannha:ci-d8e0337bae98`) qua cả kiểm tra sau triển khai.
