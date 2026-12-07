@@ -14,6 +14,17 @@ Tái sử dụng catalog/review/search/order/booking service, phiếu và QR. Ch
 
 Giới hạn: 3 vòng Gemini và 2 công cụ nghiệp vụ/tin; output 2048 token/vòng (tối đa 6144/tin), dừng nếu tổng usage provider báo vượt 12.000 token, ngân sách thời gian vòng gọi 55s, request provider tối đa 25s. Lịch sử tối đa 8 nội dung/6.000 ký tự; payload tối đa 49KiB. Có rate limit, semaphore và chống gửi lặp. Provider lỗi giữ điều kiện, báo ngắn, cooldown 60s; không tự retry hoặc đẩy về menu. Endpoint điều khiển backend cũ còn hoạt động nhưng UI không tự hiện wizard/gợi ý.
 
+## Ngữ cảnh bổ sung (07/12/2026)
+
+- **Sân khách đang xem:** widget gửi `pageCourtId` khi đang ở trang `/courts/{id}`. Backend chỉ nhận nếu sân công khai, đang nhận đặt. Khi đó ngữ cảnh có `currentPageCourt` (mã, tên, địa điểm, môn, khu vực) và `currentCourt=true` trỏ tới sân này. Sân không hợp lệ thì bỏ qua.
+- **Vị trí và chỉ đường:** `court_details` kèm địa chỉ, cho biết chủ sân đã ghim vị trí hay chưa, cùng hai nút do backend tạo: *Chỉ đường (Google Maps)* và *Xem bản đồ trên trang sân*. URL gửi tới model bị thay bằng `[ẩn liên kết]`, và câu trả lời có URL vẫn bị chặn. Widget chỉ mở link `https://www.google.com/maps/dir/?api=1&destination=…`, trong tab mới với `noopener noreferrer`.
+- **Kiến thức Sân Nhà:** `policy` trả `AssistantLookupService.knowledgeText()` gồm chính sách, cách đặt, cọc bằng QR, giữ chỗ, hủy và hoàn cọc, đăng ký chủ sân, kênh hỗ trợ. Mọi quy tắc đều lấy từ `AppConstants`/`BookingService`.
+- **Khách đăng nhập:** ngữ cảnh `customer` chỉ gồm `signedIn`, tên gọi (từ cuối của họ tên) và một dòng tóm tắt đơn gần nhất (sân · ngày · giờ · trạng thái). Không gửi email, số điện thoại, mã đơn hay số tiền.
+- **Lịch trống:**
+  - `availability` có `date` và `hours=[]` trả lịch cả ngày: khung còn trống và khung đã đặt hoặc bị khóa của một sân, hoặc tối đa 5 sân cùng môn/khu vực. Nếu sân kín cả ngày thì nêu tối đa 2 ngày gần nhất còn trống trong 7 ngày tới.
+  - Khi sân đã chọn bị kín đúng khung yêu cầu, backend gợi ý các giờ khác của sân đó và các sân khác còn trống đúng khung (ưu tiên cùng khu vực, sau đó toàn hệ thống). Các sân gợi ý có thể chọn ngay để lập phiếu.
+  - Tìm chung mà không có sân nào trống thì nêu các khung khác còn trống trong ngày.
+
 ## Bằng chứng và giới hạn
 
 Kết quả cuối: `docs/ASSISTANT_LLM_VERIFICATION.json`, `target/assistant-llm-final-verified.log` và XML Surefire. Mock kiểm tra giao thức, dữ liệu, phân quyền và transaction; không chứng minh hiểu ngôn ngữ.

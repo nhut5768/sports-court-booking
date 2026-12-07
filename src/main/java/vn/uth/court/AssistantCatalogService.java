@@ -45,7 +45,12 @@ public class AssistantCatalogService {
   return new Reply(cards.isEmpty()?"Không có sân khớp thông tin đã công bố trong tối đa 200 sân đã kiểm tra. Không suy ra tiện ích khi sân chưa công bố.":"Tối đa 3 sân khớp dữ liệu công khai, xếp theo giá từ thấp đến cao. Giá từ là VND/giờ, không phải tổng cả buổi; chưa kiểm tra lịch trống. Điểm/số lượt gộp theo địa điểm như trang sân.",cards,List.of());
  }
  @Transactional(readOnly=true)
- public Reply details(long id){return new Reply("Thông tin sân đã công bố. Không cần ngày, giờ hoặc ngân sách để xem tiện ích. Tra lịch để biết giá từng giờ và tổng buổi.",List.of(card(publicCourt(id))),List.of());}
+ public Reply details(long id){
+  var c=publicCourt(id);var map=c.getVenue()==null?MapLinks.of(null,c.getAddress()):c.getVenue().map();
+  String where="Địa chỉ: "+publicText(c.getAddress())+". "+(map.pinned()?"Chủ sân đã ghim vị trí trên Google Maps; nút Chỉ đường mở đường đi tới đúng điểm ghim.":"Chủ sân chưa ghim vị trí; nút Chỉ đường tìm theo địa chỉ, nên kiểm tra lại khi tới gần.");
+  var links=List.of(new CourtAssistantService.Link("Chỉ đường (Google Maps)",map.directionsUrl()),new CourtAssistantService.Link("Xem bản đồ trên trang sân","/courts/"+c.getId()+"#court-location"));
+  return new Reply("Thông tin sân đã công bố. "+where+" Không cần ngày, giờ hoặc ngân sách để xem tiện ích. Tra lịch để biết giá từng giờ và tổng buổi.",List.of(card(c)),links);
+ }
  @Transactional(readOnly=true)
  public Reply compare(List<Long> ids){
   var cards=ids.stream().distinct().limit(3).map(this::publicCourt).map(this::card).toList();

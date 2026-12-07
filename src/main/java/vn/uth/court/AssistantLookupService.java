@@ -20,12 +20,41 @@ public class AssistantLookupService {
  }
  private CourtAssistantService.Reply reply(String message,List<CourtAssistantService.Link> links){return new CourtAssistantService.Reply(message,links);}
  public static String policyText(){return "Cọc "+AppConstants.DEPOSIT_PERCENT+"%; giữ chỗ "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút; chỉ đặt trong "+AppConstants.MAX_BOOKING_DAYS+" ngày tới, theo khung 60 phút tròn giờ. Khách hủy trước giờ chơi trên "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng; hủy sau khi cọc sẽ mất cọc. Chủ sân xác nhận tiền thực nhận.";}
+ /** Sân Nhà how-to the assistant may quote: every rule here mirrors BookingService/AppConstants, not marketing copy. */
+ public static String knowledgeText(){
+  return "Chính sách: "+policyText()
+   +"\nCách đặt: chọn sân, ngày và giờ trên trang sân (hoặc nhờ trợ lý lập phiếu), kiểm tra phiếu rồi bấm Xác nhận đặt sân. Cần tài khoản khách hàng đã xác thực email và có số điện thoại."
+   +"\nĐặt cọc: sau khi đặt, đơn ở trạng thái Chờ đặt cọc; trang đơn hiện mã QR chuyển khoản tới tài khoản của chủ sân với số tiền cọc và nội dung chuyển khoản. Chuyển xong thì bấm Tôi đã chuyển khoản cọc; đơn chuyển sang Chờ xác nhận cọc cho tới khi chủ sân xác nhận đã nhận."
+   +"\nGiữ chỗ: quá "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút chưa báo chuyển cọc thì đơn tự hủy và giờ được trả lại cho người khác."
+   +"\nHủy và hoàn cọc: khách tự hủy trên trang đơn khi còn hơn "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng trước giờ chơi; nếu đã cọc thì khách hủy sẽ mất cọc. Chủ sân hủy đơn thì chủ sân phải hoàn cọc cho khách. Sân Nhà không giữ tiền cọc."
+   +"\nĐăng ký chủ sân: dùng mục Dành cho chủ sân, đăng ký bằng email riêng, xác thực email, đồng ý điều khoản, chờ quản trị viên duyệt hồ sơ và đóng phí mở tài khoản nếu có; sau đó tự thêm địa điểm, sân và ghim vị trí Google Maps."
+   +"\nHỗ trợ: hỏi chủ sân qua mục Nhắn chủ sân trong khung chat hoặc số điện thoại chủ sân trên trang đơn; vấn đề tài khoản/hồ sơ chủ sân liên hệ quản trị viên.";
+ }
+ /** Personalisation that may reach the model: given name and the latest order summary. Never email, phone, IDs or money. */
+ public record CustomerContext(String givenName,String latestOrder) {}
+ @Transactional(readOnly=true)
+ public CustomerContext customer(String actor){
+  if(actor==null)return null;
+  var account=accounts.findByEmail(actor).filter(a->"CUSTOMER".equals(a.getRole())&&!a.isLocked()).orElse(null);
+  if(account==null)return null;
+  String latest=bookings.findByCustomerIdOrderByCreatedAtDesc(account.getId(),PageRequest.of(0,1)).stream().findFirst()
+   .map(b->publicText(b.getCourt().getName())+" · "+b.getPlayDate()+" · "+b.getStartHour()+"h · "+(holdOverdue(b)?"Quá hạn giữ chỗ":b.statusLabel())).orElse("Chưa có đơn");
+  return new CustomerContext(givenName(account.getName()),latest);
+ }
+ private boolean holdOverdue(Booking b){return "PENDING_DEPOSIT".equals(b.getStatus())&&b.getHoldUntil()!=null&&!booking.now().isBefore(b.getHoldUntil());}
+ /** Vietnamese names put the given name last: "Nguyễn Văn An" -> "An". */
+ static String givenName(String fullName){
+  if(fullName==null||fullName.isBlank())return null;
+  var parts=fullName.strip().split("\\s+");String given=publicText(parts[parts.length-1]);
+  return given==null||given.length()>40?null:given;
+ }
+ private static String publicText(String value){try{return AssistantSearchService.safeMessage(value);}catch(IllegalArgumentException ex){return null;}}
  @Transactional(readOnly=true)
  public CourtAssistantService.Reply lookup(JsonNode input,String actor){
   return switch(input.path("action").asText()){
    case "my_bookings" -> ownBookings(actor);
    case "court_details" -> details(input);
-   case "policy" -> reply(policyText(),List.of(new CourtAssistantService.Link("Chính sách đặt sân","/policies/booking")));
+   case "policy" -> reply(knowledgeText(),List.of(new CourtAssistantService.Link("Chính sách đặt sân","/policies/booking")));
    default -> throw new IllegalArgumentException("Công cụ không hợp lệ.");
   };
  }

@@ -7,6 +7,8 @@
  let selected=0,mode='ai',busy=false,latest=0,earliest=0,epoch=0,syncing=false,syncAgain=false,askAiNext=false,listKind='',readThrough=0;
  const nodes=new Map(),outbox=new Map();
  let pendingNatural=null,flowLoadVersion=-1;
+ // The court page the customer is viewing gives the AI its "sân này"; the backend re-checks the court is public.
+ const pageCourtId=()=>{const path=location.pathname.slice(home.length),match=/^\/courts\/(\d{1,18})\/?$/.exec(path);return match?Number(match[1]):null;};
  const csrf=()=>{const token=document.querySelector('meta[name=_csrf]')?.content,header=document.querySelector('meta[name=_csrf_header]')?.content;return token&&header?{[header]:token}:{};};
  async function api(base,path,options={}){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),60000);
@@ -24,7 +26,10 @@
   const node=document.createElement('div');node.className='sn-chat-bubble sn-chat-'+kind;const p=document.createElement('p');p.textContent=text;node.append(p);appendLinks(node,links);log.append(node);log.scrollTop=log.scrollHeight;return node;
  }
  function appendLinks(node,links){for(const link of (Array.isArray(links)?links:[]).slice(0,5)){
-  if(typeof link.url!=='string'||!/^\/(?:courts\/\d+(?:\?date=\d{4}-\d{2}-\d{2})?(?:#(?:reviews|review-\d+|court-policies))?|bookings(?:\/\d+)?|policies\/booking|)$/.test(link.url))continue;
+  if(typeof link.url!=='string')continue;
+  // Backend-built Google Maps directions only; opened outside the app without referrer.
+  if(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=[\w%.+*\-]+$/.test(link.url)){const a=document.createElement('a');a.textContent=link.label;a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';node.append(a);continue;}
+  if(!/^\/(?:courts\/\d+(?:\?date=\d{4}-\d{2}-\d{2})?(?:#(?:reviews|review-\d+|court-policies|court-location))?|bookings(?:\/\d+)?|policies\/booking|)$/.test(link.url))continue;
   const a=document.createElement('a');a.textContent=link.label;a.href=home+link.url;node.append(a);
  }}
  const money=value=>new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0}).format(Number(value));
@@ -222,7 +227,7 @@
  }
  form.addEventListener('submit',async event=>{event.preventDefault();if(busy||mode==='picker')return;const text=input.value.trim(),explicit=askAiNext;askAiNext=false;if(!text||text.length>1000)return;
   if(selected){if(outbox.size>=10){label('Hãy gửi lại các tin đang chờ trước.');return;}const entry={id:crypto.randomUUID(),conversation:selected,content:text,askAi:explicit,node:document.createElement('div'),state:document.createElement('small'),retry:document.createElement('button')};entry.node.className='sn-chat-bubble sn-chat-user';const content=document.createElement('p');content.textContent=text;entry.retry.type='button';entry.retry.textContent='Thử lại';entry.retry.hidden=true;entry.retry.onclick=()=>transmit(entry);entry.node.append(content,entry.state,entry.retry);log.append(entry.node);outbox.set(entry.id,entry);input.value='';log.scrollTop=log.scrollHeight;transmit(entry);return;}
-  if(!pendingNatural||pendingNatural.message!==text)pendingNatural={message:text,requestId:crypto.randomUUID()};
+  if(!pendingNatural||pendingNatural.message!==text){pendingNatural={message:text,requestId:crypto.randomUUID()};const court=pageCourtId();if(court)pendingNatural.pageCourtId=court;}
   await sendNatural(pendingNatural);
  });
  suggestions.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{if(busy)return;if(mode!=='ai')setGeneral();if(index===0){backendFlow({action:'set',field:'sport',value:'Cầu lông'},button);return;}if(index===1){backendFlow({action:'set',field:'date',value:'today'},button);return;}input.value=button.textContent;askAiNext=true;form.requestSubmit();});
