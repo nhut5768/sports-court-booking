@@ -75,7 +75,7 @@
     <ul class="notice-list" th:if="${!#lists.isEmpty(notifications)}">
       <li th:each="n : ${notifications}"
           th:classappend="${n.readAt == null} ? 'is-unread'">
-        <a th:href="${n.booking != null} ? @{/bookings/{id}(id=${n.booking.id})} : @{/bookings}">
+        <a th:href="${n.link != null} ? @{${n.link}} : (${n.booking != null} ? @{/bookings/{id}(id=${n.booking.id})} : @{/bookings})">
           <span th:text="${n.message}"></span>
           <small th:text="${#temporals.format(n.createdAt, 'HH:mm dd/MM/yyyy')}"></small>
         </a>

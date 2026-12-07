@@ -17,6 +17,7 @@ public class BookingController {
   private final AccountService accounts;
   private final BookingService service;
   private final ReviewService reviews;
+  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
 
   public BookingController(
       BookingRepository bookings,
@@ -117,6 +118,9 @@ public class BookingController {
     m.addAttribute("bankName", AppConstants.BANKS.get(b.getCourt().getOwner().getBankCode()));
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", false);
+    // Kèo giao lưu: the existing match of this booking group, or whether the customer may open one.
+    m.addAttribute("playMatch", matches.forBooking(b).orElse(null));
+    m.addAttribute("matchProblem", matches.hostProblem(b, viewer));
     return "booking-detail";
   }
 
