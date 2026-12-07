@@ -23,6 +23,11 @@
   <link rel="stylesheet" th:href="@{/css/owner-venues.css}">
   <link rel="stylesheet" th:href="@{/css/matches.css}">
   <script defer th:src="@{/vendor/workspace.js}"></script>
+  <link rel="stylesheet" th:href="@{/css/fonts.css}">
+  <link rel="stylesheet" th:href="@{/css/theme-fitness.css}">
+  <link rel="stylesheet" th:href="@{/css/theme-sneat.css}">
+  <link rel="stylesheet" th:href="@{/css/motion.css}">
+  <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
 </head>
 
 <body>
@@ -45,6 +50,7 @@
 
 <header th:fragment="siteHeader" class="site-nav">
   <a class="skip-link" href="#main-content">Đi đến nội dung</a>
+  <div class="sn-topbar"><div class="container"><span><svg th:replace="~{fragments :: icon('calendar')}"></svg>Đặt sân theo giờ · Lịch trống cập nhật liên tục</span><span><svg th:replace="~{fragments :: icon('wallet')}"></svg>Đặt cọc 50% qua mã QR</span><span class="sn-topbar-end">Hẹn nhau trên sân</span></div></div>
   <nav class="container nav-bar" aria-label="Điều hướng chính">
     <a class="brand" th:href="@{/}" aria-label="Sân Nhà — Trang chủ"><span class="brand-mark"><svg th:replace="~{fragments :: icon('court')}"></svg></span><span class="brand-wordmark">Sân Nhà<span class="brand-dot">.</span><small>HẸN NHAU TRÊN SÂN</small></span></a>
     <input id="nav-toggle" class="nav-toggle" type="checkbox" aria-label="Mở menu điều hướng">
@@ -97,7 +103,8 @@
   <div class="container footer-grid"><div><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('court')}"></svg></span>Sân Nhà.</a><p>Một sân chơi phù hợp<br>Một cuộc hẹn đáng mong chờ</p><span class="footer-project-tagline">Website đặt sân thể thao trực tuyến</span></div>
     <nav aria-label="Khám phá"><strong>Khám phá</strong><a th:href="@{/}">Tìm sân thể thao</a><a th:href="@{/} + '#how-it-works'">Hướng dẫn đặt sân</a></nav>
     <nav aria-label="Tài khoản"><strong>Tài khoản</strong><a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a><a sec:authorize="isAnonymous()" th:href="@{/register}">Đăng ký</a><a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ cá nhân</a><a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}">Đơn đặt</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner}">Quản lý sân</a></nav>
-  </div><div class="container footer-bottom"><span>Sân Nhà · Đồ án HKDN · Nhóm 2</span><span>Đặt cọc 50% · Chủ sân xác nhận thủ công</span></div>
+  </div><div class="container footer-bottom"><span>Sân Nhà · Đồ án HKDN · Nhóm 2</span><span>Đặt cọc 50% · Chủ sân xác nhận thủ công</span>
+    <span class="footer-credit">Designed By <a href="https://htmlcodex.com" rel="noopener">HTML Codex</a> · Distributed By <a href="https://themewagon.com" rel="noopener">ThemeWagon</a> · Admin UI: <a href="https://themeselection.com" rel="noopener">ThemeSelection</a></span></div>
   <div class="sn-assistant" th:if="${viewer == null or !viewer.admin}" data-assistant th:data-endpoint="@{/api/assistant}" th:data-home="@{/}" th:data-chat-endpoint="@{/api/messages}" th:data-role="${viewer != null ? viewer.role : ''}" th:data-account-id="${viewer != null ? viewer.id : 0}">
     <button type="button" class="sn-chat-launch" aria-label="Mở Chat Sân Nhà" aria-expanded="false" aria-controls="sn-chat-panel">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 0 1 18 0Z"/><path d="M7 11h8M7 15h5"/></svg>

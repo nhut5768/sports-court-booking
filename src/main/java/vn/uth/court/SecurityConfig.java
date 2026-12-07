@@ -58,6 +58,7 @@ public class SecurityConfig {
                         "/css/**",
                         "/vendor/**",
                         "/images/**",
+                        "/fonts/**",
                         "/media/**",
                         "/health",
                         "/api/assistant/**",
