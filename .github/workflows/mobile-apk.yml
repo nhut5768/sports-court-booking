@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: mobile-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # On main every run publishes a release, so a newer run must not cancel one already building.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   apk:
@@ -89,10 +90,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Every app change merged into main becomes the "latest" release, which sannha.site/app links to
-      # (releases/latest/download/san-nha.apk). Branch and pull-request builds only keep the artifact.
+      # Every app change merged into main, and every manual "Run workflow" on main, becomes the "latest"
+      # release, which sannha.site/app links to (releases/latest/download/san-nha.apk).
+      # Branch and pull-request builds only keep the artifact.
       - name: Publish release (main)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
