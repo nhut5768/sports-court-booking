@@ -9,8 +9,13 @@ public class RoleLoginSuccessHandler implements AuthenticationSuccessHandler {
  private final AccountRepository accounts;
  private final EmailOtpService otp;
  private final AccountSessions sessions;
+ private final AppLoginHandoff handoff;
  static final String OTP_ERROR="sanNhaOtpSendError";
- public RoleLoginSuccessHandler(AccountRepository accounts,EmailOtpService otp,AccountSessions sessions){this.accounts=accounts;this.otp=otp;this.sessions=sessions;}
+ public RoleLoginSuccessHandler(AccountRepository accounts,EmailOtpService otp,AccountSessions sessions,AppLoginHandoff handoff){this.accounts=accounts;this.otp=otp;this.sessions=sessions;this.handoff=handoff;}
+ static boolean googleLogin(Authentication auth){
+  return auth instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
+      ||AppLoginHandoff.GOOGLE_APP.equals(auth.getDetails());
+ }
  static String destination(Account a){
   if(a.isOwner()&&a.requiresEmailOtp())return "/email/verify";
   if(a.isOwner()&&!a.hasAcceptedOwnerTerms())return "/owner/terms";
@@ -24,6 +29,15 @@ public class RoleLoginSuccessHandler implements AuthenticationSuccessHandler {
    org.springframework.security.core.context.SecurityContextHolder.clearContext();
    req.getSession().invalidate();res.sendRedirect(req.getContextPath()+"/login?error");return;
   }
+  // Google sign-in started by the Android app: hand the account to the app, keep the browser signed out.
+  Object challenge=req.getSession().getAttribute(AppLoginHandoff.CHALLENGE);
+  if(challenge!=null&&auth instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken){
+   String code=handoff.issue(a.getId(),challenge.toString());
+   org.springframework.security.core.context.SecurityContextHolder.clearContext();
+   req.getSession().invalidate();
+   res.setHeader("Cache-Control","no-store");
+   res.sendRedirect(req.getContextPath()+"/app/login/done?code="+code);return;
+  }
   req.getSession().setAttribute(AccountSessionFilter.VERSION,a.getSecurityVersion());
   req.getSession().setAttribute(AccountSessionFilter.ACCOUNT_ID,a.getId());
   sessions.track(req.getSession(),a.getId());
@@ -32,7 +46,7 @@ public class RoleLoginSuccessHandler implements AuthenticationSuccessHandler {
    org.springframework.security.core.context.SecurityContextHolder.clearContext();
    req.getSession().invalidate();res.sendRedirect(req.getContextPath()+"/login?error");return;
   }
-  if(auth instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken && a.requiresEmailOtp()){
+  if(googleLogin(auth) && a.requiresEmailOtp()){
    try { otp.send(a.getEmail(),"VERIFY",req.getRemoteAddr()); }
    catch(IllegalArgumentException ex){req.getSession().setAttribute(OTP_ERROR,ex.getMessage());}
    res.setHeader("Cache-Control","no-store");

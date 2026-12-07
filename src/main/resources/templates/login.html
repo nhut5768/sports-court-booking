@@ -73,6 +73,7 @@
         <span th:case="'registration_conflict'">Không thể hoàn tất tạo tài khoản Google do xung đột dữ liệu. Vui lòng thử lại hoặc dùng tài khoản hiện có.</span>
         <span th:case="'unavailable'">Máy chủ chưa kết nối được với Google. Vui lòng thử lại sau.</span>
         <span th:case="'cancelled'">Bạn chưa cấp quyền đăng nhập Google. Hãy thử lại nếu muốn tiếp tục.</span>
+        <span th:case="'app'">Chưa đăng nhập Google được vào app (mã đã hết hạn hoặc đã dùng). Hãy bấm <em>Đăng nhập bằng Google</em> lại trong app.</span>
         <span th:case="*">Không thể đăng nhập Google. Vui lòng thử lại hoặc dùng cách đăng nhập hiện tại.</span>
       </div>
       <form th:action="@{/login}" method="post" class="login-form">

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_config.dart';
 import 'browser.dart';
+import 'google_login.dart';
 import 'offline_view.dart';
 import 'splash_overlay.dart';
 
@@ -29,6 +30,10 @@ class _ShellScreenState extends State<ShellScreen> {
   bool _offline = false;
   bool _firstPageShown = false;
   Timer? _splashTimeout;
+  final GoogleLogin _googleLogin = GoogleLogin();
+
+  /// `sannha://login?code=...` links, delivered by MainActivity.kt (Android).
+  static const _links = MethodChannel('vn.uth.sannha/links');
 
   /// Small adjustments for the app: the native bottom bar replaces the top info strip and the
   /// footer link grid; the page tells the app whether it is the owner workspace.
@@ -65,7 +70,11 @@ class _ShellScreenState extends State<ShellScreen> {
       },
       onMessage: _onPageMessage,
       onExternal: _openOutside,
+      onGoogleLogin: _startGoogleLogin,
     );
+    _links.setMethodCallHandler((call) async {
+      if (call.method == 'link' && call.arguments is String) _onLoginLink(call.arguments as String);
+    });
     _start();
     _splashTimeout = Timer(const Duration(seconds: 8), _hideSplash);
   }
@@ -79,6 +88,42 @@ class _ShellScreenState extends State<ShellScreen> {
       _update(() => _offline = true);
       _hideSplash();
     }
+    // The app was closed while Google signed in, then reopened by the link.
+    try {
+      final link = await _links.invokeMethod<String>('initialLink');
+      if (link != null) _onLoginLink(link);
+    } on MissingPluginException {
+      // Not Android: no links.
+    } on PlatformException {
+      // No link.
+    }
+  }
+
+  /// Google refuses web views: sign in through a browser tab instead (see google_login.dart).
+  Future<void> _startGoogleLogin() async {
+    final page = _googleLogin.start(_base);
+    for (final mode in [LaunchMode.inAppBrowserView, LaunchMode.externalApplication]) {
+      try {
+        if (await launchUrl(page, mode: mode)) return;
+      } catch (_) {
+        // Try the next way.
+      }
+    }
+    _say('Không mở được trình duyệt để đăng nhập Google.');
+  }
+
+  void _onLoginLink(String raw) {
+    final link = Uri.tryParse(raw);
+    final page = link == null ? null : _googleLogin.finish(link, _base);
+    if (page == null) {
+      _say('Phiên đăng nhập Google đã hết hạn. Hãy bấm Đăng nhập bằng Google lại.');
+      return;
+    }
+    _browser.load(page, headers: GoogleLogin.exchangeHeaders);
+  }
+
+  void _say(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

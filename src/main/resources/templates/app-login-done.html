@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Quay lại app Sân Nhà')}"></head>
+<body class="sn-app">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space app-login-done">
+ <section class="surface app-login-done-card" th:if="${appLink != null}">
+  <!-- Opens the app straight away where the browser allows it; the button always works. -->
+  <meta http-equiv="refresh" th:content="|0;url=${appLink}|">
+  <p class="eyebrow">Đăng nhập Google</p>
+  <h1>Đã xác minh tài khoản Google</h1>
+  <p>Bấm nút bên dưới để quay lại app Sân Nhà. App sẽ tự đăng nhập, bạn không cần làm gì thêm.</p>
+  <a class="btn btn-primary btn-lg" th:href="${appLink}" href="#">Mở app Sân Nhà</a>
+  <p class="muted">Mã đăng nhập chỉ dùng được một lần trong 2 phút. Nếu hết hạn, hãy bấm <em>Đăng nhập bằng Google</em> lại trong app.</p>
+ </section>
+ <section class="surface app-login-done-card" th:if="${appLink == null}">
+  <p class="eyebrow">Đăng nhập Google</p>
+  <h1>Liên kết không hợp lệ</h1>
+  <p>Hãy mở app Sân Nhà và bấm <em>Đăng nhập bằng Google</em> lại.</p>
+ </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
