@@ -1,11 +1,11 @@
 # Thành viên lấy mã nguồn và chạy local
 
-Repo: https://github.com/nhut5768/san-nha-team ; bản đang chia sẻ: **main**. Không force push nhánh dùng chung. Repo có thể có tích hợp tự deploy; thay đổi cấu hình hosting là việc riêng.
+Repo: https://github.com/nhut5768/sports-court-booking ; bản đang chia sẻ: **main**. Không force push nhánh dùng chung. Repo có thể có tích hợp tự deploy; thay đổi cấu hình hosting là việc riêng.
 
 ## Lấy mã nguồn lần đầu
 
-    git clone https://github.com/nhut5768/san-nha-team.git
-    cd san-nha-team
+    git clone https://github.com/nhut5768/sports-court-booking.git
+    cd sports-court-booking
 
 Máy cần JDK 21 và MySQL local (8.4 trở lên); Maven Wrapper đã có trong repo. Trong Workbench chạy database/setup-local.sql, tạo user court_app với mật khẩu riêng và cấp quyền theo file, rồi:
 
