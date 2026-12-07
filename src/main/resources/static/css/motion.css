@@ -154,3 +154,85 @@ body.sn-home:not(:has(.workspace-nav)) .discovery-hero h1 em{text-shadow:1px 1px
 .sn-motion .section-heading.sn-reveal,.sn-motion .workspace-heading.sn-reveal,.sn-motion .owner-dashboard-heading.sn-reveal{transform:perspective(800px) rotateX(-40deg) translateY(30px);transform-origin:50% 0}
 .sn-motion .sn-reveal.is-in{transform:none}
 .sn-motion body:has(.workspace-nav) .workspace-nav nav a{animation:sn-flip-in .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 45ms + .1s);transform-origin:left center}
+
+/* ===== Seasonal weather (vendor/san-nha-season.js) ===== */
+.sn-season-canvas{position:fixed;inset:0;z-index:70;pointer-events:none}
+.sn-season-canvas[hidden]{display:none}
+.sn-season-toggle{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:24px;z-index:78;display:inline-flex;align-items:center;gap:7px;
+  min-height:36px;padding:0 14px 0 10px;border:1px solid #ffffff33;border-radius:999px;background:rgba(12,24,68,.82);color:#fff;
+  font:500 .8rem/1 var(--fx-body,'Roboto',system-ui,sans-serif);box-shadow:0 8px 22px rgba(8,17,47,.28);backdrop-filter:blur(6px);cursor:pointer;
+  transition:transform .2s ease,background-color .2s ease}
+.sn-season-toggle:hover{transform:translateY(-2px);background:rgba(12,24,68,.95)}
+.sn-season-toggle:focus-visible{outline:3px solid var(--fx-accent,#c8f169);outline-offset:2px}
+.sn-season-toggle[aria-pressed=false]{opacity:.75}
+.sn-season-icon{font-size:1rem;line-height:1}
+.sn-season-snow .sn-season-icon::before{content:'\2744';color:#d8ecff}
+.sn-season-blossom .sn-season-icon::before{content:'\273F';color:#ffd23f}
+.sn-season-petal .sn-season-icon::before{content:'\2740';color:#ffafcc}
+.sn-season-sun .sn-season-icon::before{content:'\2600';color:#ffd54f}
+.sn-season-rain .sn-season-icon::before{content:'\2602';color:#aec2e0}
+.sn-season-leaf .sn-season-icon::before{content:'\2766';color:#e3a33b}
+body:has(.workspace-nav) .sn-season-toggle{background:#fff;color:var(--sn-head,#384551);border-color:var(--sn-border,#e4e6e8);box-shadow:var(--sn-card-shadow)}
+@media(min-width:992px){body:has(.workspace-nav) .sn-season-toggle{left:26px;bottom:100px}}
+@media(max-width:575px){.sn-season-toggle .sn-season-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sn-season-toggle{padding:0;width:40px;justify-content:center}}
+/* Christmas touch: frosted hero edge while it snows. */
+html[data-season=tuyet] body.sn-home .discovery-hero{box-shadow:inset 0 -26px 30px -18px rgba(255,255,255,.55)}
+@media print{.sn-season-canvas,.sn-season-toggle{display:none!important}}
+
+/* ===== Chat launcher as a cartoon AI mascot (fragments :: footer) ===== */
+@keyframes sn-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes sn-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes sn-glow{0%,100%{fill:#c8f169;filter:none}50%{fill:#efffc0;filter:drop-shadow(0 0 4px #c8f169)}}
+@keyframes sn-wave{0%,100%{transform:rotate(0)}20%{transform:rotate(-22deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-16deg)}80%{transform:rotate(8deg)}}
+@keyframes sn-bubble{0%{opacity:0;transform:translateY(6px) scale(.9)}8%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(6px) scale(.9)}}
+@keyframes sn-shadow-bob{0%,100%{transform:scaleX(1);opacity:.28}50%{transform:scaleX(.8);opacity:.18}}
+.sn-assistant > .sn-chat-launch{position:relative!important;width:80px!important;height:80px!important;min-height:80px!important;max-width:none!important;padding:0!important;gap:0!important;
+  border:0!important;border-radius:50%!important;background:radial-gradient(circle at 50% 38%,#eefaf3 0 42%,#d3efe0 72%,#b9e3cd)!important;color:inherit!important;
+  box-shadow:0 10px 26px rgba(8,17,47,.28),inset 0 -4px 0 rgba(10,138,95,.18)!important;overflow:visible!important}
+.sn-assistant > .sn-chat-launch:focus-visible{outline:3px solid var(--fx-accent,#c8f169);outline-offset:3px}
+.sn-mascot{width:74px;height:74px;margin-top:-4px;overflow:visible;flex:none}
+.sn-mascot *{transform-box:fill-box;transform-origin:center}
+.sn-mascot-shadow{fill:#08112f;opacity:.25}
+.sn-girl-hair{fill:#231c25}
+.sn-girl-skin{fill:#f8d7c2}
+.sn-girl-shirt{fill:#fff;stroke:#d4ddd8;stroke-width:1}
+.sn-girl-collar{fill:#f4f7f5;stroke:#c9d4ce;stroke-width:.8;stroke-linejoin:round}
+.sn-girl-badge{fill:#0a8a5f}
+.sn-girl-badge-line{stroke:#c8f169;stroke-width:1.2;stroke-linecap:round}
+.sn-girl-brow{fill:none;stroke:#3a2a2a;stroke-width:1.2;stroke-linecap:round}
+.sn-girl-glasses{fill:rgba(255,255,255,.22);stroke:#b89289;stroke-width:1.3}
+.sn-mascot-eye{fill:#2b2026}
+.sn-mascot-happy{fill:none;stroke:#2b2026;stroke-width:1.6;stroke-linecap:round;display:none}
+.sn-mascot-smile{fill:none;stroke:#c0645f;stroke-width:1.5;stroke-linecap:round}
+.sn-mascot-cheek{fill:#ff9db5;opacity:.6}
+.sn-mascot-antenna path{fill:none;stroke:#0a8a5f;stroke-width:2;stroke-linecap:round}
+.sn-mascot-antenna rect{fill:#0a8a5f}
+.sn-mascot-antenna circle{fill:#c8f169;stroke:#066b49;stroke-width:.8}
+.sn-mascot-hand path{stroke:#fff;stroke-width:6;stroke-linecap:round}
+.sn-mascot-hand .sn-girl-sleeve-edge{stroke:#c3cfc9;stroke-width:7.8}
+.sn-mascot-hand circle{fill:#f8d7c2;stroke:#e9b99f;stroke-width:.8}
+.sn-mascot .sn-mascot-hand{transform-origin:0% 100%}
+.sn-mascot-eyes{transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .15s ease-out}
+.sn-chat-launch[aria-expanded=true] .sn-mascot-eye{display:none}
+.sn-chat-launch[aria-expanded=true] .sn-mascot-happy{display:inline}
+/* Speech bubble beside the mascot: greets once after load, and on hover. */
+.sn-assistant > .sn-chat-launch > .sn-chat-bubble{display:block!important;position:absolute;width:max-content!important;max-width:none!important;left:auto!important;z-index:1;right:calc(100% + 12px);top:50%;margin-top:-18px;white-space:nowrap;
+  padding:9px 14px;border-radius:14px 14px 4px 14px;background:#fff;color:#0C1844;font:600 .82rem/1.2 var(--fx-body,'Roboto',system-ui,sans-serif);
+  box-shadow:0 8px 24px rgba(8,17,47,.2);pointer-events:none;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .25s,transform .25s}
+.sn-assistant > .sn-chat-launch:hover > .sn-chat-bubble,.sn-assistant > .sn-chat-launch:focus-visible > .sn-chat-bubble{opacity:1;transform:none}
+.sn-chat-launch[aria-expanded=true] > .sn-chat-bubble{display:none!important}
+.sn-motion .sn-assistant > .sn-chat-launch:not(:hover) > .sn-chat-bubble{animation:sn-bubble 6s 1.6s ease both}
+.sn-motion .sn-mascot-body{animation:sn-bob 3.2s ease-in-out infinite}
+.sn-motion .sn-mascot-shadow{animation:sn-shadow-bob 3.2s ease-in-out infinite}
+.sn-motion .sn-mascot-eye{animation:sn-blink 4.5s infinite}
+.sn-motion .sn-mascot-antenna circle{animation:sn-glow 2.4s ease-in-out infinite}
+.sn-motion .sn-mascot-hand{animation:sn-wave 1.6s 1.8s ease-in-out 2}
+.sn-motion .sn-chat-launch:hover .sn-mascot-hand{animation:sn-wave 1.2s ease-in-out infinite}
+.sn-motion .sn-assistant > .sn-chat-launch:hover{transform:translateY(-4px) scale(1.05)}
+.sn-motion .sn-assistant > .sn-chat-launch:active{transform:scale(.95)}
+.sn-assistant > .sn-chat-launch > .sn-chat-unread{top:-2px!important;right:-2px!important;z-index:2}
+@media(max-width:575px){
+  .sn-assistant > .sn-chat-launch{width:64px!important;height:64px!important;min-height:64px!important}
+  .sn-mascot{width:56px;height:56px}
+  .sn-assistant > .sn-chat-launch > .sn-chat-bubble{display:none!important}
+}
