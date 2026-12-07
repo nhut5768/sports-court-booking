@@ -70,7 +70,10 @@ jobs:
         run: flutter build apk --release
 
       - name: Signing certificate
-        run: keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk | grep -E 'Owner|SHA256:'
+        # apksigner (Android SDK) reads v2/v3 signatures, which keytool -printcert cannot.
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -E 'DN:|SHA-256'
 
       - name: Remove signing files
         if: always()
