@@ -30,6 +30,17 @@ class AppDownloadIntegrationTest {
     .andExpect(content().string(containsString("Android 7.0")));
  }
 
+ @Test void apkAddressCanBeConfiguredAndFallsBackWhenEmpty() {
+  var model = new org.springframework.ui.ExtendedModelMap();
+  new AppDownloadController("  https://cdn.example/san-nha.apk  ").download(model);
+  org.assertj.core.api.Assertions.assertThat(model.get("apkUrl")).isEqualTo("https://cdn.example/san-nha.apk");
+  for (String empty : new String[] {null, "", "   "}) {
+   var fallback = new org.springframework.ui.ExtendedModelMap();
+   new AppDownloadController(empty).download(fallback);
+   org.assertj.core.api.Assertions.assertThat(fallback.get("apkUrl")).isEqualTo(AppDownloadController.DEFAULT_APK_URL);
+  }
+ }
+
  @Test void qrCodeImageIsPublic() throws Exception {
   mvc.perform(get("/images/app/qr-app.svg"))
     .andExpect(status().isOk())
