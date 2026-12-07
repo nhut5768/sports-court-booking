@@ -1,0 +1,104 @@
+# Builds the Sân Nhà Flutter app (mobile/) into an Android APK on GitHub's runners, so nobody needs the
+# Android SDK locally. Download the APK from the run's "Artifacts" section and install it on a phone.
+# Separate from CI/CD: it never deploys the website.
+name: Mobile APK
+
+on:
+  push:
+    paths: ['mobile/**', '.github/workflows/mobile-apk.yml']
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only used by "Publish release" on main
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      - name: Packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # Fixed signing key from the repository secrets, so a new APK installs over the old one.
+      # The key never enters git; without the secrets the APK falls back to a temporary debug key.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Chua co secrets khoa ky: APK dung khoa debug tam thoi (phai go app cu truoc khi cai)."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sannha-upload.jks"
+          umask 077
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/sannha-upload.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+
+      # The run number is the Android versionCode, so every new build counts as an update.
+      - name: Build APK
+        run: flutter build apk --release --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Signing certificate
+        # apksigner (Android SDK) reads v2/v3 signatures, which keytool -printcert cannot.
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -E 'DN:|SHA-256'
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/sannha-upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sannha-app-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # Every app change merged into main becomes the "latest" release, which sannha.site/app links to
+      # (releases/latest/download/san-nha.apk). Branch and pull-request builds only keep the artifact.
+      - name: Publish release (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(grep -E '^version:' pubspec.yaml | awk '{print $2}')"
+          tag="app-v${version%%+*}-b${GITHUB_RUN_NUMBER}"
+          cp build/app/outputs/flutter-apk/app-release.apk san-nha.apk
+          gh release create "$tag" san-nha.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Sân Nhà Android ${version%%+*} (bản ${GITHUB_RUN_NUMBER})" \
+            --notes "App Android Sân Nhà. Tải và hướng dẫn cài: https://sannha.site/app — cài đè lên bản cũ, không cần gỡ."
