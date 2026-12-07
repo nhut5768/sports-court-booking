@@ -28,6 +28,7 @@
   <link rel="stylesheet" th:href="@{/css/theme-sneat.css}">
   <link rel="stylesheet" th:href="@{/css/motion.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
+  <script defer th:src="@{/vendor/san-nha-season.js}"></script>
 </head>
 
 <body>
@@ -107,8 +108,40 @@
     <span class="footer-credit">Designed By <a href="https://htmlcodex.com" rel="noopener">HTML Codex</a> · Distributed By <a href="https://themewagon.com" rel="noopener">ThemeWagon</a> · Admin UI: <a href="https://themeselection.com" rel="noopener">ThemeSelection</a></span></div>
   <div class="sn-assistant" th:if="${viewer == null or !viewer.admin}" data-assistant th:data-endpoint="@{/api/assistant}" th:data-home="@{/}" th:data-chat-endpoint="@{/api/messages}" th:data-role="${viewer != null ? viewer.role : ''}" th:data-account-id="${viewer != null ? viewer.id : 0}">
     <button type="button" class="sn-chat-launch" aria-label="Mở Chat Sân Nhà" aria-expanded="false" aria-controls="sn-chat-panel">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 0 1 18 0Z"/><path d="M7 11h8M7 15h5"/></svg>
-      <span>Chat Sân Nhà</span><span class="sn-chat-unread" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span>
+      <svg class="sn-mascot" viewBox="0 0 80 80" width="64" height="64" aria-hidden="true" focusable="false">
+        <ellipse class="sn-mascot-shadow" cx="40" cy="77" rx="20" ry="3"/>
+        <g class="sn-mascot-body">
+          <path class="sn-girl-hair" d="M22 34C21 18 30 11 40 11s19 7 18 23l2 28c-5 4-35 4-40 0Z"/>
+          <rect class="sn-girl-skin" x="35.5" y="49" width="9" height="12" rx="4"/>
+          <path class="sn-girl-shirt" d="M18 79c0-12 9-19 22-19s22 7 22 19Z"/>
+          <path class="sn-girl-collar" d="M34 59l6 7-8 2.5ZM46 59l-6 7 8 2.5Z"/>
+          <rect class="sn-girl-badge" x="46.5" y="68" width="8" height="5" rx="1.2"/>
+          <path class="sn-girl-badge-line" d="M48 70.5h5"/>
+          <ellipse class="sn-girl-skin" cx="40" cy="37" rx="14" ry="16"/>
+          <path class="sn-girl-hair" d="M25.5 37C24.5 22 31 17 40 17s15.5 5 14.5 20c-2-9-7-14.5-13.5-15.5L40 24.5 39 21.5C32.5 22.5 27.5 28 25.5 37Z"/>
+          <path class="sn-girl-hair" d="M25.6 30c-1.5 10-1.5 20-3.6 28h4.2c1-10 1-18 1.6-25ZM54.4 30c1.5 10 1.5 20 3.6 28h-4.2c-1-10-1-18-1.6-25Z"/>
+          <path class="sn-girl-brow" d="M31 31.2q3.5-1.6 7 0M42 31.2q3.5-1.6 7 0"/>
+          <g class="sn-mascot-eyes">
+            <ellipse class="sn-mascot-eye" cx="34" cy="37.2" rx="1.7" ry="2.2"/>
+            <ellipse class="sn-mascot-eye" cx="46" cy="37.2" rx="1.7" ry="2.2"/>
+            <path class="sn-mascot-happy" d="M32 37.8q2-2.4 4 0M44 37.8q2-2.4 4 0"/>
+          </g>
+          <path class="sn-girl-glasses" d="M39 36.2q1-1.1 2 0"/>
+          <rect class="sn-girl-glasses" x="29" y="33" width="10" height="8.4" rx="3.6"/>
+          <rect class="sn-girl-glasses" x="41" y="33" width="10" height="8.4" rx="3.6"/>
+          <circle class="sn-mascot-cheek" cx="30.5" cy="44.2" r="2.2"/>
+          <circle class="sn-mascot-cheek" cx="49.5" cy="44.2" r="2.2"/>
+          <path class="sn-mascot-smile" d="M37 46.4q3 2.6 6 0"/>
+          <g class="sn-mascot-antenna">
+            <path d="M25 31C25 14 55 14 55 31M25 37c0 7 4 11 10 11"/>
+            <rect x="22.5" y="29" width="5" height="8.5" rx="2.5"/>
+            <rect x="52.5" y="29" width="5" height="8.5" rx="2.5"/>
+            <circle cx="35.6" cy="48" r="1.9"/>
+          </g>
+          <g class="sn-mascot-hand"><path class="sn-girl-sleeve-edge" d="M58 71l8-10"/><path d="M58 71l8-10"/><circle cx="67.6" cy="57.6" r="4.2"/></g>
+        </g>
+      </svg>
+      <span class="sn-chat-bubble">Chào bạn! Cần tìm sân?</span><span class="sn-chat-unread" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span>
     </button>
     <section id="sn-chat-panel" class="sn-chat-panel" role="dialog" aria-labelledby="sn-chat-title" hidden>
       <header class="sn-chat-heading"><div><span class="sn-chat-eyebrow">ĐỒNG HÀNH CÙNG BẠN</span><h2 id="sn-chat-title">Chat Sân Nhà</h2></div><button type="button" class="sn-chat-close" aria-label="Đóng trợ lý">×</button></header>
