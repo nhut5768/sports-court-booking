@@ -136,5 +136,105 @@ public class AssistantSearchService {
   String message=options.isEmpty()?"Không có sân phù hợp trong tối đa 200 sân con đã kiểm tra. Bạn thử đổi giờ, khu vực hoặc ngân sách nhé.":"Đây là tối đa 3 sân con còn trống, xếp theo tổng tiền cả buổi. Chọn sân để xem phiếu; chưa tạo đơn hay giữ chỗ.";
   return reply(message,criteria,options);
  }
+ /** Free and taken hours of one court on one day; past hours are left out. */
+ public record DayPlan(long courtId,String name,String date,List<Integer> free,List<Integer> taken) {}
+ /** Consecutive hours as ranges: [6,7,8,14] -> "6h–9h, 14h–15h". */
+ static String ranges(List<Integer> hours){
+  var out=new StringJoiner(", ");int i=0;
+  while(i<hours.size()){int start=hours.get(i),end=start;while(i+1<hours.size()&&hours.get(i+1)==end+1){end++;i++;}out.add(start+"h–"+(end+1)+"h");i++;}
+  return out.toString();
+ }
+ private DayPlan plan(Court c,LocalDate date){
+  var free=new ArrayList<Integer>();var taken=new ArrayList<Integer>();
+  for(var slot:booking.slots(c,date)){if("FREE".equals(slot.state()))free.add(slot.hour());else if(Set.of("BOOKED","BLOCKED").contains(slot.state()))taken.add(slot.hour());}
+  return new DayPlan(c.getId(),c.getName(),date.toString(),free,taken);
+ }
+ private Optional<Court> bookable(long id){return courts.findById(id).filter(c->!c.isDeleted()&&Boolean.TRUE.equals(c.getActive())&&c.getOwner().canManageCourts());}
+ /** True when the customer gave a date but no hours (or hours=[]): answer with the day's free and taken slots. */
+ public static boolean wantsSchedule(JsonNode criteria){
+  if(criteria==null||!criteria.path("date").isTextual())return false;
+  var h=criteria.path("hours");return h.isMissingNode()||h.isNull()||(h.isArray()&&h.isEmpty());
+ }
+ private static String line(DayPlan p){
+  return p.name()+": "+(p.free().isEmpty()?"hết giờ trống":"còn trống "+ranges(p.free()))+(p.taken().isEmpty()?"":"; đã có người đặt/khóa "+ranges(p.taken()));
+ }
+ private LocalDate scheduleDate(ObjectNode criteria){var date=LocalDate.parse(criteria.path("date").asText());booking.checkDate(date);return date;}
+ /** The day's schedule of the selected court, or of up to 5 courts matching sport/area. Prices are left to the quote. */
+ @Transactional(readOnly=true)
+ public Search schedule(ObjectNode criteria,Long selectedCourt){
+  LocalDate date;
+  try{date=scheduleDate(criteria);}
+  catch(RuntimeException ex){return reply("Ngày chưa hợp lệ. Chọn từ hôm nay đến "+AppConstants.MAX_BOOKING_DAYS+" ngày tới.",criteria,List.of());}
+  if(selectedCourt!=null){
+   var c=bookable(selectedCourt);
+   if(c.isEmpty())return reply("Sân bạn chọn hiện không nhận đặt online. Bạn chọn sân khác nhé.",criteria,List.of());
+   var p=plan(c.get(),date);
+   var text=new StringBuilder("Lịch sân ").append(line(p)).append(" (ngày ").append(date).append(", giờ đã qua không tính).");
+   if(p.free().isEmpty())text.append(" ").append(nextFreeDays(c.get(),date));
+   text.append(" Lịch đọc lúc này và được kiểm tra lại khi xác nhận; chưa giữ chỗ.");
+   return new Search(text.toString(),List.of(new CourtAssistantService.Link("Xem lịch "+c.get().getName()+" ngày "+date,"/courts/"+c.get().getId()+"?date="+date)),List.of(),criteria);
+  }
+  String sport=criteria.path("sport").asText(""),area=criteria.path("allAreas").asBoolean(false)?"":criteria.path("area").asText("");
+  if(!AppConstants.SPORTS.contains(sport))return reply("Bạn cho biết môn thể thao (và khu vực nếu muốn) để mình xem lịch trống cả ngày "+date+" nhé.",criteria,List.of());
+  var open=new ArrayList<DayPlan>();var full=new ArrayList<String>();
+  for(Court c:courts.search("",sport,area,null,null,PageRequest.of(0,200))){
+   if(!c.getOwner().canManageCourts())continue;
+   var p=plan(c,date);if(p.free().isEmpty())full.add(c.getName());else open.add(p);
+  }
+  String scope="môn "+sport+(area.isEmpty()?"":" ở "+area);
+  if(open.isEmpty()&&full.isEmpty())return reply("Chưa có sân "+scope+" nhận đặt online.",criteria,List.of());
+  open.sort(Comparator.comparing((DayPlan p)->-p.free().size()).thenComparingLong(DayPlan::courtId));
+  var text=new StringBuilder("Lịch ngày "+date+", "+scope+" (giờ đã qua không tính):");
+  open.stream().limit(5).forEach(p->text.append("\n- ").append(line(p)));
+  if(open.size()>5)text.append("\n- Còn ").append(open.size()-5).append(" sân khác có giờ trống.");
+  if(!full.isEmpty())text.append("\nĐã kín cả ngày: ").append(String.join(", ",full.stream().limit(5).toList())).append(full.size()>5?" và "+(full.size()-5)+" sân khác.":".");
+  text.append("\nNói sân và giờ muốn chơi để mình lập phiếu; chưa giữ chỗ.");
+  var links=open.stream().limit(3).map(p->new CourtAssistantService.Link("Lịch "+p.name(),"/courts/"+p.courtId()+"?date="+date)).toList();
+  return new Search(text.toString(),links,List.of(),criteria);
+ }
+ private String nextFreeDays(Court c,LocalDate from){
+  var found=new ArrayList<String>();var last=booking.today().plusDays(AppConstants.MAX_BOOKING_DAYS);
+  for(int d=1;d<=7&&found.size()<2;d++){
+   var day=from.plusDays(d);if(day.isAfter(last))break;
+   var p=plan(c,day);if(!p.free().isEmpty())found.add(day+" ("+ranges(p.free())+")");
+  }
+  return found.isEmpty()?"Các ngày kế tiếp sân này cũng đã kín.":"Ngày gần nhất còn trống: "+String.join("; ",found)+".";
+ }
+ /**
+  * When the selected court is taken at the requested hours: its other free hours that day plus other courts of the
+  * same sport free at exactly those hours (same area first, then system-wide). Null when the court is not taken.
+  */
+ @Transactional(readOnly=true)
+ public Search alternatives(ObjectNode criteria,long takenCourt){
+  LocalDate date;List<Integer> hours;
+  try{date=scheduleDate(criteria);hours=hours(criteria);}catch(RuntimeException ex){return null;}
+  var c=bookable(takenCourt);if(c.isEmpty())return null;
+  var p=plan(c.get(),date);
+  if(p.free().containsAll(hours))return null;
+  var others=search(criteria,Set.of(takenCourt));boolean widened=false;
+  if(others.options().isEmpty()&&!criteria.path("allAreas").asBoolean(false)){
+   var wide=criteria.deepCopy();wide.put("allAreas",true);wide.remove("area");others=search(wide,Set.of(takenCourt));widened=true;
+  }
+  String range=hours.getFirst()+"h–"+(hours.getLast()+1)+"h";
+  var text=new StringBuilder(p.free().isEmpty()?"Sân "+p.name()+" đã kín cả ngày "+date+". "+nextFreeDays(c.get(),date):"Giờ khác còn trống ở sân "+p.name()+" ngày "+date+": "+ranges(p.free())+".");
+  text.append(others.options().isEmpty()?" Chưa có sân "+c.get().getSport()+" khác còn trống đúng khung "+range+".":" Sân khác còn trống đúng khung "+range+(widened?" (đã mở rộng toàn hệ thống)":"")+": xem thẻ bên dưới, tổng tiền cả buổi nằm trên thẻ.");
+  return new Search(text.toString(),List.of(new CourtAssistantService.Link("Xem lịch "+p.name()+" ngày "+date,"/courts/"+p.courtId()+"?date="+date)),others.options(),criteria);
+ }
+ /** Other free hours on the same day when no court fits the requested hours. Empty when the request is incomplete. */
+ @Transactional(readOnly=true)
+ public String otherHours(ObjectNode criteria){
+  LocalDate date;int length;
+  try{date=scheduleDate(criteria);length=hours(criteria).size();}catch(RuntimeException ex){return "";}
+  String sport=criteria.path("sport").asText(""),area=criteria.path("allAreas").asBoolean(false)?"":criteria.path("area").asText("");
+  if(!AppConstants.SPORTS.contains(sport))return "";
+  var lines=new ArrayList<String>();
+  for(Court c:courts.search("",sport,area,null,null,PageRequest.of(0,200))){
+   if(lines.size()>=3)break;
+   if(!c.getOwner().canManageCourts())continue;
+   var free=plan(c,date).free();if(longestRun(free)>=length)lines.add(c.getName()+" "+ranges(free));
+  }
+  return lines.isEmpty()?"Ngày "+date+" không còn sân nào trống liền "+length+" giờ.":"Khung khác còn trống ngày "+date+": "+String.join("; ",lines)+".";
+ }
+ static int longestRun(List<Integer> hours){int best=0,run=0,prev=-2;for(int h:hours){run=h==prev+1?run+1:1;best=Math.max(best,run);prev=h;}return best;}
  private Search reply(String message,ObjectNode criteria,List<Option> options){return new Search(message,List.of(new CourtAssistantService.Link("Tìm và đặt sân thường","/")),options,criteria);}
 }
