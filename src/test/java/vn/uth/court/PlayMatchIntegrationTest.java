@@ -121,7 +121,7 @@ class PlayMatchIntegrationTest {
   assertThat(groups).hasSize(1);assertThat(groups.get(0).path("id").asLong()).isEqualTo(id);assertThat(groups.get(0).path("host").asBoolean()).isFalse();
   assertThat(groups.get(0).path("title").asText()).isEqualTo("Sân 1");assertThat(groups.get(0).path("when").asText()).contains("18h–20h");
   assertThat(matches.groups(host)).singleElement().satisfies(g->assertThat(g.host()).isTrue());
-  assertThat(matches.groups(p2)).isEmpty();
+  assertThat(matches.groups(p2)).isEmpty();assertThat(matches.groups(null)).isEmpty();
   mvc.perform(get("/api/matches/chats")).andExpect(status().isUnauthorized());
   assertThat(page("/matches/"+id,as(p1))).contains("data-open-match-chat=\""+id+"\"");
   // Group chat: host and accepted player only.

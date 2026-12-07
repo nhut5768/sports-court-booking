@@ -211,6 +211,7 @@ public class PlayMatchService {
   /** Group chats the account can open (host or holding a seat), newest first; finished matches drop out. */
   @Transactional(readOnly = true)
   public List<Group> groups(Account a) {
+    if (a == null) return List.of();
     return matches.involving(a.getId(), PageRequest.of(0, 20)).stream()
         .filter(m -> canChat(m, a)).map(this::view).filter(v -> !"ENDED".equals(v.state()))
         .map(v -> new Group(v.match().getId(), v.title(), v.date() + " · " + v.time(), isHost(v.match(), a), v.stateLabel())).toList();
