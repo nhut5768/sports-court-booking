@@ -48,9 +48,33 @@ jobs:
       - name: Test
         run: flutter test
 
-      # Release build signed with the debug key: fine for installing on phones (not for Google Play).
+      # Fixed signing key from the repository secrets, so a new APK installs over the old one.
+      # The key never enters git; without the secrets the APK falls back to a temporary debug key.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Chua co secrets khoa ky: APK dung khoa debug tam thoi (phai go app cu truoc khi cai)."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sannha-upload.jks"
+          umask 077
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/sannha-upload.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+
       - name: Build APK
         run: flutter build apk --release
+
+      - name: Signing certificate
+        run: keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk | grep -E 'Owner|SHA256:'
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/sannha-upload.jks"
 
       - uses: actions/upload-artifact@v4
         with:
