@@ -9,6 +9,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_windows/webview_windows.dart' as win;
 
 import 'app_config.dart';
+import 'google_login.dart';
 
 /// What the app shell needs from a web view, on Android (system WebView) and on Windows
 /// (Edge WebView2, so the app can run from VS Code without an Android emulator).
@@ -21,6 +22,7 @@ abstract class SnBrowser {
     required this.onError,
     required this.onMessage,
     required this.onExternal,
+    this.onGoogleLogin,
   });
 
   final Uri base;
@@ -30,6 +32,9 @@ abstract class SnBrowser {
   final VoidCallback onError;
   final ValueChanged<String> onMessage;
   final ValueChanged<Uri> onExternal;
+
+  /// The site's "Sign in with Google" button was pressed (Android only; see google_login.dart).
+  final VoidCallback? onGoogleLogin;
 
   static const userAgentSuffix = ' SanNhaApp/1.0';
 
@@ -42,6 +47,7 @@ abstract class SnBrowser {
     required VoidCallback onError,
     required ValueChanged<String> onMessage,
     required ValueChanged<Uri> onExternal,
+    VoidCallback? onGoogleLogin,
   }) {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       return _WindowsBrowser(
@@ -62,12 +68,13 @@ abstract class SnBrowser {
       onError: onError,
       onMessage: onMessage,
       onExternal: onExternal,
+      onGoogleLogin: onGoogleLogin,
     );
   }
 
   Future<void> initialize();
   Widget view();
-  Future<void> load(Uri uri);
+  Future<void> load(Uri uri, {Map<String, String> headers = const {}});
   Future<bool> canGoBack();
   Future<void> goBack();
   Future<String?> currentUrl();
@@ -85,6 +92,7 @@ class _MobileBrowser extends SnBrowser {
     required super.onError,
     required super.onMessage,
     required super.onExternal,
+    super.onGoogleLogin,
   });
 
   late final WebViewController _web;
@@ -101,6 +109,11 @@ class _MobileBrowser extends SnBrowser {
           if (uri == null) return NavigationDecision.prevent;
           switch (classifyLink(uri, base: base)) {
             case LinkTarget.inApp:
+              final googleLogin = onGoogleLogin;
+              if (googleLogin != null && GoogleLogin.isGoogleButton(uri)) {
+                googleLogin();
+                return NavigationDecision.prevent;
+              }
               return NavigationDecision.navigate;
             case LinkTarget.blocked:
               return NavigationDecision.prevent;
@@ -139,7 +152,7 @@ class _MobileBrowser extends SnBrowser {
   @override
   Widget view() => WebViewWidget(controller: _web);
   @override
-  Future<void> load(Uri uri) => _web.loadRequest(uri);
+  Future<void> load(Uri uri, {Map<String, String> headers = const {}}) => _web.loadRequest(uri, headers: headers);
   @override
   Future<bool> canGoBack() => _web.canGoBack();
   @override
@@ -202,7 +215,7 @@ class _WindowsBrowser extends SnBrowser {
   @override
   Widget view() => win.Webview(_web);
   @override
-  Future<void> load(Uri uri) => _web.loadUrl(uri.toString());
+  Future<void> load(Uri uri, {Map<String, String> headers = const {}}) => _web.loadUrl(uri.toString());
   @override
   Future<bool> canGoBack() async => _canGoBack;
   @override
