@@ -7,8 +7,11 @@ public class VenueForm {
   @NotBlank @Size(max=100) private String name;
   @NotBlank @Size(max=250) private String address;
   @NotBlank @Size(max=100) private String area;
+  /** Google Maps link or "lat, lng"; blank removes the pin. */
+  @Size(max=2000) private String mapLocation;
   public VenueForm() {}
-  public VenueForm(Venue v){name=v.getName();address=v.getAddress();area=v.getArea();}
+  public VenueForm(Venue v){name=v.getName();address=v.getAddress();area=v.getArea();mapLocation=v.hasLocation()?v.getLocation().text().replace(",",", "):null;}
+  public String getMapLocation(){return mapLocation;} public void setMapLocation(String v){mapLocation=v;}
   public String getName(){return name;} public void setName(String v){name=v;}
   public String getAddress(){return address;} public void setAddress(String v){address=v;}
   public String getArea(){return area;} public void setArea(String v){area=v;}

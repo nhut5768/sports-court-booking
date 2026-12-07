@@ -22,10 +22,16 @@ public class OwnerVenueController {
   private final CourtImageRepository images;
   private final BookingRepository bookings;
   private final BookingService service;
+  private final MapLocationParser mapParser;
   public OwnerVenueController(AccountService accounts,VenueRepository venues,VenueService venueService,
-      CourtRepository courts,CourtImageRepository images,BookingRepository bookings,BookingService service){
+      CourtRepository courts,CourtImageRepository images,BookingRepository bookings,BookingService service,MapLocationParser mapParser){
     this.accounts=accounts;this.venues=venues;this.venueService=venueService;this.courts=courts;
-    this.images=images;this.bookings=bookings;this.service=service;
+    this.images=images;this.bookings=bookings;this.service=service;this.mapParser=mapParser;
+  }
+  /** Parsed before any transaction: a short link is expanded over the network. Empty optional = no pin. */
+  private Optional<GeoPoint> location(VenueForm f,BindingResult errors){
+    try{return mapParser.parse(f.getMapLocation());}
+    catch(IllegalArgumentException e){errors.rejectValue("mapLocation","map",e.getMessage());return Optional.empty();}
   }
   public record VenueCard(Venue venue,int count,long active,CourtImage cover){
     public String status(){return count==0?"Chưa có sân con":active==0?"Tạm ngừng nhận đặt":"Đang nhận đặt";}
@@ -104,8 +110,9 @@ public class OwnerVenueController {
   @PostMapping("/owner/venues")
   String create(@Valid @ModelAttribute("venueForm") VenueForm f,BindingResult errors,Principal p,Model m,RedirectAttributes flash){
     Account a=owner(p);
+    GeoPoint pin=errors.hasErrors()?null:location(f,errors).orElse(null);
     if(!errors.hasErrors())try{
-      Venue v=venueService.create(f.getName(),f.getAddress(),f.getArea(),a);
+      Venue v=venueService.create(f.getName(),f.getAddress(),f.getArea(),pin,a);
       flash.addFlashAttribute("success","Đã thêm địa điểm. Bạn có thể thêm sân con ngay.");return back(v,null,service.today());
     }catch(IllegalArgumentException e){errors.reject("venue",e.getMessage());}
     return list(p,true,m);
@@ -115,8 +122,9 @@ public class OwnerVenueController {
       @RequestParam(required=false) LocalDate date,@Valid @ModelAttribute("venueForm") VenueForm f,BindingResult errors,
       Principal p,Model m,RedirectAttributes flash){
     Account a=owner(p);Venue v=venue(venueId,a);LocalDate d=date(date);context(selectedCourtId,v,a);
+    GeoPoint pin=errors.hasErrors()?null:location(f,errors).orElse(null);
     if(!errors.hasErrors())try{
-      venueService.update(venueId,f.getName(),f.getAddress(),f.getArea(),a);
+      venueService.update(venueId,f.getName(),f.getAddress(),f.getArea(),pin,a);
       flash.addFlashAttribute("success","Đã lưu thông tin chung của địa điểm.");return back(v,selectedCourtId,d);
     }catch(IllegalArgumentException e){errors.reject("venue",e.getMessage());}
     return manage(venueId,selectedCourtId,d,"venue",p,m);
