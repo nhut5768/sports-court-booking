@@ -129,3 +129,40 @@ body.sn-app:not(:has(.workspace-nav)){
   & .site-footer .footer-grid p,& .footer-project-tagline{color:#c5cbe0}
   & .login-showcase h1,& .login-showcase h2,& .sn-feature-banner h2{color:#fff}
 }
+
+/* App download page (/app) and its links. */
+body.sn-app:not(:has(.workspace-nav)){
+  & .sn-topbar .sn-topbar-app{display:inline-flex;align-items:center;color:var(--fx-accent);font-weight:600;text-decoration:none}
+  & .sn-topbar .sn-topbar-app:hover{color:#fff;text-decoration:underline}
+  & .app-download{display:grid;gap:28px;padding-block:28px 12px}
+  & .app-download-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:center;
+    padding:44px clamp(24px,4vw,56px);background:linear-gradient(120deg,var(--fx-dark-2),var(--fx-dark) 55%,var(--fx-dark-3));color:#fff;overflow:hidden}
+  & .app-download-hero::after{content:'';position:absolute;right:0;top:0;width:38%;height:10px;background:var(--fx-primary);clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
+  & .app-download-hero .eyebrow{color:var(--fx-accent)!important}
+  & .app-download-hero h1{color:#fff;font-size:clamp(2.6rem,5vw,4.4rem)!important;line-height:.95;text-transform:uppercase;margin:6px 0 14px;
+    text-shadow:1px 1px 0 #0a8a5f,2px 2px 0 #08804f,3px 3px 0 #077245,4px 4px 0 #06643c,8px 12px 22px rgba(0,0,0,.45)}
+  & .app-download-lead{color:#d5dbef;font-size:1.06rem;line-height:1.6;max-width:54ch}
+  & .app-download-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:22px}
+  & .app-download-actions .btn{display:inline-flex;align-items:center;gap:10px;min-height:54px;font-size:1.05rem}
+  & .app-download-meta{color:#aab3d4;font-size:.88rem}
+  & .app-download-inapp{display:none;margin-top:18px;color:var(--fx-accent);font-weight:600}
+  & .app-download-qr{margin:0;justify-self:center;display:grid;gap:12px;justify-items:center;text-align:center}
+  & .app-download-qr img{width:min(232px,60vw);height:auto;padding:12px;background:#fff;box-shadow:0 18px 40px #0000004d}
+  & .app-download-qr figcaption{color:#c5cbe0;font-size:.86rem;max-width:30ch}
+  & .app-download-steps h2{font-size:clamp(1.8rem,3vw,2.4rem)!important}
+  & .app-download-steps ol{counter-reset:step;list-style:none;padding:0;margin:18px 0;display:grid;gap:14px}
+  & .app-download-steps li{counter-increment:step;position:relative;padding:4px 0 4px 58px;line-height:1.55}
+  & .app-download-steps li::before{content:counter(step);position:absolute;left:0;top:0;width:42px;height:36px;display:grid;place-items:center;
+    background:var(--fx-primary);color:#fff;font-family:var(--fx-head);font-size:1.3rem;font-weight:700;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  & .app-download-steps code{background:var(--fx-light);padding:1px 6px;border-radius:3px}
+  & .app-download-note{padding:18px 22px;background:var(--fx-light);border-left:5px solid var(--fx-primary)}
+  & .app-download-note p{margin:0}
+}
+@media(max-width:767px){
+  body.sn-app:not(:has(.workspace-nav)) .app-download-hero{grid-template-columns:1fr;padding:32px 22px}
+  /* On a phone the QR code is not needed: the button is right there. */
+  body.sn-app:not(:has(.workspace-nav)) .app-download-qr{display:none}
+}
+/* Inside the app itself: no download offers. */
+html.sn-in-app .sn-app-link,html.sn-in-app .app-download-actions,html.sn-in-app .app-download-qr{display:none!important}
+html.sn-in-app .app-download-inapp{display:block!important}

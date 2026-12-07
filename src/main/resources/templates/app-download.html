@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Tải app Sân Nhà cho Android')}"></head>
+<body class="sn-app">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space app-download">
+ <section class="app-download-hero">
+  <div class="app-download-copy">
+   <p class="eyebrow">Ứng dụng Android</p>
+   <h1>Sân Nhà trong túi bạn</h1>
+   <p class="app-download-lead">Tìm sân, đặt giờ, cọc bằng mã QR, nhắn chủ sân và rủ kèo ngay trên điện thoại, với thanh tab tiện tay và thông báo mất mạng rõ ràng.</p>
+   <div class="app-download-actions">
+    <a class="btn btn-primary btn-lg" th:href="${apkUrl}" href="#" data-app-download rel="noopener">
+     <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+     Tải app Android (.apk)
+    </a>
+    <span class="app-download-meta">Miễn phí · khoảng 45 MB · Android 7.0 trở lên</span>
+   </div>
+   <p class="app-download-inapp">Bạn đang dùng app Sân Nhà rồi.</p>
+  </div>
+  <figure class="app-download-qr">
+   <img th:src="@{/images/app/qr-app.svg}" src="/images/app/qr-app.svg" width="232" height="232" alt="Mã QR mở trang tải app Sân Nhà">
+   <figcaption>Đang xem trên máy tính? Quét mã này bằng camera điện thoại để mở trang tải.</figcaption>
+  </figure>
+ </section>
+
+ <section class="app-download-steps surface" aria-labelledby="app-steps-title">
+  <h2 id="app-steps-title">Cài đặt trong 1 phút</h2>
+  <ol>
+   <li><strong>Tải file.</strong> Bấm nút <em>Tải app Android</em> trên điện thoại, đợi tải xong rồi mở file <code>san-nha.apk</code>.</li>
+   <li><strong>Cho phép cài đặt.</strong> Lần đầu, Android hỏi có cho trình duyệt cài ứng dụng không: chọn <em>Cài đặt</em>, bật <em>Cho phép từ nguồn này</em>, rồi quay lại.</li>
+   <li><strong>Xác nhận.</strong> Bấm <em>Cài đặt</em>. Nếu Google Play Protect cảnh báo vì app không đến từ Play Store, chọn <em>Vẫn cài đặt</em>.</li>
+   <li><strong>Mở app Sân Nhà</strong> và đăng nhập bằng tài khoản bạn đang dùng trên web.</li>
+  </ol>
+  <p class="muted">Bản mới cài đè lên bản cũ, không cần gỡ. App cần Wi-Fi hoặc 4G vì lịch sân được cập nhật trực tiếp.</p>
+ </section>
+
+ <section class="app-download-note">
+  <p><strong>Dùng iPhone?</strong> App hiện chỉ có cho Android. Trên iPhone bạn vẫn đặt sân đầy đủ tại <a th:href="@{/}" href="/">sannha.site</a>: trong Safari bấm <em>Chia sẻ → Thêm vào MH chính</em> để có biểu tượng như app.</p>
+ </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
