@@ -74,6 +74,44 @@ class MapLocationParserTest {
     assertThat(new GoogleMapsLinkResolver().expand("https://www.google.com/maps/@10.7,106.7,15z")).isEqualTo("https://www.google.com/maps/@10.7,106.7,15z");
   }
 
+  /** Resolver whose network step returns canned redirects, keyed by the URL it is asked for. */
+  static GoogleMapsLinkResolver redirects(java.util.Map<String, String> table) {
+    return new GoogleMapsLinkResolver() {
+      @Override String redirectTarget(java.net.URI shortLink) { return table.get(shortLink.toString()); }
+    };
+  }
+
+  @Test void followsShareLinkRedirectsUntilAFullGoogleMapsUrl() {
+    var r = redirects(java.util.Map.of(
+        "https://maps.app.goo.gl/A", "https://goo.gl/maps/B",
+        "https://goo.gl/maps/B", "https://www.google.com/maps/@10.7,106.7,15z"));
+    assertThat(r.expand("https://maps.app.goo.gl/A")).isEqualTo("https://www.google.com/maps/@10.7,106.7,15z");
+    var relative = redirects(java.util.Map.of("https://maps.app.goo.gl/R", "/maps/next"));
+    assertThatThrownBy(() -> relative.expand("https://maps.app.goo.gl/R")).hasMessageContaining("không còn hiệu lực");
+  }
+
+  @Test void stopsAtNonGoogleTargetsDeadLinksAndRedirectLoops() {
+    var evil = redirects(java.util.Map.of("https://maps.app.goo.gl/E", "https://evil.example/@10.7,106.7"));
+    assertThatThrownBy(() -> evil.expand("https://maps.app.goo.gl/E")).hasMessageContaining("không dẫn tới Google Maps");
+    var downgrade = redirects(java.util.Map.of("https://maps.app.goo.gl/H", "http://www.google.com/maps/@10.7,106.7"));
+    assertThatThrownBy(() -> downgrade.expand("https://maps.app.goo.gl/H")).hasMessageContaining("không dẫn tới Google Maps");
+    var dead = redirects(java.util.Map.of());
+    assertThatThrownBy(() -> dead.expand("https://maps.app.goo.gl/X")).hasMessageContaining("không còn hiệu lực");
+    var loop = redirects(java.util.Map.of("https://maps.app.goo.gl/L", "https://maps.app.goo.gl/L"));
+    assertThatThrownBy(() -> loop.expand("https://maps.app.goo.gl/L")).hasMessageContaining("quá nhiều lần");
+  }
+
+  @Test void geoPointRejectsNonNumbers() {
+    assertThatThrownBy(() -> GeoPoint.of("abc", "106.7")).hasMessage("Tọa độ không hợp lệ.");
+    assertThat(GeoPoint.of("10.5", "106.5").text()).isEqualTo("10.500000,106.500000");
+  }
+
+  @Test void readsLocPrefixedAndSpacedQueryValues() {
+    assertThat(text("https://maps.google.com/maps?daddr=loc:10.7769,106.7009")).isEqualTo("10.776900,106.700900");
+    assertThat(text("https://www.google.com/maps?ll=10.7769%2C%20106.7009&z=16")).isEqualTo("10.776900,106.700900");
+    assertThat(text("https://www.google.com/maps?hl=vi&q=San+Binh+Minh&center=10.7769,106.7009")).isEqualTo("10.776900,106.700900");
+  }
+
   @Test void mapLinksUsePinOrAddress() {
     var pinned = MapLinks.of(GeoPoint.of("10.776889", "106.700806"), "1 Lê Lợi");
     assertThat(pinned.pinned()).isTrue();

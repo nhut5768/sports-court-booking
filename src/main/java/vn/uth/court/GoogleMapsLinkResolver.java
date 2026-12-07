@@ -27,8 +27,10 @@ public class GoogleMapsLinkResolver {
     String h = host.toLowerCase(Locale.ROOT);
     if (SHORT_HOSTS.contains(h)) return true;
     // google.com, google.com.vn, google.vn and their subdomains (www., maps.)
-    return h.matches("(?:[a-z0-9-]+\\.)*google\\.(?:com|vn|com\\.vn)");
+    for (String base : GOOGLE_DOMAINS) if (h.equals(base) || h.endsWith("." + base)) return true;
+    return false;
   }
+  private static final Set<String> GOOGLE_DOMAINS = Set.of("google.com", "google.vn", "google.com.vn");
 
   /** Returns the final URL of a short link; throws IllegalArgumentException when it cannot be expanded. */
   public String expand(String shortUrl) {
@@ -37,21 +39,24 @@ public class GoogleMapsLinkResolver {
       if (!"https".equalsIgnoreCase(current.getScheme()) || !isGoogleHost(current.getHost()))
         throw new IllegalArgumentException("Link rút gọn không dẫn tới Google Maps.");
       if (!SHORT_HOSTS.contains(current.getHost().toLowerCase(Locale.ROOT))) return current.toString();
-      HttpResponse<Void> response;
-      try {
-        response = http.send(HttpRequest.newBuilder(current).timeout(Duration.ofSeconds(5))
-            .header("User-Agent", "Mozilla/5.0 (SanNha location check)").GET().build(), HttpResponse.BodyHandlers.discarding());
-      } catch (IOException e) {
-        throw new IllegalArgumentException("Không mở được link Google Maps rút gọn. Thử dán link đầy đủ hoặc tọa độ.");
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new IllegalArgumentException("Không mở được link Google Maps rút gọn.");
-      }
-      String location = response.headers().firstValue("Location").orElse(null);
-      if (response.statusCode() / 100 != 3 || location == null)
-        throw new IllegalArgumentException("Link Google Maps rút gọn không còn hiệu lực.");
+      String location = redirectTarget(current);
+      if (location == null) throw new IllegalArgumentException("Link Google Maps rút gọn không còn hiệu lực.");
       current = current.resolve(location);
     }
     throw new IllegalArgumentException("Link Google Maps rút gọn chuyển hướng quá nhiều lần.");
+  }
+
+  /** One GET to a short link: its redirect Location, or null when it does not redirect. Replaced in tests. */
+  String redirectTarget(URI shortLink) {
+    try {
+      HttpResponse<Void> response = http.send(HttpRequest.newBuilder(shortLink).timeout(Duration.ofSeconds(5))
+          .header("User-Agent", "Mozilla/5.0 (SanNha location check)").GET().build(), HttpResponse.BodyHandlers.discarding());
+      return response.statusCode() / 100 == 3 ? response.headers().firstValue("Location").orElse(null) : null;
+    } catch (IOException e) {
+      throw new IllegalArgumentException("Không mở được link Google Maps rút gọn. Thử dán link đầy đủ hoặc tọa độ.");
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalArgumentException("Không mở được link Google Maps rút gọn.");
+    }
   }
 }
