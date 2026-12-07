@@ -7,6 +7,8 @@
  let selected=0,mode='ai',busy=false,latest=0,earliest=0,epoch=0,syncing=false,syncAgain=false,askAiNext=false,listKind='',readThrough=0;
  const nodes=new Map(),outbox=new Map();
  let pendingNatural=null,flowLoadVersion=-1;
+ // Kèo giao lưu group chat: mode 'match', polled (no websocket); only customers take part in matches.
+ const matchBase=home+'/api/matches/';let matchId=0,matchLatest=0,matchSyncing=false;
  // The court page the customer is viewing gives the AI its "sân này"; the backend re-checks the court is public.
  const pageCourtId=()=>{const path=location.pathname.slice(home.length),match=/^\/courts\/(\d{1,18})\/?$/.exec(path);return match?Number(match[1]):null;};
  const csrf=()=>{const token=document.querySelector('meta[name=_csrf]')?.content,header=document.querySelector('meta[name=_csrf_header]')?.content;return token&&header?{[header]:token}:{};};
@@ -20,7 +22,7 @@
   }catch(error){if(error.name==='AbortError')throw Error('Phản hồi hơi lâu. Vui lòng thử lại.');if(error.message==='Failed to fetch')throw Error('Mất kết nối. Bạn có thể thử gửi lại.');throw error;}
   finally{clearTimeout(timer);}
  }
- function controls(){root.dataset.conversationId=String(selected);root.classList.toggle('sn-ai-booking-active',mode==='ai'&&!!log.querySelector('.sn-ai-answer'));root.querySelector('[data-chat-ai]').setAttribute('aria-pressed',String(mode==='ai'));root.querySelector('[data-chat-owners]').setAttribute('aria-pressed',String(mode==='picker'&&role==='CUSTOMER'));root.querySelector('[data-chat-inbox]').setAttribute('aria-pressed',String(mode==='conversation'));input.disabled=busy||mode==='picker';send.disabled=input.disabled;reset.disabled=busy;root.querySelectorAll('.sn-chat-tools button,.sn-chat-suggestions button,[data-guided-start],.sn-ai-retry').forEach(button=>button.disabled=busy);log.querySelectorAll('.sn-flow-step input,.sn-flow-step select,.sn-flow-step button,.sn-flow-actions button').forEach(el=>el.disabled=busy||el.closest('[data-inactive="true"]')!==null);}
+ function controls(){root.dataset.conversationId=String(selected);root.classList.toggle('sn-ai-booking-active',mode==='ai'&&!!log.querySelector('.sn-ai-answer'));root.querySelector('[data-chat-ai]').setAttribute('aria-pressed',String(mode==='ai'));root.querySelector('[data-chat-owners]').setAttribute('aria-pressed',String(mode==='picker'&&role==='CUSTOMER'));root.querySelector('[data-chat-inbox]').setAttribute('aria-pressed',String(mode==='conversation'||mode==='match'));input.disabled=busy||mode==='picker';send.disabled=input.disabled;reset.disabled=busy;root.querySelectorAll('.sn-chat-tools button,.sn-chat-suggestions button,[data-guided-start],.sn-ai-retry').forEach(button=>button.disabled=busy);log.querySelectorAll('.sn-flow-step input,.sn-flow-step select,.sn-flow-step button,.sn-flow-actions button').forEach(el=>el.disabled=busy||el.closest('[data-inactive="true"]')!==null);}
  function label(text){status.textContent=text;}
  function plain(text,kind='bot',links=[]){
   const node=document.createElement('div');node.className='sn-chat-bubble sn-chat-'+kind;const p=document.createElement('p');p.textContent=text;node.append(p);appendLinks(node,links);log.append(node);log.scrollTop=log.scrollHeight;return node;
@@ -29,7 +31,7 @@
   if(typeof link.url!=='string')continue;
   // Backend-built Google Maps directions only; opened outside the app without referrer.
   if(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=[\w%.+*\-]+$/.test(link.url)){const a=document.createElement('a');a.textContent=link.label;a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';node.append(a);continue;}
-  if(!/^\/(?:courts\/\d+(?:\?date=\d{4}-\d{2}-\d{2})?(?:#(?:reviews|review-\d+|court-policies|court-location))?|bookings(?:\/\d+)?|policies\/booking|)$/.test(link.url))continue;
+  if(!/^\/(?:courts\/\d+(?:\?date=\d{4}-\d{2}-\d{2})?(?:#(?:reviews|review-\d+|court-policies|court-location))?|matches(?:\/\d+)?|bookings(?:\/\d+)?|policies\/booking|)$/.test(link.url))continue;
   const a=document.createElement('a');a.textContent=link.label;a.href=home+link.url;node.append(a);
  }}
  const money=value=>new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0}).format(Number(value));
@@ -159,7 +161,7 @@
  function clear(){log.replaceChildren();nodes.clear();latest=0;earliest=0;readThrough=0;older.hidden=true;}
  function setGeneral(){if(busy)return;++epoch;selected=0;mode='ai';pendingNatural=null;clear();input.value='';input.placeholder='Bạn muốn hỏi hoặc thực hiện việc gì?';peer.textContent='Hỏi về sân, đánh giá, lịch trống hoặc đặt sân bằng lời của bạn.';suggestions.hidden=true;reset.textContent='Xóa điều kiện';label('');controls();loadFlow();}
  function loginPrompt(){clear();plain('Bạn cần đăng nhập tài khoản khách hàng để chọn chủ sân và gửi tin.');const a=document.createElement('a');a.href=home+'/login';a.textContent='Đăng nhập';a.className='sn-chat-login';log.append(a);}
- function open(){panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();if(selected)sync();else if(role==='OWNER')inbox();else if(mode==='ai')loadFlow();input.focus();}
+ function open(){panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();if(selected)sync();else if(mode==='match')syncMatch();else if(role==='OWNER')inbox();else if(mode==='ai')loadFlow();input.focus();}
  function hide(){panel.hidden=true;launch.setAttribute('aria-expanded','false');(document.querySelector('[data-open-chat],[data-open-ai]')||launch).focus();}
  async function choose(id){if(busy)return;const version=++epoch;selected=id;mode='conversation';clear();label('Đang tải hội thoại…');reset.textContent='Chọn hội thoại';suggestions.hidden=true;input.placeholder=role==='OWNER'?'Trả lời khách…':'Nhắn cho chủ sân…';controls();
   try{const [thread,data]=await Promise.all([api(chatEndpoint,'/conversations/'+id),api(chatEndpoint,'/conversations/'+id+'/messages')]);if(version!==epoch)return;
@@ -194,12 +196,38 @@
    if(data.hasMore){const more=document.createElement('button');more.type='button';more.className='sn-chat-picker-more';more.textContent='Xem thêm chủ sân';more.onclick=()=>directory(page+1,true);log.append(more);}label('');
   }catch(error){label(error.message);}
  }
- async function inbox(page=0,append=false){if(busy)return;if(!me){mode='picker';loginPrompt();controls();return;}const version=++epoch;mode='picker';listKind='inbox';selected=0;if(!append)clear();peer.textContent='Hội thoại riêng giữa khách hàng và chủ sân.';reset.textContent='Hỏi AI';suggestions.hidden=true;controls();
-  try{const data=await api(chatEndpoint,'/conversations?page='+page);if(version!==epoch)return;log.querySelector('.sn-chat-picker-more')?.remove();
+ async function inbox(page=0,append=false){if(busy)return;if(!me){mode='picker';loginPrompt();controls();return;}const version=++epoch;mode='picker';listKind='inbox';selected=0;if(!append)clear();peer.textContent=role==='CUSTOMER'?'Nhóm kèo giao lưu và hội thoại riêng với chủ sân.':'Hội thoại riêng giữa khách hàng và chủ sân.';reset.textContent='Hỏi AI';suggestions.hidden=true;controls();
+  try{const groups=role==='CUSTOMER'&&!append?api(matchBase,'chats').catch(()=>({chats:[]})):Promise.resolve({chats:[]});
+   const [data,teams]=await Promise.all([api(chatEndpoint,'/conversations?page='+page),groups]);if(version!==epoch)return;log.querySelector('.sn-chat-picker-more')?.remove();
+   if(teams.chats.length){section('Nhóm kèo giao lưu');for(const group of teams.chats){const button=document.createElement('button');button.type='button';button.className='sn-chat-choice sn-chat-match';button.dataset.matchId=group.id;const name=document.createElement('strong');name.textContent=group.title;const about=document.createElement('span');about.textContent=group.when+' · '+(group.host?'Bạn là chủ kèo':'Người chơi')+' · '+group.state;button.append(name,about);button.onclick=()=>chooseMatch(group);log.append(button);}if(data.conversations.length)section('Chủ sân');}
    for(const thread of data.conversations){const button=document.createElement('button');button.type='button';button.className='sn-chat-choice';button.dataset.threadId=thread.id;const name=document.createElement('strong');name.textContent=thread.peerName;const about=document.createElement('span');about.textContent=thread.courtName;const badge=document.createElement('span');badge.className='sn-chat-unread';badge.dataset.threadUnread=thread.id;badge.textContent=thread.unread?String(thread.unread):'';badge.hidden=!thread.unread;badge.setAttribute('aria-label',thread.unread+' tin chưa đọc');button.append(name,about,badge);button.onclick=()=>choose(thread.id);log.append(button);}
-   if(!data.conversations.length)plain('Chưa có hội thoại. Khách hàng có thể chọn “Nhắn chủ sân” để bắt đầu.');
+   if(!data.conversations.length&&!log.querySelector('.sn-chat-match'))plain(role==='CUSTOMER'?'Chưa có hội thoại. Chọn “Nhắn chủ sân”, hoặc tham gia một kèo giao lưu để chat cùng nhóm.':'Chưa có hội thoại. Khách hàng có thể chọn “Nhắn chủ sân” để bắt đầu.');
    if(data.hasMore){const more=document.createElement('button');more.type='button';more.className='sn-chat-picker-more';more.textContent='Xem thêm hội thoại';more.onclick=()=>inbox(page+1,true);log.append(more);}label('');counts();
   }catch(error){label(error.message);}
+ }
+ function section(text){const heading=document.createElement('p');heading.className='sn-chat-section';heading.textContent=text;log.append(heading);}
+ const clock=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+ function renderLine(line){if(nodes.has('m'+line.id))return;matchLatest=Math.max(matchLatest,line.id);
+  const bubble=document.createElement('article');bubble.className='sn-chat-bubble '+(line.mine?'sn-chat-user':'sn-chat-owner');
+  const name=document.createElement('strong');name.className='sn-chat-author';name.textContent=line.mine?'Bạn':line.sender;
+  const text=document.createElement('p');text.textContent=line.content;const time=document.createElement('time');time.dateTime=line.sentAt;time.textContent=clock.format(new Date(line.sentAt));
+  bubble.append(name,text,time);log.append(bubble);nodes.set('m'+line.id,bubble);}
+ async function chooseMatch(group){if(busy)return;const version=++epoch;selected=0;mode='match';matchId=Number(group.id);clear();matchLatest=0;suggestions.hidden=true;reset.textContent='Chọn hội thoại';input.placeholder='Nhắn cả nhóm kèo…';
+  const page=document.createElement('a');page.href=home+'/matches/'+matchId;page.textContent='Mở trang kèo';peer.replaceChildren('Nhóm kèo · '+(group.title||'')+(group.when?' · '+group.when:'')+' · ',page);
+  label('Đang tải nhóm chat…');controls();
+  try{const data=await api(matchBase,matchId+'/messages');if(version!==epoch)return;for(const line of data.messages)renderLine(line);
+   if(!data.messages.length)plain('Nhóm chưa có tin nhắn. Chào mọi người và hẹn giờ gặp nhau nhé. Đừng gửi mật khẩu hay mã OTP.');log.scrollTop=log.scrollHeight;label('');
+  }catch(error){if(version===epoch)label(error.message);}controls();
+ }
+ async function syncMatch(){if(mode!=='match'||matchSyncing)return;matchSyncing=true;const id=matchId,version=epoch;
+  try{const data=await api(matchBase,id+'/messages?after='+matchLatest);if(version!==epoch)return;const follow=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+   if(data.messages.length)log.querySelector('.sn-chat-bot:only-child')?.remove();for(const line of data.messages)renderLine(line);if(follow)log.scrollTop=log.scrollHeight;
+  }catch(error){if(version===epoch)label(error.message);}finally{matchSyncing=false;}
+ }
+ async function sendMatch(text){if(busy)return;const id=matchId,version=epoch;busy=true;controls();label('Đang gửi…');
+  try{const line=await api(matchBase,id+'/messages',{method:'POST',body:JSON.stringify({content:text})});if(version!==epoch)return;
+   input.value='';log.querySelector('.sn-chat-bot:only-child')?.remove();renderLine(line);log.scrollTop=log.scrollHeight;label('');
+  }catch(error){if(version===epoch)label('Gửi thất bại: '+error.message);}finally{busy=false;controls();}
  }
  async function transmit(entry){if(busy)return;busy=true;controls();entry.retry.disabled=true;entry.state.textContent='Đang gửi…';
   try{const data=await api(chatEndpoint,'/conversations/'+entry.conversation+'/messages',{method:'POST',body:JSON.stringify({clientId:entry.id,content:entry.content,askAi:false})});outbox.delete(entry.id);entry.node.remove();if(selected===entry.conversation){render(data);sync();}counts();}
@@ -226,6 +254,7 @@
   }finally{busy=false;controls();label('');}
  }
  form.addEventListener('submit',async event=>{event.preventDefault();if(busy||mode==='picker')return;const text=input.value.trim(),explicit=askAiNext;askAiNext=false;if(!text||text.length>1000)return;
+  if(mode==='match'){await sendMatch(text);return;}
   if(selected){if(outbox.size>=10){label('Hãy gửi lại các tin đang chờ trước.');return;}const entry={id:crypto.randomUUID(),conversation:selected,content:text,askAi:explicit,node:document.createElement('div'),state:document.createElement('small'),retry:document.createElement('button')};entry.node.className='sn-chat-bubble sn-chat-user';const content=document.createElement('p');content.textContent=text;entry.retry.type='button';entry.retry.textContent='Thử lại';entry.retry.hidden=true;entry.retry.onclick=()=>transmit(entry);entry.node.append(content,entry.state,entry.retry);log.append(entry.node);outbox.set(entry.id,entry);input.value='';log.scrollTop=log.scrollHeight;transmit(entry);return;}
   if(!pendingNatural||pendingNatural.message!==text){pendingNatural={message:text,requestId:crypto.randomUUID()};const court=pageCourtId();if(court)pendingNatural.pageCourtId=court;}
   await sendNatural(pendingNatural);
@@ -236,7 +265,7 @@
  root.querySelector('[data-chat-ai]').onclick=setGeneral;root.querySelector('[data-chat-owners]').onclick=()=>directory();root.querySelector('[data-chat-inbox]').onclick=()=>inbox();
  if(root.querySelector('[data-guided-start]'))root.querySelector('[data-guided-start]').onclick=()=>{if(busy)return;if(mode!=='ai'){setGeneral();return;}const payload={action:'start'};backendFlow(payload,root.querySelector('[data-guided-start]'));};
  if(role==='OWNER')root.querySelector('[data-chat-owners]').hidden=true;
- reset.onclick=async()=>{if(mode!=='ai'){if(role==='OWNER')inbox();else directory();return;}if(busy)return;try{await api(aiEndpoint,'/history',{method:'DELETE'});setGeneral();}catch(error){label(error.message);}};
+ reset.onclick=async()=>{if(mode!=='ai'){if(role==='OWNER'||mode==='match')inbox();else directory();return;}if(busy)return;try{await api(aiEndpoint,'/history',{method:'DELETE'});setGeneral();}catch(error){label(error.message);}};
  function connect(){window.SanNhaMessages?.refresh();}
  const reconnectingText='Đang kết nối lại; tin đã lưu sẽ được tải bù.';
  document.addEventListener('sn:messages-changed',event=>{
@@ -252,7 +281,9 @@
 launch.onclick=()=>panel.hidden?open():hide();root.querySelector('.sn-chat-close').onclick=hide;panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();hide();}});
  document.querySelectorAll('[data-open-chat],[data-open-ai]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();open();if(button.hasAttribute('data-open-ai'))setGeneral();else if(button.hasAttribute('data-open-chat'))inbox();}));
  const recovery=setInterval(()=>{if(!panel.hidden&&!document.hidden){if(selected)sync();counts();}},10000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&selected)sync();});window.addEventListener('pagehide',()=>{clearInterval(recovery);});
+ const matchPoll=setInterval(()=>{if(mode==='match'&&!panel.hidden&&!document.hidden)syncMatch();},5000);
+ document.querySelectorAll('[data-open-match-chat]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();if(busy)return;panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();chooseMatch({id:button.dataset.openMatchChat,title:button.dataset.matchTitle,when:button.dataset.matchWhen});}));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&mode==='match')syncMatch();if(!document.hidden&&!panel.hidden&&selected)sync();});window.addEventListener('pagehide',()=>{clearInterval(recovery);clearInterval(matchPoll);});
  if(document.querySelector('[data-auto-chat]')){open();const id=Number(new URL(location.href).searchParams.get('conversation'));if(id)choose(id);else if(role==='OWNER')inbox();else directory();}
  if(new URL(location.href).searchParams.get('assistant')==='1'&&role!=='OWNER')open();
 })();

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kèo giao lưu')}"></head>
+<body class="sn-app sn-matches">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space match-detail-page" th:with="m=${view.match},c=${view.court}">
+  <p><a th:href="@{/matches}">← Tất cả kèo</a></p>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <section class="surface match-summary">
+    <p class="eyebrow" th:text="|${c.sport} · ${c.area}|"></p>
+    <h1 th:text="${view.title()}"></h1>
+    <p class="match-state" th:classappend="${view.open()} ? 'is-open'" th:text="${view.stateLabel}"></p>
+    <dl class="match-facts">
+      <div><dt>Thời gian</dt><dd th:text="|${view.date} · ${view.time}|"></dd></div>
+      <div><dt>Địa chỉ</dt><dd><span th:text="${c.address}"></span> · <a th:href="@{/courts/{id}(id=${c.id})} + '#court-location'">Xem bản đồ</a></dd></div>
+      <div><dt>Trình độ</dt><dd th:text="${m.levelLabel()}"></dd></div>
+      <div><dt>Người cần thêm</dt><dd th:text="|${m.acceptedCount} / ${m.slotsNeeded} đã tham gia|"></dd></div>
+      <div><dt>Chi phí dự kiến</dt><dd><span th:text="${#numbers.formatInteger(m.costPerPerson,1,'POINT')} + 'đ/người'"></span><small class="muted d-block" th:if="${m.prepay()}" th:text="|Chuyển trước cho chủ kèo khi được nhận. Rời kèo trước giờ chơi hơn ${cancelHours} tiếng được hoàn lại; rời sát giờ hoặc không đến thì mất số tiền đã chuyển. Sân Nhà không thu hay giữ tiền này.|"></small><small class="muted d-block" th:unless="${m.prepay()}">Trả trực tiếp cho chủ kèo. Sân Nhà không thu hay giữ tiền này.</small></dd></div>
+      <div><dt>Chủ kèo</dt><dd th:text="${view.hostName}"></dd></div>
+    </dl>
+    <p class="match-note" th:if="${m.note != null}" th:text="${m.note}"></p>
+
+    <div class="match-actions">
+      <th:block th:if="${host}">
+        <a class="btn btn-outline-success btn-sm" th:href="@{/bookings/{id}(id=${m.booking.id})}">Xem đơn sân</a>
+        <form th:if="${m.status == 'OPEN'}" method="post" th:action="@{/matches/{id}/close(id=${m.id})}"><button class="btn btn-outline-secondary btn-sm" type="submit">Đóng kèo</button></form>
+        <a th:if="${m.status == 'CLOSED' and view.state != 'ENDED' and view.state != 'BOOKING_CANCELLED'}" class="btn btn-primary btn-sm" th:href="@{/matches/new(booking=${m.booking.id})}">Mở lại kèo</a>
+      </th:block>
+      <th:block th:unless="${host}">
+        <a th:unless="${signedIn}" class="btn btn-primary" th:href="@{/login}">Đăng nhập để xin tham gia</a>
+        <form th:if="${signedIn and view.open() and (membership == null or membership.status == 'LEFT' or membership.status == 'EXPIRED')}" class="match-join" method="post" th:action="@{/matches/{id}/join(id=${m.id})}">
+          <label for="join-message">Lời nhắn cho chủ kèo (không bắt buộc)</label>
+          <textarea id="join-message" name="message" maxlength="300" rows="2" placeholder="Ví dụ: mình chơi trình trung bình, đi 1 người"></textarea>
+          <button class="btn btn-primary" type="submit">Xin tham gia</button>
+        </form>
+        <p th:if="${membership != null and membership.status != 'LEFT'}" class="match-state" th:text="${membership.statusLabel()}"></p>
+        <p th:if="${m.prepay() and membership != null and membership.status == 'PENDING'}" class="muted small match-hint" th:text="|Khi chủ kèo nhận bạn, số tài khoản và mã QR của chủ kèo sẽ hiện ngay tại đây. Bạn có ${payMinutes} phút để chuyển ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ giữ chỗ.|"></p>
+        <p th:if="${myRefundDue}" class="match-money" th:text="|Chủ kèo cần hoàn lại ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ cho bạn. Nhắn chủ kèo nếu chưa nhận được.|"></p>
+        <p th:if="${membership != null and membership.forfeited}" class="match-money">Bạn rời kèo sát giờ chơi nên số tiền đã chuyển không được hoàn.</p>
+        <th:block th:if="${membership != null and #lists.contains({'PENDING','AWAITING_PAYMENT','PAYMENT_SENT','ACCEPTED'}, membership.status)}">
+          <p th:if="${membership.moneySent() and !refundable}" class="match-money match-warning" th:text="|Còn chưa tới ${cancelHours} tiếng là đến giờ chơi: nếu rời kèo bây giờ bạn sẽ mất số tiền đã chuyển.|"></p>
+          <p th:if="${membership.moneySent() and refundable}" class="muted small" th:text="|Rời kèo bây giờ (trước giờ chơi hơn ${cancelHours} tiếng) thì chủ kèo phải hoàn lại tiền cho bạn.|"></p>
+          <form method="post" th:action="@{/matches/{id}/leave(id=${m.id})}"><button class="btn btn-outline-secondary btn-sm" type="submit" th:text="${membership.status == 'PENDING'} ? 'Rút yêu cầu' : 'Rời kèo'"></button></form>
+        </th:block>
+      </th:block>
+    </div>
+
+    <section th:if="${payment != null}" class="match-payment" aria-labelledby="pay-title">
+      <h2 id="pay-title">Chuyển tiền giữ chỗ</h2>
+      <p th:if="${membership.status == 'AWAITING_PAYMENT'}">Chủ kèo đã nhận bạn. Chuyển đúng số tiền và nội dung bên dưới trước <strong th:text="${#temporals.format(payment.dueAt,'HH:mm dd/MM/yyyy')}"></strong>, quá hạn chỗ sẽ nhường cho người khác.</p>
+      <p th:if="${membership.status == 'PAYMENT_SENT'}">Bạn đã báo chuyển tiền. Chờ chủ kèo kiểm tra tài khoản và xác nhận.</p>
+      <div class="match-payment-body">
+        <img th:if="${payment.qrUrl != null}" th:src="${payment.qrUrl}" alt="QR chuyển khoản đúng số tiền và nội dung" width="220" height="282" referrerpolicy="no-referrer">
+        <dl class="match-facts">
+          <div><dt>Ngân hàng</dt><dd th:text="${payment.bank}"></dd></div>
+          <div><dt>Số tài khoản</dt><dd><strong th:text="${payment.accountNo}"></strong></dd></div>
+          <div><dt>Chủ tài khoản</dt><dd th:text="${payment.accountName}"></dd></div>
+          <div><dt>Số tiền</dt><dd><strong th:text="${#numbers.formatInteger(payment.amount,1,'POINT')} + 'đ'"></strong></dd></div>
+          <div><dt>Nội dung</dt><dd><strong th:text="${payment.note}"></strong></dd></div>
+        </dl>
+      </div>
+      <p class="muted small">Đây là tài khoản của chủ kèo, không phải của Sân Nhà. Chỉ chuyển khi bạn chắc chắn sẽ đi chơi.</p>
+      <form th:if="${membership.status == 'AWAITING_PAYMENT'}" method="post" th:action="@{/matches/{id}/pay(id=${m.id})}"><button class="btn btn-primary" type="submit">Tôi đã chuyển tiền</button></form>
+    </section>
+  </section>
+
+  <section class="surface match-members" aria-labelledby="members-title">
+    <h2 id="members-title" th:text="${host} ? 'Yêu cầu và người chơi' : 'Người chơi đã tham gia'"></h2>
+    <p class="muted" th:if="${#lists.isEmpty(members)}">Chưa có ai.</p>
+    <ul th:if="${!#lists.isEmpty(members)}">
+      <li th:each="p : ${members}">
+        <strong th:text="${p.displayName()}"></strong>
+        <span class="match-state" th:text="${p.statusLabel()}"></span>
+        <q th:if="${host and p.message != null}" th:text="${p.message}"></q>
+        <small th:if="${host and p.status == 'AWAITING_PAYMENT' and p.paymentDueAt != null}" class="muted" th:text="|hạn chuyển ${#temporals.format(p.paymentDueAt,'HH:mm dd/MM')}|"></small>
+        <small th:if="${host and p.forfeited}" class="muted">rời sát giờ, không hoàn tiền</small>
+        <span th:if="${host and p.status == 'PAYMENT_SENT'}" class="match-decide">
+          <form method="post" th:action="@{/matches/{id}/members/{mid}/received(id=${m.id},mid=${p.id})}"><button class="btn btn-primary btn-sm" type="submit">Đã nhận tiền</button></form>
+          <form method="post" th:action="@{/matches/{id}/members/{mid}/not-received(id=${m.id},mid=${p.id})}"><button class="btn btn-outline-secondary btn-sm" type="submit">Chưa nhận được</button></form>
+        </span>
+        <span th:if="${host and #lists.contains(refundDue, p.id)}" class="match-decide">
+          <span class="match-money" th:text="|Cần hoàn ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ|"></span>
+          <form method="post" th:action="@{/matches/{id}/members/{mid}/refunded(id=${m.id},mid=${p.id})}"><button class="btn btn-outline-success btn-sm" type="submit">Đã hoàn tiền</button></form>
+        </span>
+        <span th:if="${host and p.status == 'PENDING'}" class="match-decide">
+          <form method="post" th:action="@{/matches/{id}/members/{mid}/accept(id=${m.id},mid=${p.id})}"><button class="btn btn-primary btn-sm" type="submit">Nhận</button></form>
+          <form method="post" th:action="@{/matches/{id}/members/{mid}/reject(id=${m.id},mid=${p.id})}"><button class="btn btn-outline-secondary btn-sm" type="submit">Từ chối</button></form>
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <section th:if="${canChat}" id="match-chat" class="surface match-chat-cta" aria-labelledby="chat-title">
+    <div>
+      <h2 id="chat-title">Nhóm chat của kèo</h2>
+      <p class="muted">Chat cùng chủ kèo và người chơi ngay trong Chat Sân Nhà (mục Hội thoại). Đừng gửi mật khẩu hay mã OTP.</p>
+    </div>
+    <button type="button" class="btn btn-primary" th:data-open-match-chat="${m.id}" th:data-match-title="${view.title()}" th:data-match-when="|${view.date} · ${view.time}|">Mở nhóm chat</button>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

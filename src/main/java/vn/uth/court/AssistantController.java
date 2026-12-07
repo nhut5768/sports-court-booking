@@ -54,6 +54,7 @@ public class AssistantController {
  @org.springframework.beans.factory.annotation.Autowired private AssistantCatalogService catalog;
  @org.springframework.beans.factory.annotation.Autowired private AssistantOrderService orders;
  @org.springframework.beans.factory.annotation.Autowired private AssistantGrounding grounding;
+ @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
  private final Semaphore concurrent=new Semaphore(4);private long globalWindow=System.currentTimeMillis();private int globalRequests;
  public AssistantController(AiIntentClient ai,CourtAssistantService courts,AssistantSearchService search,AssistantBookingService booking,AssistantFlowService flow){this.ai=ai;this.courts=courts;this.search=search;this.booking=booking;this.flow=flow;}
  private Conversation state(HttpSession session){synchronized(session){var s=(Conversation)session.getAttribute("courtAssistant");if(s==null){s=new Conversation();session.setAttribute("courtAssistant",s);}return s;}}
@@ -145,6 +146,16 @@ public class AssistantController {
   }else if(s.reviewCourt==null){String hours=search.otherHours(criteria);if(!hours.isEmpty())body.put("message",answer.message()+" "+hours);}
   return body;
  }
+ /** Open kèo giao lưu for the sport/area/date the customer named, else the current search criteria. */
+ private CourtAssistantService.Reply matchSuggestions(Conversation s,com.fasterxml.jackson.databind.JsonNode intent){
+  var c=s.criteria==null?flow.empty():s.criteria;
+  String sport=intent.hasNonNull("sport")?intent.path("sport").asText():c.path("sport").asText("");
+  String area=intent.path("allAreas").asBoolean(false)?"":intent.hasNonNull("area")?intent.path("area").asText():c.path("allAreas").asBoolean(false)?"":c.path("area").asText("");
+  java.time.LocalDate date=null;
+  try{if(intent.path("date").isTextual())date=java.time.LocalDate.parse(intent.path("date").asText());}catch(java.time.DateTimeException ex){throw new IllegalArgumentException("Ngày chưa hợp lệ.");}
+  s.task="info";
+  return matches.suggest(AppConstants.SPORTS.contains(sport)?sport:"",AssistantSearchService.validArea(area)?area:"",date);
+ }
  private ResponseEntity<?> reviewSelection(Conversation s,long id,boolean interpreted){
   if(!s.reviewedCourts.contains(id))return error(409,"STALE_CHOICE","Hãy chọn sân trong kết quả đánh giá vừa tra.",s);
   var c=reviews.publicCourt(id);s.criteria=s.criteria==null?flow.empty():s.criteria.deepCopy();
@@ -227,6 +238,7 @@ public class AssistantController {
   if(action.equals("reschedule"))return response(Map.of("message","Nghiệp vụ hiện tại chưa hỗ trợ đổi lịch trực tiếp hoặc tính chênh lệch để đổi đơn trong chat. Đơn cũ được giữ nguyên. Bạn có thể mở đơn và liên hệ chủ sân để được hướng dẫn; trợ lý không tự hủy rồi đặt lại.","links",List.of(new CourtAssistantService.Link("Mở lịch của tôi","/bookings"))),200,s,interpreted);
   if(action.equals("unsupported"))return response(Map.of("message","Yêu cầu này chưa được trợ lý hỗ trợ. Tôi có thể tìm/lọc/so sánh sân, tra tiện ích/đánh giá/lịch, lập phiếu, xem đơn và chuẩn bị hủy đơn có xác nhận. Không tự chuyển tiền, báo đã chuyển hay xác nhận nhận cọc. Với yêu cầu khác, bạn có thể nhắn chủ sân."),200,s,interpreted);
   if(action.equals("help")||action.equals("booking_help"))return response(Map.of("message","Bạn có thể hỏi tiện ích, tìm sân theo đánh giá, so sánh các sân, chọn bằng lời nói như sân thứ hai, tra lịch rồi lập phiếu. Chỉ nút Xác nhận đặt sân sau khi đồng ý phiếu mới tạo đơn/QR. Nói Xem đơn của tôi hoặc Hủy đơn này để thao tác đơn riêng có kiểm tra quyền."),200,s,interpreted);
+  if(action.equals("matches"))return response(matchSuggestions(s,intent),200,s,interpreted);
   if(action.equals("policy")||action.equals("cancel_help"))return response(lookup.lookup(flow.empty().put("action","policy"),actor),200,s,interpreted);
   if(!Set.of("search","top_rated","catalog","refine","court_reviews","court_details","availability","select_court","review_booking","quote","compare").contains(action))return dispatch(s,flow.empty().put("action","unsupported"),text,principal,interpreted);
   String change=intent.path("change").asText();

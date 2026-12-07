@@ -24,6 +24,18 @@ public class Notification {
 
   private LocalDateTime readAt;
 
+  /** In-app target for notifications that are not about the recipient's own booking (e.g. a match page). */
+  @Column(length = 120)
+  private String link;
+
+  public String getLink() {
+    return link;
+  }
+
+  public void setLink(String value) {
+    this.link = value;
+  }
+
   public Long getId() {
     return id;
   }

@@ -16,7 +16,7 @@ public class AssistantGrounding {
  public void validateTool(JsonNode args){
   var allowed=Set.of("action","courtId","position","orderPosition","hour","minPrice","maxPrice","perHourBudget","sport","area","date","name","allAreas","unlimited","currentCourt","hours","positions","feature","change");
   args.fieldNames().forEachRemaining(f->{if(!allowed.contains(f))throw new IllegalArgumentException("Trường công cụ không được cấp quyền.");});
-  if(!Set.of("catalog","top_rated","court_details","court_reviews","compare","availability","search","refine","select_court","quote","policy","my_bookings","order_details","cancel_booking","reschedule").contains(args.path("action").asText()))throw new IllegalArgumentException("Công cụ không được cấp quyền.");
+  if(!Set.of("catalog","top_rated","court_details","court_reviews","compare","availability","search","refine","select_court","quote","policy","matches","my_bookings","order_details","cancel_booking","reschedule").contains(args.path("action").asText()))throw new IllegalArgumentException("Công cụ không được cấp quyền.");
   for(String f:List.of("courtId","position","orderPosition","hour","minPrice","maxPrice","perHourBudget"))if(args.has(f)&&(!args.get(f).isIntegralNumber()||!args.get(f).canConvertToLong()||args.get(f).longValue()<0||args.get(f).longValue()>100000000))throw new IllegalArgumentException("Đầu vào số không hợp lệ.");
   for(String f:List.of("sport","area","date","name"))if(args.has(f)&&(!args.get(f).isTextual()||args.get(f).asText().length()>100))throw new IllegalArgumentException("Đầu vào văn bản không hợp lệ.");
   for(String f:List.of("allAreas","unlimited","currentCourt"))if(args.has(f)&&!args.get(f).isBoolean())throw new IllegalArgumentException("Đầu vào logic không hợp lệ.");

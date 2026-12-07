@@ -102,6 +102,12 @@
              date=${booking.playDate})}">
           Xem lịch sân ↗
         </a>
+        <div class="match-booking-cta mt-3" th:if="${!ownerView}">
+          <a th:if="${playMatch != null and playMatch.status == 'OPEN'}" class="btn btn-primary btn-sm" th:href="@{/matches/{id}(id=${playMatch.id})}">Xem kèo giao lưu của đơn này</a>
+          <a th:if="${(playMatch == null or playMatch.status != 'OPEN') and matchProblem == null}" class="btn btn-primary btn-sm" th:href="@{/matches/new(booking=${booking.id})}">Mở kèo giao lưu</a>
+          <a th:if="${playMatch != null and playMatch.status != 'OPEN'}" class="btn btn-outline-secondary btn-sm" th:href="@{/matches/{id}(id=${playMatch.id})}">Xem kèo đã đóng</a>
+          <small class="muted d-block" th:if="${playMatch == null and matchProblem == null}">Tìm thêm người chơi cùng: kèo hiện trong mục Kèo giao lưu, bạn duyệt người tham gia.</small>
+        </div>
       </section>
 
       <!-- Chỉ chủ sân xem thông tin khách -->

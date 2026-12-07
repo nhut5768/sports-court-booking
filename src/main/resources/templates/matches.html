@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kèo giao lưu')}"></head>
+<body class="sn-app sn-matches">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space matches-page">
+  <div class="matches-heading">
+    <div>
+      <p class="eyebrow text-green">CHƠI CÙNG NHAU</p>
+      <h1>Kèo giao lưu</h1>
+      <p class="muted mb-0">Khách đã đặt sân mở kèo tìm thêm người chơi. Xin tham gia, chủ kèo duyệt rồi cả nhóm hẹn nhau trong chat của kèo.</p>
+    </div>
+    <a class="btn btn-primary" th:href="@{/bookings}">+ Mở kèo từ đơn của bạn</a>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <form class="surface match-filters" method="get" th:action="@{/matches}" aria-label="Lọc kèo">
+    <label>Môn
+      <select name="sport"><option value="">Tất cả</option><option th:each="s : ${sports}" th:value="${s}" th:text="${s}" th:selected="${s == sport}"></option></select>
+    </label>
+    <label>Khu vực
+      <select name="area"><option value="">Toàn hệ thống</option><option th:each="a : ${areas}" th:value="${a}" th:text="${a}" th:selected="${a == area}"></option></select>
+    </label>
+    <label>Ngày
+      <input type="date" name="date" th:value="${date}">
+    </label>
+    <label>Trình độ
+      <select name="level"><option value="">Tất cả</option><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}" th:selected="${l.key == level}"></option></select>
+    </label>
+    <button class="btn btn-primary" type="submit">Lọc kèo</button>
+  </form>
+
+  <section th:if="${!#lists.isEmpty(mine)}" class="surface match-mine" aria-labelledby="mine-title">
+    <h2 id="mine-title">Kèo của bạn</h2>
+    <ul class="match-mine-list">
+      <li th:each="v : ${mine}"><a th:href="@{/matches/{id}(id=${v.match.id})}">
+        <strong th:text="${v.title()}"></strong>
+        <span th:text="|${v.date} · ${v.time}|"></span>
+        <span class="match-state" th:text="${v.stateLabel}"></span>
+      </a></li>
+    </ul>
+  </section>
+
+  <p class="surface muted" th:if="${#lists.isEmpty(matches)}">Chưa có kèo đang mở khớp bộ lọc. Bạn có thể mở kèo từ một đơn đã cọc trong mục Đơn đặt.</p>
+  <section class="match-grid" th:if="${!#lists.isEmpty(matches)}" aria-label="Danh sách kèo">
+    <article class="surface match-card" th:each="v : ${matches}">
+      <p class="eyebrow" th:text="|${v.court.sport} · ${v.court.area}|"></p>
+      <h2><a th:href="@{/matches/{id}(id=${v.match.id})}" th:text="${v.title()}"></a></h2>
+      <dl>
+        <div><dt>Thời gian</dt><dd th:text="|${v.date} · ${v.time}|"></dd></div>
+        <div><dt>Trình độ</dt><dd th:text="${v.match.levelLabel()}"></dd></div>
+        <div><dt>Còn chỗ</dt><dd th:text="|${v.match.remaining()} / ${v.match.slotsNeeded} người|"></dd></div>
+        <div><dt>Chi phí dự kiến</dt><dd th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ/người'"></dd></div>
+        <div><dt>Chủ kèo</dt><dd th:text="${v.hostName}"></dd></div>
+      </dl>
+      <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${v.match.id})}">Xem kèo</a>
+    </article>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

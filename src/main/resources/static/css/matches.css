@@ -1,0 +1,36 @@
+/* Kèo giao lưu */
+.matches-heading{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between;margin-bottom:1.25rem}
+.match-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;align-items:end;margin-bottom:1.25rem}
+.match-filters label,.match-form label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}
+.match-filters select,.match-filters input,.match-form select,.match-form input,.match-form textarea,.match-join textarea{border:1px solid #cfd8d3;border-radius:.6rem;padding:.55rem .7rem;font:inherit;font-weight:400}
+.match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem}
+.match-card h2{font-size:1.15rem;margin:.25rem 0 .75rem}
+.match-card dl,.match-facts{display:grid;gap:.45rem;margin:0 0 1rem}
+.match-card dl div,.match-facts div{display:grid;grid-template-columns:8.5rem 1fr;gap:.5rem}
+.match-card dt,.match-facts dt{color:#5d6b64;font-weight:500}
+.match-card dd,.match-facts dd{margin:0}
+.match-state{display:inline-block;border-radius:999px;background:#eef2ef;padding:.15rem .6rem;font-size:.85rem;margin:0}
+.match-state.is-open{background:#dff5e6;color:#17663a}
+.match-note{white-space:pre-line;border-left:3px solid #9fd5b1;padding-left:.75rem}
+.match-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start}
+.match-join{display:flex;flex-direction:column;gap:.5rem;min-width:min(100%,420px)}
+.match-mine-list,.match-members ul{list-style:none;padding:0;margin:0;display:grid;gap:.5rem}
+.match-mine-list a{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.match-members li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;border-bottom:1px solid #eef2ef;padding-bottom:.5rem}
+.match-decide{display:inline-flex;gap:.4rem}
+.match-summary,.match-members,.match-chat-cta,.match-mine{margin-bottom:1rem}
+.match-form{display:grid;gap:1rem;max-width:560px}
+.match-bank{display:grid;gap:.75rem;border:1px solid #dfe7e2;border-radius:.75rem;padding:1rem}
+.match-bank legend{font-size:1rem;font-weight:700;padding:0 .35rem;float:none;width:auto;margin:0}
+.match-payment{margin-top:1.25rem;border:1px solid #9fd5b1;background:#f4fbf6;border-radius:.75rem;padding:1rem}
+.match-payment h2{font-size:1.1rem}
+.match-payment-body{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.match-payment-body img{max-width:100%;height:auto;border-radius:.5rem;background:#fff}
+.match-money{margin:0;font-weight:600;color:#17663a}
+.match-warning{color:#9a3412}
+@media (max-width:576px){.match-card dl div,.match-facts div{grid-template-columns:1fr}}
+.match-hint{flex-basis:100%;margin:0}
+.sn-chat-section{margin:.4rem 0 0;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6e8475}
+.sn-chat-peer a{font-weight:600}
+.match-chat-cta{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+.match-chat-cta h2{margin-bottom:.25rem}.match-chat-cta p{margin:0}
