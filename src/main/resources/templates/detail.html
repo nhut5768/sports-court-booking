@@ -37,9 +37,9 @@
       <h1 th:text="${court.venueName()}">Tên địa điểm</h1>
       <p th:text="|${childCount} sân con · Đang chọn ${court.name}|"></p>
 
-      <p class="court-detail-address"
-         th:text="${court.address}">
-        Địa chỉ sân
+      <p class="court-detail-address">
+        <span th:text="${court.address}">Địa chỉ sân</span>
+        <a class="court-detail-map-link" href="#court-location">Xem bản đồ</a>
       </p>
 
       <a class="rating-summary" href="#reviews">
@@ -90,7 +90,7 @@
     <span sec:authorize="isAnonymous()" class="muted">Đăng nhập tài khoản khách hàng để gửi tin.</span>
   </div>
 
-  <nav class="court-page-tabs" aria-label="Khám phá sân"><a href="#court-gallery">Hình ảnh sân</a><a href="#schedule">Lịch trống &amp; đặt sân</a><a href="#court-about">Thông tin &amp; tiện ích</a><a href="#reviews">Đánh giá</a></nav>
+  <nav class="court-page-tabs" aria-label="Khám phá sân"><a href="#court-gallery">Hình ảnh sân</a><a href="#schedule">Lịch trống &amp; đặt sân</a><a href="#court-about">Thông tin &amp; tiện ích</a><a href="#court-location">Vị trí</a><a href="#reviews">Đánh giá</a></nav>
 
   <!-- Ảnh chính và thư viện ảnh -->
   <section id="court-gallery" class="court-photo-section" th:classappend="${venueCourt.images != null and venueCourt.images.size() > 1 ? 'has-gallery' : ''}"
@@ -389,6 +389,15 @@
             Chủ sân chưa cập nhật danh sách tiện ích.
           </p>
         </div>
+      </section>
+
+      <!-- Vị trí trên Google Maps -->
+      <section class="surface mt-4" id="court-location" aria-labelledby="court-location-title"
+               th:with="links=${court.venue != null ? court.venue.map() : T(vn.uth.court.MapLinks).of(null, court.address)}">
+        <p class="eyebrow text-green">ĐƯỜNG ĐẾN SÂN</p>
+        <h2 id="court-location-title">Vị trí sân</h2>
+        <p class="muted" th:text="${court.address}"></p>
+        <div th:replace="~{owner-venue-parts :: venueMap(${links},'Bản đồ vị trí '+${court.venueName()})}"></div>
       </section>
 
       <!-- Đánh giá -->
