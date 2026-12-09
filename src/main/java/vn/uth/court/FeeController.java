@@ -38,6 +38,8 @@ public class FeeController {
  @GetMapping("/owner/fees/{id}") String ownerDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,false,m);}
  private String detail(Principal p,long id,boolean admin,Model m){m.addAttribute("detail",fees.detail(p.getName(),id,admin));m.addAttribute("admin",admin);return "fee-detail";}
  @PostMapping("/owner/fees/{id}/report") String report(Principal p,@PathVariable long id,RedirectAttributes r){return act(()->fees.report(p.getName(),id),"/owner/fees/"+id,r);}
- @PostMapping("/admin/revenue/charges/{id}/confirm") String confirm(Principal p,@PathVariable long id,RedirectAttributes r){return act(()->fees.confirm(p.getName(),id),"/admin/revenue/charges/"+id,r);}
+ @PostMapping("/admin/revenue/charges/{id}/confirm") String confirm(Principal p,@PathVariable long id,@RequestParam(defaultValue="")String from,RedirectAttributes r){
+  return act(()->fees.confirm(p.getName(),id),"list".equals(from)?"/admin/revenue":"/admin/revenue/charges/"+id,r);
+ }
  private String act(Runnable action,String url,RedirectAttributes r){try{action.run();r.addFlashAttribute("success","Đã ghi nhận. Vui lòng kiểm tra trạng thái khoản phí.");}catch(IllegalArgumentException ex){r.addFlashAttribute("error",ex.getMessage());}return "redirect:"+url;}
 }

@@ -187,7 +187,8 @@ class FeeIntegrationTest {
     .andExpect(content().string(org.hamcrest.Matchers.containsString("Hạn nộp: 23:59 10/12/2026")));
   mvc.perform(post("/admin/revenue/charges/"+id+"/confirm").with(user(admin.getEmail()).roles("ADMIN"))).andExpect(status().isForbidden());
   mvc.perform(post("/owner/fees/"+id+"/report").with(user(owner.getEmail()).roles("OWNER"))).andExpect(status().isForbidden());
-  assertThatThrownBy(()->fees.confirm(admin.getEmail(),id)).isInstanceOf(IllegalArgumentException.class);
+  // admin xác nhận được ngay cả khi chủ sân chưa báo chuyển khoản
+  fees.confirm(admin.getEmail(),id);assertThat(charges.findById(id).orElseThrow().getStatus()).isEqualTo("PAID");
  }
  @Test void adminCanBillTheCurrentMonthFromThePage()throws Exception{
   mvc.perform(post("/admin/revenue/bill").with(user(admin.getEmail()).roles("ADMIN")).with(csrf())).andExpect(redirectedUrl("/admin/revenue"))
@@ -200,6 +201,26 @@ class FeeIntegrationTest {
     .with(user(admin.getEmail()).roles("ADMIN")).with(csrf())).andExpect(redirectedUrl("/admin/revenue/settings"));
   assertThat(fees.offer()).isEqualTo(new FeeService.Offer(new BigDecimal("120000"),15));
   assertThat(fee(owner,DEC).orElseThrow().getAmount()).isEqualByComparingTo("100000");
+ }
+ @Test void adminConfirmsCollectedMoneyDirectlyWithoutWaitingForTheOwnerOrTheDueDate()throws Exception{
+  config("200000");var a=approve(register());var first=fee(a,DEC).orElseThrow();assertThat(read(a).canManageCourts()).isFalse();
+  // chủ sân chưa báo chuyển khoản, chưa tới hạn: admin thu trực tiếp rồi xác nhận ngay
+  fees.confirm(admin.getEmail(),first.id);fees.confirm(admin.getEmail(),first.id);
+  var paid=charges.findById(first.id).orElseThrow();assertThat(paid.getStatus()).isEqualTo("PAID");assertThat(paid.confirmedBy).isEqualTo(admin.getId());
+  assertThat(events.countByChargeIdAndAction(first.id,"REPORTED")).isZero();assertThat(events.countByChargeIdAndAction(first.id,"PAID")).isEqualTo(1);
+  assertThat(read(a).canManageCourts()).isTrue();
+  fees.billCurrentMonth((Long)null);long legacy=fee(owner,DEC).orElseThrow().id;
+  mvc.perform(get("/admin/revenue/charges/"+legacy).with(user(admin.getEmail()).roles("ADMIN"))).andExpect(status().isOk())
+    .andExpect(content().string(org.hamcrest.Matchers.containsString("Xác nhận đã thu đủ tiền")));
+  at("2026-12-12T00:00:00Z");assertThat(fees.overdue(admin.getEmail())).extracting(o->o.charge().id).containsExactly(legacy);
+  mvc.perform(get("/admin/revenue").with(user(admin.getEmail()).roles("ADMIN"))).andExpect(status().isOk())
+    .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/revenue/charges/"+legacy+"/confirm?from=list")));
+  mvc.perform(post("/admin/revenue/charges/"+legacy+"/confirm").param("from","list").with(user(admin.getEmail()).roles("ADMIN")).with(csrf()))
+    .andExpect(redirectedUrl("/admin/revenue"));
+  assertThat(charges.findById(legacy).orElseThrow().getStatus()).isEqualTo("PAID");assertThat(fees.overdue(admin.getEmail())).isEmpty();
+  // khoản không phải thu thì không xác nhận được
+  fees.configure(admin.getEmail(),java.math.BigDecimal.ZERO,10,"","","");var free=fee(approve(register("free-fee-owner@test.vn")),DEC).orElseThrow();
+  assertThat(free.getStatus()).isEqualTo("WAIVED");assertThatThrownBy(()->fees.confirm(admin.getEmail(),free.id)).isInstanceOf(IllegalArgumentException.class);
  }
  @Test void ownerAndAdminPagesShareTheSamePaymentStateAndIgnoreForgedAmounts()throws Exception{
   config("100000");fees.billCurrentMonth((Long)null);long id=fee(owner,DEC).orElseThrow().id;
