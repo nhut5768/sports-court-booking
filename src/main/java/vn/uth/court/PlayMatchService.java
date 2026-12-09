@@ -26,6 +26,8 @@ public class PlayMatchService {
   public static final int MAX_HOURS = 6;
   /** Minutes a player holding a seat has to transfer their share before the seat is released. */
   public static final int PAY_MINUTES = 30;
+  /** Số người đi cùng tối đa của một người chơi. */
+  public static final int MAX_GUESTS = 5;
   /** dd/MM/yyyy: an ISO date followed by an hour would look like a private number run to the assistant's PII scrub. */
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
   /** Booking states in which an old customer-hosted match is still playable. */
@@ -179,20 +181,20 @@ public class PlayMatchService {
       var m = matches.lockById(stale.getMatch().getId()).orElseThrow();
       var p = members.findById(stale.getId()).orElseThrow();
       if (!"AWAITING_PAYMENT".equals(p.getStatus()) || p.getPaymentDueAt().isAfter(booking.now())) continue;
-      release(m);
+      release(m, p);
       p.setStatus("EXPIRED");
       p.setDecidedAt(booking.now());
       members.save(p);
       String where = describe(view(m));
       notify(p.getAccount(), m, "Quá " + PAY_MINUTES + " phút chưa báo chuyển tiền nên chỗ của bạn trong kèo " + where + " đã được trả lại.");
-      notify(m.getHost(), m, displayName(p.getAccount()) + " không chuyển tiền đúng hạn; kèo " + where + " có lại 1 chỗ trống.");
+      notify(m.getHost(), m, displayName(p.getAccount()) + " không chuyển tiền đúng hạn; kèo " + where + " có lại " + p.seats() + " chỗ trống.");
       released++;
     }
     return released;
   }
 
-  private void release(PlayMatch m) {
-    m.setAcceptedCount(Math.max(0, m.getAcceptedCount() - 1));
+  private void release(PlayMatch m, PlayMatchMember p) {
+    m.setAcceptedCount(Math.max(0, m.getAcceptedCount() - p.seats()));
     m.setUpdatedAt(booking.now());
     matches.save(m);
   }
@@ -293,7 +295,12 @@ public class PlayMatchService {
 
   /** Số chủ kèo phải hoàn cho người chơi này. */
   public static BigDecimal owed(PlayMatch m, PlayMatchMember p) {
-    return p.getRefundAmount() != null ? p.getRefundAmount() : m.getCostPerPerson();
+    return p.getRefundAmount() != null ? p.getRefundAmount() : due(m, p);
+  }
+
+  /** Phần tiền sân người chơi phải trả: mỗi chỗ (bản thân và người đi cùng) một phần. */
+  public static BigDecimal due(PlayMatch m, PlayMatchMember p) {
+    return m.getCostPerPerson().multiply(BigDecimal.valueOf(p.seats()));
   }
 
   /** Số giờ trước giờ chơi mà rời kèo vẫn được hoàn tiền. */
@@ -312,12 +319,17 @@ public class PlayMatchService {
     return m.ownerHosted() ? BookingService.refundFor(m.getCostPerPerson()) : m.getCostPerPerson();
   }
 
+  /** Số người chơi này được hoàn khi rời đúng hạn, tính trên toàn bộ phần đã trả cho cả nhóm. */
+  public static BigDecimal leaveRefund(PlayMatch m, PlayMatchMember p) {
+    return m.ownerHosted() ? BookingService.refundFor(due(m, p)) : due(m, p);
+  }
+
   /** Transfer details for a player whose seat waits for payment, else null. */
   public Payment payment(PlayMatch m, PlayMatchMember p) {
     if (p == null || !m.prepay() || !Set.of("AWAITING_PAYMENT", "PAYMENT_SENT").contains(p.getStatus())) return null;
     String note = "SANNHA KEO " + m.getId() + " " + p.getId();
     return new Payment(AppConstants.BANKS.getOrDefault(m.getBankCode(), m.getBankCode()), m.getBankAccountNo(), m.getBankAccountName(),
-        m.getCostPerPerson(), note, VietQr.url(m.getBankCode(), m.getBankAccountNo(), m.getBankAccountName(), m.getCostPerPerson(), note), p.getPaymentDueAt());
+        due(m, p), note, VietQr.url(m.getBankCode(), m.getBankAccountNo(), m.getBankAccountName(), due(m, p), note), p.getPaymentDueAt());
   }
 
   private Account player(Account a) {
@@ -355,7 +367,14 @@ public class PlayMatchService {
    */
   @Transactional
   public PlayMatchMember request(Long matchId, Account actor, String message) {
+    return request(matchId, actor, message, 0);
+  }
+
+  /** Vào kèo kèm {@code guests} người đi cùng: cả nhóm chiếm 1 + guests chỗ và trả từng ấy phần tiền sân. */
+  @Transactional
+  public PlayMatchMember request(Long matchId, Account actor, String message, int guests) {
     var a = player(actor);
+    if (guests < 0 || guests > MAX_GUESTS) throw new IllegalArgumentException("Mỗi người được dẫn tối đa " + MAX_GUESTS + " người đi cùng.");
     expireOverdue();
     var m = lock(matchId);
     if (isHost(m, a)) throw new IllegalArgumentException("Bạn là chủ kèo này.");
@@ -365,6 +384,8 @@ public class PlayMatchService {
     if (p != null && (p.holdsSeat() || "PENDING".equals(p.getStatus()))) throw new IllegalArgumentException("Bạn đã giữ chỗ hoặc đã ở trong kèo.");
     if (p != null && "REJECTED".equals(p.getStatus())) throw new IllegalArgumentException("Chủ kèo đã từ chối yêu cầu trước của bạn.");
     if (p != null && refundDue(v, p)) throw new IllegalArgumentException("Khoản hoàn tiền lần trước của bạn chưa xong; chờ chủ kèo hoàn tiền trước khi vào lại.");
+    if (1 + guests > m.remaining())
+      throw new IllegalArgumentException("Kèo chỉ còn " + m.remaining() + " chỗ, không đủ cho bạn và " + guests + " người đi cùng.");
     if (p == null) {
       p = new PlayMatchMember();
       p.setMatch(m);
@@ -382,15 +403,16 @@ public class PlayMatchService {
     p.setRefundRequestedAt(null);
     p.setRefundDueAt(null);
     p.setForfeited(false);
-    m.setAcceptedCount(m.getAcceptedCount() + 1);
+    p.setGuests(guests);
+    m.setAcceptedCount(m.getAcceptedCount() + p.seats());
     m.setUpdatedAt(booking.now());
     matches.save(m);
-    String who = displayName(a);
+    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "");
     if (m.prepay()) {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentDueAt(payBy(v));
       members.saveAndFlush(p);
-      notify(m.getHost(), m, who + " giữ chỗ kèo " + describe(v) + " và sẽ chuyển " + Vnd.format(m.getCostPerPerson()) + " trong " + PAY_MINUTES + " phút. Kiểm tra tài khoản rồi xác nhận.");
+      notify(m.getHost(), m, who + " giữ chỗ kèo " + describe(v) + " và sẽ chuyển " + Vnd.format(due(m, p)) + " trong " + PAY_MINUTES + " phút. Kiểm tra tài khoản rồi xác nhận.");
     } else {
       p.setStatus("ACCEPTED");
       p.setPaymentDueAt(null);
@@ -417,14 +439,14 @@ public class PlayMatchService {
       return;
     }
     if (!v.open()) throw new IllegalArgumentException("Không nhận thêm được: " + v.stateLabel() + ".");
-    m.setAcceptedCount(m.getAcceptedCount() + 1);
+    m.setAcceptedCount(m.getAcceptedCount() + p.seats());
     m.setUpdatedAt(booking.now());
     matches.save(m);
     if (m.prepay()) {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentDueAt(payBy(v));
       members.save(p);
-      notify(p.getAccount(), m, "Chủ kèo " + describe(v) + " đã nhận bạn. Chuyển " + Vnd.format(m.getCostPerPerson()) + " trong " + PAY_MINUTES + " phút để giữ chỗ.");
+      notify(p.getAccount(), m, "Chủ kèo " + describe(v) + " đã nhận bạn. Chuyển " + Vnd.format(due(m, p)) + " trong " + PAY_MINUTES + " phút để giữ chỗ.");
     } else {
       p.setStatus("ACCEPTED");
       members.save(p);
@@ -442,7 +464,7 @@ public class PlayMatchService {
     p.setStatus("PAYMENT_SENT");
     p.setPaymentReportedAt(booking.now());
     members.save(p);
-    notify(m.getHost(), m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(m.getCostPerPerson()) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
+    notify(m.getHost(), m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(due(m, p)) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
   }
 
   /** The host confirms receipt (seat final) or says nothing arrived (player gets another payment window). */
@@ -538,14 +560,14 @@ public class PlayMatchService {
     if (p.moneySent()) {
       boolean refund = refundableLeave(v);
       if (refund && refundTo == null)
-        throw new IllegalArgumentException("Nhập tài khoản ngân hàng để nhận hoàn " + Vnd.format(leaveRefund(m)) + ".");
-      if (seat) release(m);
+        throw new IllegalArgumentException("Nhập tài khoản ngân hàng để nhận hoàn " + Vnd.format(leaveRefund(m, p)) + ".");
+      if (seat) release(m, p);
       p.setStatus("LEFT");
       p.setDecidedAt(booking.now());
       p.setForfeited(!refund);
       if (refund) {
         var at = booking.now();
-        p.setRefundAmount(leaveRefund(m));
+        p.setRefundAmount(leaveRefund(m, p));
         p.setRefundAccount(refundTo.bankCode(), refundTo.accountNo(), refundTo.accountName());
         p.setRefundStatus(Booking.REFUND_REQUESTED);
         p.setRefundRequestedAt(at);
@@ -557,7 +579,7 @@ public class PlayMatchService {
           : who + " đã rời kèo " + describe(v) + " sát giờ chơi nên không được hoàn tiền.");
       return p;
     }
-    if (seat) release(m);
+    if (seat) release(m, p);
     p.setStatus("LEFT");
     p.setDecidedAt(booking.now());
     members.save(p);
@@ -579,13 +601,13 @@ public class PlayMatchService {
     for (var p : members(m))
       if (p.holdsSeat() || "PENDING".equals(p.getStatus())) {
         if (p.moneySent()) {
-          p.setRefundAmount(m.getCostPerPerson());
+          p.setRefundAmount(due(m, p));
           p.setRefundStatus(Booking.REFUND_WAITING_ACCOUNT);
           p.setRefundRequestedAt(booking.now());
           members.save(p);
         }
         notify(p.getAccount(), m, "Chủ kèo đã đóng kèo " + describe(v) + "."
-            + (p.moneySent() ? " Bạn được hoàn " + Vnd.format(m.getCostPerPerson()) + ": mở kèo và nhập tài khoản nhận hoàn tiền, chủ kèo sẽ chuyển trong vòng "
+            + (p.moneySent() ? " Bạn được hoàn " + Vnd.format(due(m, p)) + ": mở kèo và nhập tài khoản nhận hoàn tiền, chủ kèo sẽ chuyển trong vòng "
                 + AppConstants.REFUND_DEADLINE_HOURS + " giờ." : ""));
       }
   }

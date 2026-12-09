@@ -67,5 +67,11 @@ class PlayMatchMigrationTest {
     var refund = jdbc.queryForMap("SELECT refund_status,refund_account_no,refund_due_at FROM play_match_members WHERE match_id=1");
     assertThat(refund.get("refund_status")).isEqualTo("REQUESTED");assertThat(refund.get("refund_account_no")).isEqualTo("970412345678");
     assertThat(refund.get("refund_due_at").toString()).startsWith("2026-12-12 10:00");
+    // V33: existing players bring no companions; a player may bring up to 19.
+    new ResourceDatabasePopulator(new ClassPathResource("db/migration/V33__match_companions.sql")).execute(ds);
+    assertThat(jdbc.queryForObject("SELECT guests FROM play_match_members WHERE match_id=1", Integer.class)).isZero();
+    jdbc.update("UPDATE play_match_members SET guests=2 WHERE match_id=1");
+    assertThatThrownBy(() -> jdbc.update("UPDATE play_match_members SET guests=-1 WHERE match_id=1")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    assertThatThrownBy(() -> jdbc.update("UPDATE play_match_members SET guests=20 WHERE match_id=1")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
   }
 }

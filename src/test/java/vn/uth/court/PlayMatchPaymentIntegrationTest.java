@@ -240,6 +240,50 @@ class PlayMatchPaymentIntegrationTest {
   assertThat(unpaid.getId()).isNotNull();
  }
 
+ @Test void aPlayerMayBringCompanionsWhoEachTakeASeatAndAShare()throws Exception{
+  long id=open(4);
+  assertThat(matches.get(id).getCostPerPerson()).isEqualByComparingTo("75000");
+  assertThat(page("/matches/"+id,as(p1))).contains("Người đi cùng").contains("Chỉ mình tôi · 75.000đ").contains("Tôi và 3 người đi cùng (4 chỗ · 300.000đ)").doesNotContain("Tôi và 4 người");
+  mvc.perform(post("/matches/"+id+"/join").with(as(p1)).with(csrf()).param("guests","6")).andExpect(flash().attribute("error","Mỗi người được dẫn tối đa 5 người đi cùng."));
+  assertThatThrownBy(()->matches.request(id,p1,null,-1)).hasMessageContaining("tối đa 5");
+  mvc.perform(post("/matches/"+id+"/join").with(as(p1)).with(csrf()).param("guests","4")).andExpect(flash().attribute("error","Kèo chỉ còn 4 chỗ, không đủ cho bạn và 4 người đi cùng."));
+  mvc.perform(post("/matches/"+id+"/join").with(as(p1)).with(csrf()).param("guests","2"))
+   .andExpect(flash().attribute("success","Đã giữ 3 chỗ (bạn và 2 người đi cùng). Chuyển 225.000 VNĐ trong 30 phút rồi bấm “Tôi đã chuyển tiền”."));
+  var seat=member(id,p1);
+  assertThat(seat.getGuests()).isEqualTo(2);assertThat(seat.seats()).isEqualTo(3);assertThat(seat.partyLabel()).isEqualTo("Bình +2");
+  assertThat(matches.get(id).getAcceptedCount()).isEqualTo(3);
+  assertThat(matches.payment(matches.get(id),seat).amount()).isEqualByComparingTo("225000");
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình (cùng 2 người đi cùng) giữ chỗ kèo").contains("225.000 VNĐ"));
+  assertThat(page("/matches/"+id,as(p1))).contains("225.000đ").contains("bạn và 2 người đi cùng (3 chỗ)");
+  // One seat left: p2 cannot bring anyone and the form offers no companions.
+  assertThatThrownBy(()->matches.request(id,p2,null,1)).hasMessageContaining("Kèo chỉ còn 1 chỗ");
+  assertThat(page("/matches/"+id,as(p2))).doesNotContain("Người đi cùng");
+  matches.reportPayment(id,p1);
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình báo đã chuyển 225.000 VNĐ"));
+  matches.confirmPayment(id,seat.getId(),owner,true);
+  assertThat(page("/matches/"+id,as(owner))).contains("Bình +2").contains("3 chỗ");
+  assertThat(page("/matches/"+id)).contains("Bình +2");
+  // Leaving early refunds 90% of what the whole group paid and frees all three seats.
+  assertThat(page("/matches/"+id,as(p1))).contains("Rời kèo và nhận hoàn 202.500đ");
+  matches.leave(id,p1,BookingService.RefundAccount.of("MB","970412345678","Tran Thi Binh"));
+  assertThat(member(id,p1).getRefundAmount()).isEqualByComparingTo("202500");assertThat(matches.get(id).getAcceptedCount()).isZero();
+  assertThat(page("/owner/refunds",as(owner))).contains("Bình +2").contains("202.500 VNĐ");
+  // An unpaid group gives all its seats back when the payment window passes.
+  matches.request(id,p2,null,1);
+  var group=matches.request(id,p3,null,1);
+  assertThat(matches.view(matches.get(id)).state()).isEqualTo("FULL");
+  matches.reportPayment(id,p3);matches.confirmPayment(id,group.getId(),owner,true);
+  at(LocalDateTime.of(2026,12,10,10,31));
+  assertThat(matches.expireOverdue()).isEqualTo(1);
+  assertThat(matches.get(id).getAcceptedCount()).isEqualTo(2);
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Châu không chuyển tiền đúng hạn").contains("có lại 2 chỗ trống"));
+  // Closing refunds the whole group's share.
+  matches.close(id,owner);
+  assertThat(member(id,p3).getRefundAmount()).isEqualByComparingTo("150000");
+  assertThat(notes(p3)).anySatisfy(n->assertThat(n).contains("Bạn được hoàn 150.000 VNĐ"));
+  assertThat(PlayMatchService.owed(matches.get(id),member(id,p3))).isEqualByComparingTo("150000");
+ }
+
  @Test void aFreeCourtNeedsNoPayment(){
   var free=court("Sân miễn phí",0);
   var m=matches.createForOwner(owner,free.getId(),tomorrow,8,10,"BEGINNER",4,null);

@@ -137,7 +137,7 @@ class PlayMatchIntegrationTest {
  @Test void playersHoldASeatPayTheOwnerAndChatWhileOthersSeeNothingPrivate()throws Exception{
   long id=open(2);
   mvc.perform(post("/matches/"+id+"/join").with(as(p1)).with(csrf()).param("message","Mình chơi trung bình")).andExpect(status().is3xxRedirection())
-   .andExpect(flash().attribute("success","Đã giữ chỗ. Chuyển phần tiền sân trong 30 phút rồi bấm “Tôi đã chuyển tiền”."));
+   .andExpect(flash().attribute("success","Đã giữ chỗ. Chuyển 150.000 VNĐ trong 30 phút rồi bấm “Tôi đã chuyển tiền”."));
   var seat=matches.membership(matches.get(id),p1).orElseThrow();
   assertThat(seat.getStatus()).isEqualTo("AWAITING_PAYMENT");assertThat(matches.get(id).getAcceptedCount()).isEqualTo(1);
   assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình giữ chỗ kèo Sân 1").contains("150.000 VNĐ").endsWith("-> /matches/"+id));

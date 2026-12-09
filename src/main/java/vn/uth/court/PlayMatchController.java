@@ -77,7 +77,8 @@ public class PlayMatchController {
     m.addAttribute("membership", membership);
     m.addAttribute("payment", service.payment(match, membership));
     m.addAttribute("refundable", refundable);
-    m.addAttribute("leaveRefund", PlayMatchService.leaveRefund(match));
+    m.addAttribute("leaveRefund", membership == null ? PlayMatchService.leaveRefund(match) : PlayMatchService.leaveRefund(match, membership));
+    m.addAttribute("maxGuests", Math.max(0, Math.min(PlayMatchService.MAX_GUESTS, match.remaining() - 1)));
     var states = new java.util.HashMap<Long, String>();
     var labels = new java.util.HashMap<Long, String>();
     var qrs = new java.util.HashMap<Long, String>();
@@ -151,12 +152,14 @@ public class PlayMatchController {
   }
 
   @PostMapping("/matches/{id}/join")
-  String join(@PathVariable Long id, @RequestParam(required = false) String message, Principal p, RedirectAttributes r) {
+  String join(@PathVariable Long id, @RequestParam(required = false) String message, @RequestParam(defaultValue = "0") int guests,
+      Principal p, RedirectAttributes r) {
     try {
-      var seat = service.request(id, viewer(p), message);
+      var seat = service.request(id, viewer(p), message, guests);
+      String seats = seat.getGuests() > 0 ? " " + seat.seats() + " chỗ (bạn và " + seat.getGuests() + " người đi cùng)" : " chỗ";
       r.addFlashAttribute("success", "AWAITING_PAYMENT".equals(seat.getStatus())
-          ? "Đã giữ chỗ. Chuyển phần tiền sân trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
-          : "Bạn đã vào kèo.");
+          ? "Đã giữ" + seats + ". Chuyển " + Vnd.format(PlayMatchService.due(seat.getMatch(), seat)) + " trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
+          : seat.getGuests() > 0 ? "Bạn và " + seat.getGuests() + " người đi cùng đã vào kèo." : "Bạn đã vào kèo.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }

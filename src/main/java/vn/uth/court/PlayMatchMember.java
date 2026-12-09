@@ -23,6 +23,8 @@ public class PlayMatchMember {
   private LocalDateTime paidAt;
   private LocalDateTime refundedAt;
   @Column(nullable = false) private boolean forfeited;
+  /** Số người đi cùng người chơi; mỗi người chiếm thêm một chỗ và trả thêm một phần tiền sân. */
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("0") private int guests;
   /** Số chủ kèo phải hoàn khi người chơi rời sớm hoặc kèo bị đóng; null với kèo cũ (hoàn đủ phần đã chuyển). */
   @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
   /** Như đơn đặt sân: WAITING_ACCOUNT, REQUESTED, REFUNDED, NOT_RECEIVED (hằng số trong {@link Booking}). */
@@ -39,6 +41,12 @@ public class PlayMatchMember {
   public Account getAccount() { return account; }
   public void setAccount(Account v) { account = v; }
   public String displayName() { return PlayMatchService.displayName(account); }
+  public int getGuests() { return guests; }
+  public void setGuests(int v) { guests = v; }
+  /** Số chỗ người chơi này chiếm: bản thân cộng người đi cùng. */
+  public int seats() { return 1 + guests; }
+  /** Tên kèm số người đi cùng, ví dụ "Bình +2". */
+  public String partyLabel() { return guests == 0 ? displayName() : displayName() + " +" + guests; }
 
   /** Nhãn trạng thái hoàn tiền, như đơn đặt sân. */
   public static String refundStatusLabel(String state, boolean overdue) {
