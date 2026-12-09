@@ -534,6 +534,89 @@ public class BookingService {
     bookings.saveAndFlush(b);
   }
 
+  /** Đơn có mã chuyển khoản này (SANNHA 123 hoặc SANNHA G<nhóm>), hoặc null. */
+  public Long bookingIdForNote(Long id, String groupHex) {
+    if (id != null) return bookings.existsById(id) ? id : null;
+    String key = groupHex.substring(0, 8) + "-" + groupHex.substring(8, 12) + "-" + groupHex.substring(12, 16) + "-"
+        + groupHex.substring(16, 20) + "-" + groupHex.substring(20);
+    return bookings.findByGroupKeyOrderByStartHourAsc(key.toLowerCase(java.util.Locale.ROOT)).stream().map(Booking::getId).findFirst().orElse(null);
+  }
+
+  /**
+   * SePay báo tiền về tài khoản chủ sân với mã của đơn: xác nhận thanh toán thay chủ sân, kể cả khi
+   * khách chưa bấm "Tôi đã chuyển". Chuyển thiếu, chuyển trùng hoặc đơn đã hủy thì để chủ sân xử lý.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public AutoPaymentService.Outcome autoPaid(Long ownerId, Long id, BigDecimal amount) {
+    List<Booking> members = lockedGroup(id);
+    Booking first = members.get(0);
+    String target = "BOOKING:" + first.getId();
+    if (!first.getCourt().getOwner().getId().equals(ownerId) || first.walkIn())
+      return AutoPaymentService.Outcome.ignored(null, "Mã đơn #" + first.getId() + " không thuộc sân của bạn.");
+    BigDecimal due = groupDeposit(members);
+    boolean awaiting = members.stream().anyMatch(b -> "PENDING_DEPOSIT".equals(b.getStatus()) || "DEPOSIT_SENT".equals(b.getStatus()) || b.needsDepositCheck());
+    if (due.signum() == 0) return AutoPaymentService.Outcome.unmatched(target, "Đơn #" + first.getId() + " không cần thanh toán trước.");
+    if (!awaiting) {
+      String why = members.stream().allMatch(b -> b.getDepositConfirmedAt() != null)
+          ? "Đơn #" + first.getId() + " đã xác nhận thanh toán trước đó, khoản này có thể là khách chuyển trùng."
+          : "Đơn #" + first.getId() + " đã hủy trước khi tiền về. Liên hệ khách để hoàn lại " + money(amount) + ".";
+      notifyOwner(first, "Nhận " + money(amount) + " cho đơn #" + first.getId() + " (" + describe(first) + ") nhưng cần bạn kiểm tra: " + why);
+      return AutoPaymentService.Outcome.unmatched(target, why);
+    }
+    if (amount.compareTo(due) < 0) {
+      String why = "Khách chuyển thiếu: nhận " + money(amount) + ", cần " + money(due) + ".";
+      notifyOwner(first, "Đơn #" + first.getId() + " (" + describe(first) + "): " + why + " Kiểm tra với khách trước khi xác nhận.");
+      return AutoPaymentService.Outcome.unmatched(target, why);
+    }
+    LocalDateTime at = now();
+    for (Booking member : members) {
+      Booking b = lockBooking(member.getId());
+      if ("PENDING_DEPOSIT".equals(b.getStatus()) || "DEPOSIT_SENT".equals(b.getStatus())) {
+        if (b.getCommittedAt() == null) b.setCommittedAt(at);
+        if (b.getDepositSentAt() == null) b.setDepositSentAt(at);
+        b.setDepositConfirmedAt(at);
+        b.setStatus("CONFIRMED");
+      } else if (b.needsDepositCheck()) {
+        b.setDepositConfirmedAt(at);
+      }
+      bookings.saveAndFlush(b);
+    }
+    String extra = amount.compareTo(due) > 0 ? " (khách chuyển dư " + money(amount.subtract(due)) + ")" : "";
+    if (members.stream().anyMatch(b -> "CONFIRMED".equals(b.getStatus())))
+      notify(first, "Chủ sân đã nhận " + money(due) + " cho đơn #" + first.getId() + " (" + describe(first) + "). Lịch chơi đã được xác nhận"
+          + (first.paidInFull() ? ", không phải trả thêm tại sân." : ", phần còn lại trả tại sân."));
+    notifyOwner(first, "Đã tự xác nhận nhận " + money(amount) + " cho đơn #" + first.getId() + " (" + describe(first) + ")" + extra + ".");
+    return AutoPaymentService.Outcome.matched(target, "Đã xác nhận thanh toán đơn #" + first.getId() + extra + ".");
+  }
+
+  /** SePay báo chủ sân đã chuyển tiền ra với nội dung HOAN SANNHA …: ghi nhận đã hoàn tiền thay chủ sân. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public AutoPaymentService.Outcome autoRefunded(Long ownerId, Long id, BigDecimal amount) {
+    List<Booking> members = lockedGroup(id);
+    Booking first = members.get(0);
+    String target = "BOOKING:" + first.getId();
+    if (!first.getCourt().getOwner().getId().equals(ownerId))
+      return AutoPaymentService.Outcome.ignored(null, "Mã đơn #" + first.getId() + " không thuộc sân của bạn.");
+    List<Booking> open = members.stream().filter(b -> Booking.REFUND_REQUESTED.equals(b.getRefundStatus())).toList();
+    if (open.isEmpty()) {
+      boolean done = members.stream().anyMatch(b -> Booking.REFUND_DONE.equals(b.getRefundStatus()));
+      return done ? AutoPaymentService.Outcome.ignored(target, "Đơn #" + first.getId() + " đã ghi nhận hoàn tiền trước đó.")
+          : AutoPaymentService.Outcome.unmatched(target, "Đơn #" + first.getId() + " không có khoản hoàn đang chờ (khách chưa nhập tài khoản nhận?).");
+    }
+    BigDecimal owed = open.stream().map(Booking::getRefundAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    if (amount.compareTo(owed) < 0)
+      return AutoPaymentService.Outcome.unmatched(target, "Chuyển hoàn thiếu: đã chuyển " + money(amount) + ", cần hoàn " + money(owed) + ".");
+    for (Booking member : open) {
+      Booking b = lockBooking(member.getId());
+      b.setRefundStatus(Booking.REFUND_DONE);
+      b.setRefundDoneAt(now());
+      bookings.saveAndFlush(b);
+    }
+    notify(open.get(0), "Chủ sân đã hoàn " + money(owed) + " cho đơn #" + first.getId() + " (" + describe(first) + ") vào tài khoản "
+        + open.get(0).getRefundAccountNo() + ". Vui lòng kiểm tra tài khoản.");
+    return AutoPaymentService.Outcome.matched(target, "Đã ghi nhận hoàn " + money(owed) + " cho đơn #" + first.getId() + ".");
+  }
+
   /** Chủ sân chưa thấy tiền về: đưa đơn về chờ đặt cọc để khách kiểm tra lại. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void rejectDeposit(Long id, Account owner) {

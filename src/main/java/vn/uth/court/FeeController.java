@@ -39,7 +39,11 @@ public class FeeController {
  }
  @GetMapping("/admin/revenue/charges/{id}") String adminDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,true,m);}
  @GetMapping("/owner/fees/{id}") String ownerDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,false,m);}
- private String detail(Principal p,long id,boolean admin,Model m){m.addAttribute("detail",fees.detail(p.getName(),id,admin));m.addAttribute("admin",admin);return "fee-detail";}
+ @org.springframework.beans.factory.annotation.Autowired private AutoPaymentService autoPayments;
+ /** Trạng thái khoản phí cho trang chờ thanh toán tự cập nhật khi tiền về. */
+ @GetMapping(path="/owner/fees/{id}/state",produces="application/json") @org.springframework.web.bind.annotation.ResponseBody
+ java.util.Map<String,String> state(Principal p,@PathVariable long id){return java.util.Map.of("state",fees.detail(p.getName(),id,false).charge().getStatus());}
+ private String detail(Principal p,long id,boolean admin,Model m){m.addAttribute("detail",fees.detail(p.getName(),id,admin));m.addAttribute("admin",admin);m.addAttribute("autoPay",!admin&&autoPayments.platformEnabled());return "fee-detail";}
  @PostMapping("/owner/fees/{id}/report") String report(Principal p,@PathVariable long id,RedirectAttributes r){return act(()->fees.report(p.getName(),id),"/owner/fees/"+id,r);}
  @PostMapping("/admin/revenue/charges/{id}/confirm") String confirm(Principal p,@PathVariable long id,@RequestParam(defaultValue="")String from,RedirectAttributes r){
   return act(()->fees.confirm(p.getName(),id),"list".equals(from)?"/admin/revenue":"/admin/revenue/charges/"+id,r);

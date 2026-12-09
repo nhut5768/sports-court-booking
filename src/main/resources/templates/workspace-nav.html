@@ -20,6 +20,7 @@
   <p class="workspace-section">TIỀN</p>
   <nav aria-label="Tiền">
    <a th:href="@{/owner/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('refund')}"></svg><span>Hoàn tiền cho khách</span><span class="nav-badge" th:if="${t != null and t.allRefunds() > 0}" th:classappend="${t.overdueRefunds() > 0} ? 'nav-badge-urgent'" th:text="${t.allRefunds()}" th:aria-label="|${t.allRefunds()} khoản cần hoàn|"></span></a>
+   <a th:href="@{/owner/payments}" title="Thanh toán tự động"><svg th:replace="~{fragments :: icon('check')}"></svg><span>Thanh toán tự động</span></a>
    <a th:href="@{/owner(view='revenue')}" data-view="revenue" title="Doanh thu"><svg th:replace="~{fragments :: icon('chart')}"></svg><span>Doanh thu</span></a>
    <a th:href="@{/owner/fees}" title="Phí duy trì"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Phí duy trì</span><span class="nav-badge" th:if="${t != null and t.feesDue > 0}" th:classappend="${t.feesOverdue > 0} ? 'nav-badge-urgent'" th:text="${t.feesDue}" th:aria-label="|${t.feesDue} khoản phí cần nộp|"></span></a>
   </nav>
@@ -42,6 +43,7 @@
   <p class="workspace-section">PHÍ DUY TRÌ</p>
   <nav aria-label="Phí duy trì">
    <a th:href="@{/admin/revenue}" title="Thu phí chủ sân"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Thu phí chủ sân</span><span class="nav-badge" th:if="${t != null and t.fees() > 0}" th:classappend="${t.feesOverdue > 0} ? 'nav-badge-urgent'" th:text="${t.fees()}" th:aria-label="|${t.fees()} khoản phí cần xử lý|"></span></a>
+   <a th:href="@{/admin/payments}" title="Thu phí tự động"><svg th:replace="~{fragments :: icon('check')}"></svg><span>Thu phí tự động</span></a>
    <a th:href="@{/admin/revenue/settings}" title="Cấu hình phí"><svg th:replace="~{fragments :: icon('settings')}"></svg><span>Cấu hình phí</span></a>
   </nav>
   <p class="workspace-section">GIÁM SÁT</p>

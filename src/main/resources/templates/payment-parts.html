@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Trạng thái kết nối, tạo / tắt khóa -->
+<section th:fragment="connection(base, receiver)" class="admin-card" id="connection">
+  <h2>Kết nối SePay</h2>
+  <p th:unless="${bankReady}" class="alert alert-warning">Chưa có tài khoản nhận tiền. Cập nhật tài khoản ngân hàng trước, rồi liên kết đúng tài khoản đó với SePay.</p>
+  <p th:if="${bankReady}" th:text="|Tài khoản nhận ${receiver}: ${bankLabel}|"></p>
+  <div th:if="${newKey != null}" class="payment-key" role="status">
+    <strong>Khóa kết nối mới (chỉ hiện một lần):</strong>
+    <code id="new-key" th:text="${newKey}"></code>
+    <button type="button" class="btn btn-outline-success btn-sm" data-copy="#new-key">Sao chép</button>
+  </div>
+  <dl class="admin-facts">
+    <dt>Trạng thái</dt><dd th:text="${status.enabled()} ? 'Đang bật: tiền về là tự xác nhận' : 'Đang tắt: xác nhận bằng tay'"></dd>
+    <th:block th:if="${status.enabled()}">
+      <dt>Khóa đang dùng</dt><dd th:text="|…${status.hook.keyHint} · tạo lúc ${#temporals.format(status.hook.createdAt,'HH:mm dd/MM/yyyy')}|"></dd>
+      <dt>Lần SePay gửi gần nhất</dt><dd th:text="${status.hook.lastEventAt == null} ? 'Chưa nhận được giao dịch nào' : ${#temporals.format(status.hook.lastEventAt,'HH:mm dd/MM/yyyy')}"></dd>
+    </th:block>
+    <dt>Địa chỉ webhook</dt><dd><code id="webhook-url" th:text="${webhookUrl}"></code> <button type="button" class="btn btn-link btn-sm p-0" data-copy="#webhook-url">Sao chép</button></dd>
+  </dl>
+  <div class="d-flex gap-2 flex-wrap">
+    <form th:unless="${status.enabled()}" method="post" th:action="${base + '/key'}">
+      <button class="btn btn-primary" type="submit">Bật: tạo khóa kết nối</button>
+    </form>
+    <form th:if="${status.enabled()}" method="post" th:action="${base + '/key'}" onsubmit="return confirm('Tạo khóa mới thì khóa cũ ngừng hoạt động ngay. Nhớ dán khóa mới vào SePay. Tiếp tục?');">
+      <button class="btn btn-outline-success" type="submit">Tạo lại khóa</button>
+    </form>
+    <form th:if="${status.enabled()}" method="post" th:action="${base + '/key/delete'}" onsubmit="return confirm('Tắt thanh toán tự động?');">
+      <button class="btn btn-outline-danger" type="submit">Tắt tự động</button>
+    </form>
+  </div>
+</section>
+
+<!-- Hướng dẫn cài đặt trên SePay -->
+<details th:fragment="guide(events)" class="policy-note" open>
+  <summary>Cài đặt trên SePay (một lần, khoảng 5 phút)</summary>
+  <ol>
+    <li>Đăng ký tài khoản tại <a href="https://my.sepay.vn/register" target="_blank" rel="noopener">my.sepay.vn</a>. Gói miễn phí nhận 50 giao dịch tiền vào mỗi tháng, nhiều hơn thì nâng gói trên SePay.</li>
+    <li>Vào <strong>Ngân hàng</strong> → <strong>Kết nối tài khoản</strong>, liên kết đúng tài khoản ngân hàng nhận tiền ở trên.</li>
+    <li>Bấm <strong>Bật: tạo khóa kết nối</strong> ở trang này và sao chép khóa.</li>
+    <li>Trên SePay vào <strong>Tích hợp WebHooks</strong> → <strong>Thêm webhooks</strong>:
+      <ul>
+        <li>Bắt sự kiện: <strong th:text="${events}"></strong>; chọn tài khoản ngân hàng vừa liên kết.</li>
+        <li>Gọi đến URL: dán <strong>Địa chỉ webhook</strong> ở trên.</li>
+        <li>Là WebHooks xác thực thanh toán: <strong>Đúng</strong>. Bỏ qua nếu nội dung không có code thanh toán: <strong>Không</strong>.</li>
+        <li>Kiểu chứng thực: <strong>API Key</strong>, dán khóa vừa sao chép. Request content type: <strong>application/json</strong>.</li>
+      </ul>
+    </li>
+    <li>Lưu lại. Giao dịch đầu tiên về sẽ hiện trong bảng bên dưới.</li>
+  </ol>
+</details>
+
+<!-- Giao dịch gần đây -->
+<section th:fragment="log(admin)" class="admin-card" id="transactions">
+  <h2 th:text="${status.needsReview > 0} ? |Giao dịch gần đây · ${status.needsReview} cần kiểm tra| : 'Giao dịch gần đây'"></h2>
+  <div class="table-responsive"><table class="table"><thead><tr><th>Lúc nhận</th><th>Chiều</th><th>Số tiền</th><th>Nội dung</th><th>Kết quả</th><th></th></tr></thead><tbody>
+    <tr th:each="x : ${status.recent}" th:classappend="${x.outcome == 'UNMATCHED'} ? 'table-warning'">
+      <td th:text="${#temporals.format(x.receivedAt,'HH:mm dd/MM/yyyy')}"></td>
+      <td th:text="${x.incoming()} ? 'Tiền vào' : 'Tiền ra'"></td>
+      <td th:text="${T(vn.uth.court.Vnd).format(x.amount)}"></td>
+      <td><code th:text="${x.content}"></code></td>
+      <td><strong th:text="${x.outcomeLabel()}"></strong><small class="d-block muted" th:text="${x.detail}"></small></td>
+      <td><a th:if="${x.targetUrl(admin) != null}" th:href="@{${x.targetUrl(admin)}}">Mở →</a></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(status.recent)}"><td colspan="6">Chưa có giao dịch nào từ SePay.</td></tr>
+  </tbody></table></div>
+</section>
+
+<script th:fragment="copy">
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var el=document.querySelector(b.dataset.copy);if(!el)return;
+  navigator.clipboard.writeText(el.textContent.trim()).then(function(){b.textContent='Đã sao chép';});});});
+</script>
+</body>
+</html>

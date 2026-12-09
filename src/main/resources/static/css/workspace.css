@@ -90,3 +90,7 @@ body.sn-app .workspace-nav a.workspace-note.has-tasks{background:#fff4e8;color:#
 .walkin-form>.btn{justify-self:start}
 .walk-in-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff1dc;color:#8a4b08;font-size:.75rem;font-weight:600;vertical-align:middle}
 .revenue-parts .revenue-sub dt{font-weight:400;padding-left:12px;color:#5f7368}
+/* Thanh toán tự động */
+.payment-key{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:12px 14px;border:1px solid #f6c9a8;border-radius:12px;background:#fff6ef}
+.payment-key code{font-size:1rem;word-break:break-all;color:#7a2e07}
+.payment-status-auto{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#eef8f2;color:#1f5c3d;font-size:.92rem}

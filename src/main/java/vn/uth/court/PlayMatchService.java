@@ -489,6 +489,64 @@ public class PlayMatchService {
     }
   }
 
+  /** SePay báo tiền về tài khoản chủ kèo với nội dung SANNHA KEO <kèo> <người chơi>: người chơi vào kèo luôn. */
+  @Transactional
+  public AutoPaymentService.Outcome autoPaid(Long ownerId, Long matchId, Long memberId, BigDecimal amount) {
+    var m = matches.lockById(matchId).orElse(null);
+    if (m == null || !m.getHost().getId().equals(ownerId))
+      return AutoPaymentService.Outcome.ignored(null, "Mã kèo #" + matchId + " không thuộc kèo của bạn.");
+    String target = "MATCH:" + m.getId();
+    var p = members.findById(memberId).filter(x -> x.getMatch().getId().equals(m.getId())).orElse(null);
+    if (p == null) return AutoPaymentService.Outcome.unmatched(target, "Kèo #" + m.getId() + " không có người chơi mã " + memberId + ".");
+    var v = view(m);
+    String who = displayName(p.getAccount());
+    if (!Set.of("AWAITING_PAYMENT", "PAYMENT_SENT").contains(p.getStatus())) {
+      String why = "ACCEPTED".equals(p.getStatus())
+          ? who + " đã được xác nhận vào kèo trước đó, khoản này có thể là chuyển trùng."
+          : who + " không còn giữ chỗ trong kèo khi tiền về. Liên hệ người chơi để hoàn lại " + Vnd.format(amount) + ".";
+      notify(m.getHost(), m, "Nhận " + Vnd.format(amount) + " cho kèo " + describe(v) + " nhưng cần bạn kiểm tra: " + why);
+      return AutoPaymentService.Outcome.unmatched(target, why);
+    }
+    BigDecimal due = due(m, p);
+    if (amount.compareTo(due) < 0) {
+      String why = who + " chuyển thiếu: nhận " + Vnd.format(amount) + ", cần " + Vnd.format(due) + ".";
+      notify(m.getHost(), m, "Kèo " + describe(v) + ": " + why + " Kiểm tra với người chơi trước khi xác nhận.");
+      return AutoPaymentService.Outcome.unmatched(target, why);
+    }
+    var at = booking.now();
+    if (p.getPaymentReportedAt() == null) p.setPaymentReportedAt(at);
+    p.setStatus("ACCEPTED");
+    p.setPaidAt(at);
+    members.save(p);
+    notify(p.getAccount(), m, "Chủ kèo đã nhận " + Vnd.format(due) + " của bạn. Bạn chính thức tham gia kèo " + describe(v) + ".");
+    notify(m.getHost(), m, "Đã tự xác nhận nhận " + Vnd.format(amount) + " của " + who + " cho kèo " + describe(v) + ".");
+    return AutoPaymentService.Outcome.matched(target, "Đã xác nhận " + who + " vào kèo #" + m.getId() + ".");
+  }
+
+  /** SePay báo chủ kèo chuyển tiền ra với nội dung HOAN KEO <kèo> <người chơi>: ghi nhận đã hoàn. */
+  @Transactional
+  public AutoPaymentService.Outcome autoRefunded(Long ownerId, Long matchId, Long memberId, BigDecimal amount) {
+    var m = matches.lockById(matchId).orElse(null);
+    if (m == null || !m.getHost().getId().equals(ownerId))
+      return AutoPaymentService.Outcome.ignored(null, "Mã kèo #" + matchId + " không thuộc kèo của bạn.");
+    String target = "MATCH:" + m.getId();
+    var p = members.findById(memberId).filter(x -> x.getMatch().getId().equals(m.getId())).orElse(null);
+    if (p == null) return AutoPaymentService.Outcome.unmatched(target, "Kèo #" + m.getId() + " không có người chơi mã " + memberId + ".");
+    if (Booking.REFUND_DONE.equals(p.getRefundStatus()))
+      return AutoPaymentService.Outcome.ignored(target, "Khoản hoàn của người chơi này đã ghi nhận trước đó.");
+    if (!Booking.REFUND_REQUESTED.equals(p.getRefundStatus()))
+      return AutoPaymentService.Outcome.unmatched(target, "Người chơi chưa có khoản hoàn đang chờ (chưa nhập tài khoản nhận?).");
+    BigDecimal owed = owed(m, p);
+    if (amount.compareTo(owed) < 0)
+      return AutoPaymentService.Outcome.unmatched(target, "Chuyển hoàn thiếu: đã chuyển " + Vnd.format(amount) + ", cần hoàn " + Vnd.format(owed) + ".");
+    p.setRefundAmount(owed);
+    p.setRefundStatus(Booking.REFUND_DONE);
+    p.setRefundedAt(booking.now());
+    members.save(p);
+    notify(p.getAccount(), m, "Chủ kèo đã hoàn " + Vnd.format(owed) + " cho kèo " + describe(view(m)) + " vào tài khoản " + p.getRefundAccountNo() + ". Vui lòng kiểm tra tài khoản.");
+    return AutoPaymentService.Outcome.matched(target, "Đã ghi nhận hoàn " + Vnd.format(owed) + " cho người chơi kèo #" + m.getId() + ".");
+  }
+
   /** Người chơi nhập tài khoản nhận hoàn tiền (chủ kèo đóng kèo hoặc khoản hoàn từ trước); chủ kèo có 48 giờ kể từ lúc này. */
   @Transactional
   public void provideRefundAccount(Long matchId, Account actor, BookingService.RefundAccount to) {

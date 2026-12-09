@@ -152,6 +152,21 @@ public class FeeService {
   if("DUE".equals(a.getOpeningFeeStatus())){a.setOpeningFeeStatus("PAID");accounts.saveAndFlush(a);}
   charges.saveAndFlush(c);
  }
+ @Transactional(readOnly=true) public Optional<Long> ownerOf(long chargeId){return charges.findById(chargeId).map(FeeCharge::getOwnerId);}
+ /** SePay báo tiền về tài khoản Sân Nhà với nội dung SN PHI <mã>: ghi nhận đã thu thay admin. */
+ @Transactional public AutoPaymentService.Outcome autoPaid(long id,BigDecimal amount){
+  serialize();var c=charges.lock(id).orElse(null);
+  if(c==null)return AutoPaymentService.Outcome.unmatched(null,"Không có khoản phí mã "+id+".");
+  String target="FEE:"+c.id;
+  if("PAID".equals(c.status))return AutoPaymentService.Outcome.unmatched(target,"Khoản phí #"+c.id+" đã thu trước đó, khoản này có thể là chuyển trùng.");
+  if(!Set.of("DUE","REPORTED").contains(c.status))return AutoPaymentService.Outcome.unmatched(target,"Khoản phí #"+c.id+" không cần thu.");
+  if(amount.compareTo(c.amount)<0)return AutoPaymentService.Outcome.unmatched(target,"Chủ sân chuyển thiếu: nhận "+Vnd.format(amount)+", cần "+Vnd.format(c.amount)+".");
+  c.status="PAID";c.confirmedAt=now();c.confirmedBy=null;event(c,c.ownerId,"AUTO_PAID");
+  var a=accounts.lockForChat(c.ownerId).orElseThrow();
+  if("DUE".equals(a.getOpeningFeeStatus())){a.setOpeningFeeStatus("PAID");accounts.saveAndFlush(a);}
+  charges.saveAndFlush(c);
+  return AutoPaymentService.Outcome.matched(target,"Đã ghi nhận thu phí #"+c.id+" ("+Vnd.format(c.amount)+").");
+ }
  @Transactional public void voidRejectedOpening(String email,long ownerId){
   serialize();var by=actor(email,true);var a=accounts.lockForChat(ownerId).filter(Account::isOwner).orElseThrow();
   if(!"REJECTED".equals(a.getOwnerApprovalStatus()))throw new IllegalArgumentException("Chỉ hủy phí khi hồ sơ đã bị từ chối.");

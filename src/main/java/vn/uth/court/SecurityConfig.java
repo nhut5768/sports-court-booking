@@ -45,6 +45,8 @@ public class SecurityConfig {
             authorization ->
                 authorization
                     .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
+                    // Webhook SePay: tự xác thực bằng khóa API riêng của từng chủ sân / Sân Nhà
+                    .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/sepay/webhook").permitAll()
                     // Kèo giao lưu: list and detail are public; joining and chat need an account; owners open matches under /owner.
                     .requestMatchers(org.springframework.http.HttpMethod.GET, "/matches", "/matches/{id:\\d+}").permitAll()
                     .requestMatchers(
@@ -71,6 +73,7 @@ public class SecurityConfig {
                     .hasRole("OWNER")
                     .anyRequest()
                     .authenticated())
+        .csrf(csrf -> csrf.ignoringRequestMatchers("/api/sepay/webhook"))
         .formLogin(
             form ->
                 form.loginPage("/login")

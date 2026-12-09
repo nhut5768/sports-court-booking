@@ -336,6 +336,10 @@
             <strong th:text="${booking.court.owner.phone}"></strong>.
           </p>
 
+          <p class="payment-status-auto" th:if="${autoPay and qrUrl != null}">
+            Chủ sân bật xác nhận tự động: chuyển khoản đúng số tiền và nội dung trên là đơn được xác nhận sau vài giây, trang này tự cập nhật. Không cần bấm nút bên dưới.
+          </p>
+
           <form th:if="${qrUrl != null}"
                 th:action="@{/bookings/{id}/deposit(id=${booking.id})}"
                 method="post"
@@ -607,5 +611,8 @@
 </main>
 
 <footer th:replace="~{fragments :: footer}"></footer>
+<div hidden th:if="${!ownerView and autoPay and (booking.status == 'PENDING_DEPOSIT' or booking.status == 'DEPOSIT_SENT')}" data-auto-pay-watch
+     th:attr="data-state-url=@{/bookings/{id}/state(id=${booking.id})},data-state=${booking.status}"></div>
+<script src="/vendor/payment-watch.js" defer th:if="${!ownerView and autoPay}"></script>
 <script src="/vendor/multi-hours.js" defer></script></body>
 </html>

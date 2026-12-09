@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Thanh toán tự động')}"></head>
+<body class="sn-app sn-account">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Thanh toán tự động</h1>
+<p>Kết nối tài khoản ngân hàng nhận tiền với SePay (miễn phí). Khi khách chuyển khoản bằng mã QR của Sân Nhà, đơn đặt sân và chỗ trong kèo được xác nhận ngay lúc tiền về, bạn không cần kiểm tra tài khoản rồi bấm xác nhận nữa.</p>
+<details class="policy-note"><summary>Những gì được tự động</summary><ul>
+<li><strong>Tiền đặt sân</strong> (nội dung <code>SANNHA …</code>): đủ tiền là đơn chuyển sang đã thanh toán, khách nhận thông báo.</li>
+<li><strong>Tiền vào kèo</strong> (nội dung <code>SANNHA KEO …</code>): người chơi vào kèo luôn.</li>
+<li><strong>Hoàn tiền</strong>: bạn chuyển bằng mã QR hoàn tiền (nội dung <code>HOAN SANNHA …</code> hoặc <code>HOAN KEO …</code>) là khoản hoàn tự đánh dấu đã hoàn.</li>
+<li>Chuyển thiếu, chuyển trùng hoặc tiền về khi đơn đã hủy: không tự xác nhận, bạn nhận thông báo để xử lý. Các nút xác nhận bằng tay vẫn dùng được.</li>
+<li>Đơn <a th:href="@{/owner/bookings/new}">khách ngoài</a> bạn tự ghi vẫn xác nhận bằng tay.</li>
+</ul></details>
+<a th:href="@{/account}">Cài đặt &amp; ngân hàng</a> · <a th:href="@{/owner(view='bookings')}">Đơn đặt</a> · <a th:href="@{/owner/refunds}">Hoàn tiền cho khách</a></section>
+<section th:replace="~{payment-parts :: connection('/owner/payments', 'tiền đặt sân và tiền kèo')}"></section>
+<section class="admin-card"><div th:replace="~{payment-parts :: guide('Cả hai (tiền vào và tiền ra)')}"></div>
+<p class="muted small mb-0">Chọn “Cả hai” để hoàn tiền cũng được ghi nhận tự động. Gói miễn phí chỉ tính giới hạn trên giao dịch tiền vào.</p></section>
+<section th:replace="~{payment-parts :: log(false)}"></section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:replace="~{payment-parts :: copy}"></script>
+</body>
+</html>
