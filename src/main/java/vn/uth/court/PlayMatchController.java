@@ -18,9 +18,11 @@ public class PlayMatchController {
   private final PlayMatchService service;
   private final AccountService accounts;
   private final BookingService booking;
+  private final AutoPaymentService autoPayments;
 
-  public PlayMatchController(PlayMatchService service, AccountService accounts, BookingService booking) {
-    this.service = service; this.accounts = accounts; this.booking = booking;
+  public PlayMatchController(PlayMatchService service, AccountService accounts, BookingService booking,
+      AutoPaymentService autoPayments) {
+    this.service = service; this.accounts = accounts; this.booking = booking; this.autoPayments = autoPayments;
   }
 
   private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
@@ -61,6 +63,14 @@ public class PlayMatchController {
     return "matches";
   }
 
+  /** Trạng thái chỗ của người chơi cho trang chờ thanh toán tự cập nhật khi tiền về. */
+  @GetMapping(path = "/matches/{id}/state", produces = "application/json")
+  @org.springframework.web.bind.annotation.ResponseBody
+  java.util.Map<String, String> state(@PathVariable Long id, Principal p) {
+    var match = service.get(id);
+    return java.util.Map.of("state", service.membership(match, viewer(p)).map(PlayMatchMember::getStatus).orElse("NONE"));
+  }
+
   @GetMapping("/matches/{id}")
   String detail(@PathVariable Long id, Principal p, Model m) {
     service.expireOverdue();
@@ -76,6 +86,7 @@ public class PlayMatchController {
     m.addAttribute("members", host ? members : members.stream().filter(x -> "ACCEPTED".equals(x.getStatus())).toList());
     m.addAttribute("membership", membership);
     m.addAttribute("payment", service.payment(match, membership));
+    m.addAttribute("autoPay", membership != null && autoPayments.enabledFor(match.getHost().getId()));
     m.addAttribute("refundable", refundable);
     m.addAttribute("leaveRefund", membership == null ? PlayMatchService.leaveRefund(match) : PlayMatchService.leaveRefund(match, membership));
     m.addAttribute("maxGuests", Math.max(0, Math.min(PlayMatchService.MAX_GUESTS, match.remaining() - 1)));

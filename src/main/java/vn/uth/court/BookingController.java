@@ -17,17 +17,22 @@ public class BookingController {
   private final AccountService accounts;
   private final BookingService service;
   private final ReviewService reviews;
-  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
+  private final PlayMatchService matches;
+  private final AutoPaymentService autoPayments;
 
   public BookingController(
       BookingRepository bookings,
       AccountService accounts,
       BookingService service,
-      ReviewService reviews) {
+      ReviewService reviews,
+      PlayMatchService matches,
+      AutoPaymentService autoPayments) {
     this.bookings = bookings;
     this.accounts = accounts;
     this.service = service;
     this.reviews = reviews;
+    this.matches = matches;
+    this.autoPayments = autoPayments;
   }
 
   @GetMapping("/bookings/confirm")
@@ -102,6 +107,13 @@ public class BookingController {
     return "redirect:/bookings";
   }
 
+  /** Trạng thái đơn cho trang chờ thanh toán tự cập nhật khi tiền về. */
+  @GetMapping(path = "/bookings/{id}/state", produces = "application/json")
+  @org.springframework.web.bind.annotation.ResponseBody
+  java.util.Map<String, String> state(@PathVariable Long id, Principal p) {
+    return java.util.Map.of("state", service.requireOwnedBooking(id, accounts.current(p.getName())).getStatus());
+  }
+
   @GetMapping("/bookings/{id}")
   String detail(@PathVariable Long id, Principal p, Model m) {
     Account viewer = accounts.current(p.getName());
@@ -120,6 +132,7 @@ public class BookingController {
     m.addAttribute("bankName", AppConstants.BANKS.get(b.getCourt().getOwner().getBankCode()));
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", false);
+    m.addAttribute("autoPay", autoPayments.enabledFor(b.getCourt().getOwner().getId()));
     m.addAttribute("banks", AppConstants.BANKS);
     m.addAttribute("refundableNow", service.refundableNow(b));
     m.addAttribute("refundCutoffHours", AppConstants.REFUND_CUTOFF_HOURS);

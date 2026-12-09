@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Thu phí tự động')}"></head>
+<body class="sn-app sn-admin-accounts">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<nav th:replace="~{admin-nav :: menu}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><h1>Thu phí duy trì tự động</h1>
+<p>Kết nối tài khoản nhận phí của Sân Nhà với SePay. Chủ sân chuyển khoản bằng mã QR của khoản phí (nội dung <code>SN PHI …</code>) là khoản phí được ghi nhận đã thu ngay, quyền quản lý sân mở lại nếu đang chờ phí. Chuyển thiếu hoặc không có mã thì để admin xác nhận bằng tay như trước.</p>
+<a th:href="@{/admin/revenue/settings}">Cấu hình phí và ngân hàng hệ thống</a> · <a th:href="@{/admin/revenue}">Thu phí chủ sân</a></section>
+<section th:replace="~{payment-parts :: connection('/admin/payments', 'phí duy trì')}"></section>
+<section class="admin-card"><div th:replace="~{payment-parts :: guide('Có tiền vào')}"></div></section>
+<section th:replace="~{payment-parts :: log(true)}"></section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:replace="~{payment-parts :: copy}"></script>
+</body>
+</html>

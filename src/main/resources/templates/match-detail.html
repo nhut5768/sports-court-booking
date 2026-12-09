@@ -117,6 +117,8 @@
         </dl>
       </div>
       <p class="muted small" th:text="${m.ownerHosted()} ? 'Đây là tài khoản của chủ sân, không phải của Sân Nhà.' : 'Đây là tài khoản của chủ kèo, không phải của Sân Nhà. Chỉ chuyển khi bạn chắc chắn sẽ đi chơi.'"></p>
+      <p class="payment-status-auto" th:if="${autoPay}">Chủ sân bật xác nhận tự động: chuyển khoản đúng số tiền và nội dung trên là bạn vào kèo sau vài giây, trang này tự cập nhật.</p>
+      <div hidden th:if="${autoPay}" data-auto-pay-watch th:attr="data-state-url=@{/matches/{id}/state(id=${m.id})},data-state=${membership.status}"></div>
       <form th:if="${membership.status == 'AWAITING_PAYMENT'}" method="post" th:action="@{/matches/{id}/pay(id=${m.id})}"><button class="btn btn-primary" type="submit">Tôi đã chuyển tiền</button></form>
     </section>
   </section>
@@ -168,5 +170,6 @@
   </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script src="/vendor/payment-watch.js" defer th:if="${autoPay != null and autoPay and payment != null}"></script>
 </body>
 </html>
