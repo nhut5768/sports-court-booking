@@ -6,8 +6,13 @@
 <main id="main-content" class="container page-space admin-shell">
 <div th:replace="~{fragments :: flash}"></div>
 <section class="admin-heading"><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Kèo giao lưu</h1>
-<p th:text="|Mở kèo trên sân của bạn để khách lẻ ghép nhóm. Các giờ của kèo được giữ như lịch khóa nên khách khác không đặt trùng. Tiền sân của cả khung giờ chia đều cho số người chơi; người chơi giữ chỗ rồi chuyển phần của mình vào tài khoản nhận tiền của bạn trong ${payMinutes} phút, bạn xác nhận đã nhận tiền là họ vào kèo. Người rời kèo trước giờ chơi từ ${cutoffHours} tiếng được hoàn ${refundPercent}%; bạn đóng kèo thì hoàn toàn bộ cho người đã chuyển.|"></p>
-<p>Mở kèo xong, mọi khách trên Sân Nhà nhận thông báo gợi ý để vào tham gia.</p>
+<p>Mở kèo trên sân của bạn để khách lẻ ghép nhóm và chia đều tiền sân.</p>
+<details class="policy-note"><summary>Kèo giao lưu hoạt động thế nào?</summary><ol>
+<li>Bạn chọn sân, ngày, khung giờ và số người. Các giờ này được giữ như lịch khóa nên khách khác không đặt trùng.</li>
+<li>Mọi khách trên Sân Nhà nhận thông báo gợi ý để vào tham gia.</li>
+<li th:text="|Người chơi giữ chỗ rồi chuyển phần tiền sân của mình (cả người đi cùng) vào tài khoản nhận tiền của bạn trong ${payMinutes} phút. Bạn bấm “Đã nhận tiền” trên trang kèo là họ vào kèo.|"></li>
+<li th:text="|Người rời kèo trước giờ chơi từ ${cutoffHours} tiếng được hoàn ${refundPercent}%; bạn đóng kèo thì hoàn toàn bộ cho người đã chuyển. Khoản hoàn hiện ở mục Hoàn tiền cho khách.|"></li>
+</ol></details>
 <a th:href="@{/matches}">Xem trang kèo của khách</a> · <a th:href="@{/owner(view='calendar')}">Lịch đặt</a></section>
 
 <section class="admin-card" id="new-match"><h2>Mở kèo mới</h2>

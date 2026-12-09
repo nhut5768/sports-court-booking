@@ -1,6 +1,12 @@
 <!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Hoàn tiền cho khách')}"></head><body class="sn-app sn-account"><header th:replace="~{fragments :: siteHeader}"></header><main id="main-content" class="container page-space admin-shell"><div th:replace="~{fragments :: flash}"></div>
 <section class="admin-heading"><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Hoàn tiền cho khách</h1>
-<p th:text="|Khách hủy đơn đã thanh toán trước giờ chơi từ ${cutoffHours} tiếng được hoàn ${refundPercent}%; bạn hủy đơn thì hoàn toàn bộ. Bạn tự chuyển khoản lại cho khách trong vòng ${deadlineHours} giờ kể từ khi khách gửi tài khoản nhận, rồi bấm “Đã hoàn tiền” trên trang đơn để khách được thông báo.|"></p>
+<p th:text="|Chuyển khoản lại cho khách trong vòng ${deadlineHours} giờ kể từ khi khách gửi tài khoản, rồi bấm “Đã hoàn tiền” để khách được thông báo. Khoản quá hạn được tô đỏ.|"></p>
+<details class="policy-note"><summary>Khi nào phải hoàn tiền?</summary><ul>
+<li th:text="|Khách hủy đơn đã thanh toán trước giờ chơi từ ${cutoffHours} tiếng: hoàn ${refundPercent}%. Hủy muộn hơn: không hoàn.|"></li>
+<li>Bạn hủy đơn hoặc đóng kèo: hoàn toàn bộ số khách đã chuyển.</li>
+<li>Chưa từng nhận được tiền của khách: bấm “Chưa nhận được tiền” thay vì hoàn.</li>
+<li>Bấm “Xử lý / mã QR” để mở mã QR có sẵn đúng số tiền và tài khoản của khách.</li>
+</ul></details>
 <a th:href="@{/owner}">Quản lý sân</a> · <a th:href="@{/owner(view='bookings')}">Đơn đặt</a> · <a th:href="@{/owner/matches}">Kèo giao lưu</a></section>
 <section class="admin-card" id="open-refunds"><h2 th:text="|Cần hoàn · ${openRefunds.size()} đơn|"></h2>
 <div class="table-responsive"><table class="table"><thead><tr><th>Đơn</th><th>Khách</th><th>Số tiền hoàn</th><th>Tài khoản nhận</th><th>Hạn hoàn</th><th>Trạng thái</th><th></th></tr></thead><tbody>

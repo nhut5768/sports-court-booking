@@ -29,6 +29,46 @@
   </div>
 
   <div th:replace="~{fragments :: flash}"></div>
+  <!-- Việc cần làm: mọi việc đang chờ chủ sân, xếp việc gấp lên trước -->
+  <section th:if="${workspaceView=='overview' and ownerTasks != null}" id="todo" class="surface todo-panel" aria-labelledby="todo-title" th:with="t=${ownerTasks}">
+    <div class="todo-head">
+      <div>
+        <p class="eyebrow text-green">VIỆC CẦN LÀM</p>
+        <h2 id="todo-title" th:text="${t.total() > 0} ? |${t.total()} việc đang chờ bạn| : 'Không có việc nào đang chờ'"></h2>
+      </div>
+      <span th:if="${t.overdueRefunds() > 0 or t.feesOverdue > 0}" class="todo-urgent-tag"><svg th:replace="~{fragments :: icon('alert')}"></svg>Có việc quá hạn</span>
+    </div>
+    <p th:if="${t.total() == 0}" class="muted mb-0">Bạn đã xử lý hết: không có đơn chờ xác nhận tiền, khoản hoàn tiền hay phí đến hạn.</p>
+    <div class="todo-list" th:if="${t.total() > 0}">
+      <a class="todo-item urgent" th:if="${t.overdueRefunds() > 0}" th:href="@{/owner/refunds}">
+        <svg th:replace="~{fragments :: icon('refund')}"></svg>
+        <span><strong th:text="|${t.overdueRefunds()} khoản hoàn tiền đã quá hạn 48 giờ|"></strong><small>Chuyển khoản cho khách ngay rồi bấm “Đã hoàn tiền”.</small></span><b>Hoàn tiền →</b>
+      </a>
+      <a class="deposit-alert"
+         th:if="${depositAlerts != null and depositAlerts > 0}"
+         th:href="@{/owner(view='bookings',status='DEPOSIT_SENT', from=${depositFrom}, to=${depositTo})} + '#owner-bookings'">
+        <svg th:replace="~{fragments :: icon('receipt')}"></svg>
+        <span><strong th:text="|${depositAlerts} đơn báo đã chuyển khoản|"></strong><small>Kiểm tra tài khoản ngân hàng rồi bấm “Đã nhận tiền”.</small></span><b>Xác nhận →</b>
+      </a>
+      <a class="todo-item" th:if="${t.matchPayments > 0}" th:href="@{/owner/matches}">
+        <svg th:replace="~{fragments :: icon('users')}"></svg>
+        <span><strong th:text="|${t.matchPayments} người chơi kèo báo đã chuyển tiền|"></strong><small>Mở kèo, đối chiếu tài khoản rồi bấm “Đã nhận tiền”.</small></span><b>Xem kèo →</b>
+      </a>
+      <a class="todo-item" th:if="${t.allRefunds() > t.overdueRefunds()}" th:href="@{/owner/refunds}">
+        <svg th:replace="~{fragments :: icon('refund')}"></svg>
+        <span><strong th:text="|${t.allRefunds() - t.overdueRefunds()} khoản hoàn tiền đang chờ|"></strong><small>Chờ khách nhập tài khoản hoặc chờ bạn chuyển khoản trong 48 giờ.</small></span><b>Hoàn tiền →</b>
+      </a>
+      <a th:each="f:${openFees}" class="deposit-alert todo-fee" th:classappend="${f.overdueAt(feeNow)?'urgent':''}" th:href="@{/owner/fees/{id}(id=${f.id})}">
+        <svg th:replace="~{fragments :: icon('wallet')}"></svg>
+        <span><strong th:text="|Phí duy trì tháng ${f.monthKey}: ${T(vn.uth.court.Vnd).format(f.amount)}|"></strong>
+        <small th:text="${f.status=='REPORTED'?'Đã báo chuyển khoản, chờ Sân Nhà xác nhận':(f.overdueAt(feeNow)?'Quá hạn ':'Hạn nộp ')+#temporals.format(f.dueAt,'dd/MM/yyyy')+' · thanh toán để tránh bị khóa tài khoản'}"></small></span><b th:text="${f.status=='REPORTED'} ? 'Xem →' : 'Nộp phí →'"></b>
+      </a>
+      <a class="todo-item" th:if="${t.bankMissing}" th:href="@{/account} + '#bank'">
+        <svg th:replace="~{fragments :: icon('settings')}"></svg>
+        <span><strong>Chưa có tài khoản nhận thanh toán</strong><small>Khách không thể quét QR thanh toán cho đến khi bạn cập nhật.</small></span><b>Cập nhật →</b>
+      </a>
+    </div>
+  </section>
   <!-- Bộ lọc -->
   <section th:if="${workspaceView=='overview'}" class="owner-stat-grid" aria-label="Tổng quan">
 
@@ -49,7 +89,7 @@
     </article>
 
     <article class="owner-stat-card">
-      <span class="owner-stat-label">Cọc chờ xác nhận</span>
+      <span class="owner-stat-label">Thanh toán chờ xác nhận</span>
 
       <strong th:text="${insights.pendingCount}"></strong>
 
@@ -181,35 +221,12 @@
   </details></section>
 
 
-  <!-- Yêu cầu hoàn tiền: chủ sân phải chuyển trong 48 giờ -->
-  <!-- Phí duy trì tài khoản chưa thanh toán -->
-  <a th:each="f:${openFees}" class="deposit-alert" th:classappend="${f.overdueAt(feeNow)?'':'deposit-alert-muted'}" th:href="@{/owner/fees/{id}(id=${f.id})}">
-    <strong th:text="|Phí duy trì tháng ${f.monthKey}: ${T(vn.uth.court.Vnd).format(f.amount)}|"></strong>
-    <span th:text="${f.status=='REPORTED'?'Đã báo chuyển khoản, chờ Sân Nhà xác nhận':(f.overdueAt(feeNow)?'Quá hạn ':'Hạn nộp ')+#temporals.format(f.dueAt,'dd/MM/yyyy')+' · thanh toán để tránh bị khóa tài khoản →'}"></span>
-  </a>
-
-  <section class="surface refund-queue mb-3" th:if="${openRefunds != null and !openRefunds.isEmpty()}" aria-labelledby="refund-queue-title">
-    <p class="eyebrow text-green">HOÀN TIỀN CHO KHÁCH</p>
-    <h2 id="refund-queue-title" th:text="|${openRefunds.size()} khoản cần xử lý|"></h2>
-    <a th:each="b:${openRefunds}" class="deposit-alert" th:classappend="${b.refundOverdue()?'':'deposit-alert-muted'}" th:href="@{/owner/bookings/{id}(id=${b.id})} + '#refund'">
-      <strong th:text="|#${b.id} · ${b.customer.name} · ${T(vn.uth.court.Vnd).format(b.refundAmount)}|"></strong>
-      <span th:text="${b.refundDueAt == null ? b.refundLabel() : b.refundLabel() + ' · hạn ' + #temporals.format(b.refundDueAt, 'HH:mm dd/MM/yyyy') + ' →'}"></span>
-    </a>
-  </section>
-
-  <!-- Thông báo khách đã chuyển khoản -->
+  <!-- Trang đơn đặt: nhắc đơn khách báo đã chuyển khoản -->
   <a class="deposit-alert"
-     th:if="${depositAlerts != null and depositAlerts > 0}"
+     th:if="${workspaceView=='bookings' and depositAlerts != null and depositAlerts > 0}"
      th:href="@{/owner(view='bookings',status='DEPOSIT_SENT', from=${depositFrom}, to=${depositTo})} + '#owner-bookings'">
     <strong th:text="|${depositAlerts} đơn báo đã chuyển khoản|"></strong>
     <span>Kiểm tra tài khoản ngân hàng và xác nhận đã nhận tiền →</span>
-  </a>
-
-  <a class="deposit-alert deposit-alert-muted"
-     th:if="${viewer != null and !viewer.canReceiveDeposit()}"
-     th:href="@{/account} + '#bank'">
-    <strong>Chưa có tài khoản nhận thanh toán</strong>
-    <span>Khách không thể quét QR thanh toán cho đến khi bạn cập nhật →</span>
   </a>
 
   <!-- Các chỉ số -->

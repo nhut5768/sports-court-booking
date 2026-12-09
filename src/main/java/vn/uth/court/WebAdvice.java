@@ -12,6 +12,7 @@ public class WebAdvice {
   private final BookingService bookings;
   private final BookingRepository bookingRepo;
   private final NotificationRepository notifications;
+  @org.springframework.beans.factory.annotation.Autowired private WorkspaceTasks tasks;
 
   public WebAdvice(
       AccountService accounts, CourtMessagingService chat,
@@ -30,7 +31,8 @@ public class WebAdvice {
     String path=request.getRequestURI().substring(request.getContextPath().length());
     // REST/SSE responses do not render template attributes, including after stream revocation.
     if(path.equals("/api/messages")||path.startsWith("/api/messages/"))return;
-    m.addAttribute("workspaceMode",path.startsWith("/owner")||path.startsWith("/admin")||path.startsWith("/account"));
+    boolean workspace=path.startsWith("/owner")||path.startsWith("/admin")||path.startsWith("/account");
+    m.addAttribute("workspaceMode",workspace);
     m.addAttribute("today", bookings.today());
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);
@@ -39,6 +41,9 @@ public class WebAdvice {
       m.addAttribute("viewer", viewer);
       m.addAttribute("chatUnreadCount", viewer.isAdmin() ? 0L : chat.totalUnread(p.getName()));
       m.addAttribute("unreadNotifications", notifications.countByAccountIdAndReadAtIsNull(viewer.getId()));
+      // Việc đang chờ xử lý: số trên menu quản lý và danh sách "Việc cần làm".
+      if (workspace && viewer.isOwner()) m.addAttribute("ownerTasks", tasks.owner(viewer));
+      if (workspace && viewer.isAdmin()) m.addAttribute("adminTasks", tasks.admin());
       if (viewer.isOwner()) {
         // Số đơn khách báo đã chuyển cọc, chờ chủ sân xác nhận
         m.addAttribute(
