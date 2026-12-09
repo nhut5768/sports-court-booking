@@ -246,22 +246,28 @@ class RefundIntegrationTest {
   }
 
   @Test
-  void adminSeesRefundsPastTheFortyEightHourDeadline() throws Exception {
+  void ownerHandlesRefundsFromTheirOwnPageNotTheAdmin() throws Exception {
     List<Booking> rows = paid(List.of(10), true);
     long id = rows.get(0).getId();
+    List<Booking> done = paid(List.of(12), true);
     service.cancel(id, guest, bank());
-    assertThat(service.refundsForAdmin(false, 0).getContent()).extracting(Booking::getId).containsExactly(id);
-    assertThat(service.refundsForAdmin(true, 0).getContent()).isEmpty();
-    clock.instant = clock.instant.plus(Duration.ofHours(48));
-    assertThat(service.refundsForAdmin(true, 0).getContent()).isEmpty();
-    clock.instant = clock.instant.plusSeconds(60);
-    assertThat(service.refundsForAdmin(true, 0).getContent()).extracting(Booking::getId).containsExactly(id);
-    mvc.perform(get("/admin/refunds").param("overdue", "true").with(user(admin.getEmail()).roles("ADMIN")))
-        .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("#" + id + " · " + court.getName())));
-    mvc.perform(get("/admin/refunds").with(user(owner.getEmail()).roles("OWNER")))
-        .andExpect(status().isForbidden());
-    service.markRefunded(id, owner);
-    assertThat(service.refundsForAdmin(true, 0).getContent()).isEmpty();
+    service.cancel(done.get(0).getId(), guest, bank());
+    service.markRefunded(done.get(0).getId(), owner);
+    String page = mvc.perform(get("/owner/refunds").with(user(owner.getEmail()).roles("OWNER")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    assertThat(page).contains("Cần hoàn · 1 đơn", "#" + id + " · " + court.getName(), "90.900 VNĐ", "VCB · 9988776655 · TRAN THI B",
+        "/owner/bookings/" + id + "#refund", "Đã hoàn tiền", "trong vòng 48 giờ");
+    assertThat(service.settledRefundsForOwner(owner.getId())).extracting(Booking::getId).containsExactly(done.get(0).getId());
+    Account otherOwner = account("owner2", "OWNER");
+    mvc.perform(get("/owner/refunds").with(user(otherOwner.getEmail()).roles("OWNER"))).andExpect(status().isOk())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Không có khoản hoàn tiền nào đang chờ.")))
+        .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("9988776655"))));
+    mvc.perform(get("/owner/refunds").with(user(guest.getEmail()).roles("CUSTOMER"))).andExpect(status().isForbidden());
+    mvc.perform(get("/owner").with(user(owner.getEmail()).roles("OWNER")))
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/owner/refunds\"")));
+    // hoàn tiền là việc của chủ sân: admin không có trang hay menu hoàn tiền
+    mvc.perform(get("/admin/refunds").with(user(admin.getEmail()).roles("ADMIN"))).andExpect(status().isNotFound());
+    mvc.perform(get("/admin").with(user(admin.getEmail()).roles("ADMIN")))
+        .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("refunds"))));
   }
 }

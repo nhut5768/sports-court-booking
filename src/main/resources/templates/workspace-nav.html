@@ -10,6 +10,7 @@
   <a th:href="@{/owner(view='calendar')}" data-view="calendar" title="Lịch đặt"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Lịch đặt</span></a>
   <a th:href="@{/owner(view='bookings')}" data-view="bookings" title="Đơn đặt"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Đơn đặt</span></a>
   <a th:href="@{/owner/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('bell')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
+  <a th:href="@{/owner/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Hoàn tiền cho khách</span></a>
   <a th:href="@{/owner(view='revenue')}" data-view="revenue" title="Doanh thu"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Doanh thu</span></a>
   <a th:href="@{/owner/fees}" title="Phí hệ thống"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Phí hệ thống</span></a>
   <a th:href="@{/account}" title="Cài đặt"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Cài đặt</span></a>
@@ -18,7 +19,6 @@
   <a th:href="@{/admin}" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span></a>
   <a th:href="@{/admin/accounts}" title="Tài khoản"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Tài khoản</span></a>
   <a th:href="@{/admin/owners}" title="Duyệt chủ sân"><svg th:replace="~{fragments :: icon('check')}"></svg><span>Duyệt chủ sân</span></a>
-  <a th:href="@{/admin/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Hoàn tiền</span></a>
   <a th:href="@{/admin/revenue}" title="Doanh thu hệ thống"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Doanh thu hệ thống</span></a>
   <a th:href="@{/admin/revenue/settings}" title="Cấu hình phí"><svg th:replace="~{fragments :: icon('court')}"></svg><span>Cấu hình phí</span></a>
   <a th:href="@{/admin/audit}" title="Nhật ký"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Nhật ký</span></a>

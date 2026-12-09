@@ -602,11 +602,8 @@ public class BookingService {
   }
 
   @Transactional(readOnly = true)
-  public org.springframework.data.domain.Page<Booking> refundsForAdmin(boolean overdueOnly, int page) {
-    var pageable = org.springframework.data.domain.PageRequest.of(Math.max(0, page), 30);
-    return overdueOnly
-        ? bookings.overdueRefunds(Booking.REFUND_REQUESTED, now(), pageable)
-        : bookings.openRefunds(List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED), pageable);
+  public List<Booking> settledRefundsForOwner(Long ownerId) {
+    return bookings.settledRefundsForOwner(ownerId, List.of(Booking.REFUND_DONE, Booking.REFUND_NOT_RECEIVED), org.springframework.data.domain.PageRequest.of(0, 30));
   }
 
   private void notifyOwner(Booking b, String message) {
