@@ -77,17 +77,18 @@ public class AiIntentClient {
     log.info("AI configuration: provider={} keyPresent={} modelPresent={} code={}",provider.name(),
         provider.keyConfigured(),modelConfigured,configurationReason()==null?"READY":configurationReason().name());
   }
+  static boolean validGeminiModel(String model) {
+    return model != null && model.matches("gemini-[A-Za-z0-9.-]{1,70}");
+  }
   static URI geminiEndpoint(String model) {
-    if (model == null || !model.matches("gemini-[A-Za-z0-9.-]{1,70}"))
+    if (!validGeminiModel(model))
       throw new IllegalArgumentException("GEMINI_MODEL không hợp lệ.");
     return URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent");
   }
+  /** Null for a missing or invalid model: never logs raw environment values or stops the website starting. */
   private static URI configuredEndpoint(String model) {
-    try { return geminiEndpoint(model == null ? null : model.strip()); }
-    catch (IllegalArgumentException ex) {
-      // Do not log raw environment values or prevent the website from starting.
-      return null;
-    }
+    String trimmed = model == null ? null : model.strip();
+    return validGeminiModel(trimmed) ? geminiEndpoint(trimmed) : null;
   }
   public boolean available() {
     return configurationReason()==null;

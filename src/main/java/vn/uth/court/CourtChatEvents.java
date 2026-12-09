@@ -46,21 +46,23 @@ public class CourtChatEvents {
   }
   @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
   public void deleted(AdminAccountService.Deleted event) {
-    for(var s:subscribers)if(s.accountId==event.accountId()){
+    for(var s:snapshot())if(s.accountId==event.accountId()){
       try{s.session.invalidate();}catch(IllegalStateException ignored){}
       close(s);
     }
   }
   @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
   public void committed(CourtMessagingService.Changed event) {
-    for(var s:subscribers) if(s.accountId==event.customerId()||s.accountId==event.ownerId())
+    for(var s:snapshot()) if(s.accountId==event.customerId()||s.accountId==event.ownerId())
       send(s,"message",Map.of("conversationId",event.conversationId()));
   }
   @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
   public void read(CourtMessagingService.ReadChanged event) {
-    for(var s:subscribers)if(s.accountId==event.accountId())send(s,"read",Map.of("conversationId",event.conversationId()));
+    for(var s:snapshot())if(s.accountId==event.accountId())send(s,"read",Map.of("conversationId",event.conversationId()));
   }
-  private void ping() { for(var s:subscribers)send(s,"heartbeat",Map.of("connected",true)); }
+  /** Sending may close (and remove) a subscription, so loops work on a copy of the set. */
+  private java.util.List<Subscription> snapshot() { return java.util.List.copyOf(subscribers); }
+  private void ping() { for(var s:snapshot())send(s,"heartbeat",Map.of("connected",true)); }
   private void close(Subscription s) {
     subscribers.remove(s);
     // A disconnected servlet stream may already have completed on another thread.
@@ -71,5 +73,5 @@ public class CourtChatEvents {
     try { s.emitter.send(SseEmitter.event().name(type).data(data)); }
     catch(IOException|IllegalStateException ex){close(s);}
   }
-  @PreDestroy public void stop() { heartbeat.shutdownNow();for(var s:subscribers)close(s);subscribers.clear(); }
+  @PreDestroy public void stop() { heartbeat.shutdownNow();for(var s:snapshot())close(s);subscribers.clear(); }
 }

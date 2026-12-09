@@ -38,7 +38,7 @@ public class AssistantFlowService {
  public ObjectNode apply(ObjectNode previous,String field,String value){
   if(field==null||value==null)throw new IllegalArgumentException();
   ObjectNode c=previous==null?empty():previous.deepCopy();
-  switch(field==null?"":field){
+  switch(field){
    case "sport"->{if(!AppConstants.SPORTS.contains(value))throw new IllegalArgumentException();c.put("sport",value);}
    case "area"->{if("*".equals(value)){c.remove("area");c.put("allAreas",true);}else{if(!AssistantSearchService.validArea(value))throw new IllegalArgumentException();c.put("area",value);c.put("allAreas",false);}}
    case "date"->{LocalDate date=parseDate(value);booking.checkDate(date);c.put("date",date.toString());}
@@ -77,7 +77,7 @@ public class AssistantFlowService {
   if(step!=null&&step.field().equals("budget")){
    if(n.matches("\\d{1,9}"))return Optional.of(new Command("set","budget",n));
   }
-  if(((step!=null&&step.field().equals("hours"))||(n.contains("h")&&criteria!=null&&criteria.hasNonNull("date")))&&n.matches("\\d{1,2}(?:h)?(?:,\\s*\\d{1,2}(?:h)?)*"))return Optional.of(new Command("set","hours",n.replace("h","").replace(" ","")));
+  if(((step!=null&&step.field().equals("hours"))||(n.contains("h")&&criteria!=null&&criteria.hasNonNull("date")))&&n.matches("\\d{1,2}+h?+(?:,\\s*+\\d{1,2}+h?+)*+"))return Optional.of(new Command("set","hours",n.replace("h","").replace(" ","")));
   return Optional.empty();
  }
 }

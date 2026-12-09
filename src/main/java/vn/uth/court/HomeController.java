@@ -21,16 +21,34 @@ public class HomeController {
   private final CourtImageRepository images;
   private final BookingService service;
   private final ReviewService reviews;
+  private final String publicUrl;
 
   public HomeController(
       CourtRepository courts,
       CourtImageRepository images,
       BookingService service,
-      ReviewService reviews) {
+      ReviewService reviews,
+      @org.springframework.beans.factory.annotation.Value("${sannha.public-url:" + PageSeoAdvice.DEFAULT_PUBLIC_URL + "}") String publicUrl) {
     this.courts = courts;
     this.images = images;
     this.service = service;
     this.reviews = reviews;
+    this.publicUrl = PageSeoAdvice.normalize(publicUrl);
+  }
+
+  /** Search and link-preview text for a venue page: name, sport, place and the lowest hourly price. */
+  static String describe(Court court, List<Court> siblings) {
+    BigDecimal lowest = siblings.stream().map(Court::getMinPrice).filter(java.util.Objects::nonNull)
+        .min(BigDecimal::compareTo).orElse(court.getMinPrice());
+    var text = new StringBuilder(court.venueName()).append(": sân ").append(court.getSport().toLowerCase(java.util.Locale.ROOT));
+    if (court.getAddress() != null && !court.getAddress().isBlank()) text.append(" tại ").append(court.getAddress().strip());
+    if (court.getArea() != null && !court.getArea().isBlank()
+        && (court.getAddress() == null || !court.getAddress().contains(court.getArea()))) text.append(", ").append(court.getArea());
+    text.append('.');
+    if (siblings.size() > 1) text.append(' ').append(siblings.size()).append(" sân con.");
+    if (lowest != null) text.append(" Giá từ ").append(String.format(java.util.Locale.ROOT, "%,d", lowest.longValue()).replace(',', '.')).append("đ/giờ.");
+    text.append(" Xem lịch trống và đặt sân online trên Sân Nhà.");
+    return text.toString();
   }
 
   @GetMapping("/")
@@ -110,7 +128,12 @@ public class HomeController {
 
     model.addAttribute("court", court);
     List<Court> siblings=service.siblings(court);
-    model.addAttribute("venueCourt",service.loadDetails(siblings.get(0).getId()));
+    Court venueCourt=service.loadDetails(siblings.get(0).getId());
+    model.addAttribute("venueCourt",venueCourt);
+    model.addAttribute("pageDescription",describe(court,siblings));
+    if(!venueCourt.getImages().isEmpty())
+      model.addAttribute("pageImage",publicUrl+"/media/courts/"+venueCourt.getId()+"/"
+          +org.springframework.web.util.UriUtils.encodePathSegment(venueCourt.getImages().get(0).getStoredName(),java.nio.charset.StandardCharsets.UTF_8)+"?width=1440");
     int selectedGroup=group<0?Math.max(0,siblings.indexOf(siblings.stream().filter(c -> c.getId().equals(id)).findFirst().orElse(court)))/5:group;
     int groups=(siblings.size()+4)/5;
     if(selectedGroup>=groups)selectedGroup=Math.max(0,groups-1);
