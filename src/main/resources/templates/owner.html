@@ -71,6 +71,12 @@
         <span><strong>Chưa có tài khoản nhận thanh toán</strong><small>Khách không thể quét QR thanh toán cho đến khi bạn cập nhật.</small></span><b>Cập nhật →</b>
       </a>
     </div>
+    <div class="todo-list" th:if="${t.autoPayOff}">
+      <a class="todo-item" th:href="@{/owner/payments}">
+        <svg th:replace="~{fragments :: icon('wallet')}"></svg>
+        <span><strong>Bật xác nhận tiền tự động</strong><small>Kết nối SePay một lần, khoảng 5 phút: khách chuyển tiền đặt sân hay tiền kèo là đơn tự xác nhận, bạn không phải bấm “Đã nhận tiền”.</small></span><b>Thiết lập →</b>
+      </a>
+    </div>
   </section>
   <!-- Bộ lọc -->
   <section th:if="${workspaceView=='overview'}" class="owner-stat-grid" aria-label="Tổng quan">

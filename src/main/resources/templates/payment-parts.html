@@ -37,17 +37,17 @@
   <summary>Cài đặt trên SePay (một lần, khoảng 5 phút)</summary>
   <ol>
     <li>Đăng ký tài khoản tại <a href="https://my.sepay.vn/register" target="_blank" rel="noopener">my.sepay.vn</a>. Gói miễn phí nhận 50 giao dịch tiền vào mỗi tháng, nhiều hơn thì nâng gói trên SePay.</li>
-    <li>Vào <strong>Ngân hàng</strong> → <strong>Kết nối tài khoản</strong>, liên kết đúng tài khoản ngân hàng nhận tiền ở trên.</li>
-    <li>Bấm <strong>Bật: tạo khóa kết nối</strong> ở trang này và sao chép khóa.</li>
-    <li>Trên SePay vào <strong>Tích hợp WebHooks</strong> → <strong>Thêm webhooks</strong>:
+    <li>Vào <strong>Ngân hàng</strong>, liên kết đúng tài khoản ngân hàng nhận tiền ở trên.
+      <small class="d-block muted">MB, Vietcombank, ACB, TPBank…: dùng số tài khoản chính. BIDV và ngân hàng SePay ghi “Chỉ hỗ trợ VA”: SePay chỉ thấy tiền vào <strong>tài khoản ảo (VA)</strong>, hãy tạo VA trên SePay rồi dùng số VA làm tài khoản nhận tiền trên Sân Nhà.</small></li>
+    <li>Bấm <strong>Bật: tạo khóa kết nối</strong> ở trang này và sao chép khóa (khóa chỉ hiện một lần).</li>
+    <li>Trên SePay vào <strong>WebHooks</strong> → <strong>Thêm webhook</strong>:
       <ul>
-        <li>Bắt sự kiện: <strong th:text="${events}"></strong>; chọn tài khoản ngân hàng vừa liên kết.</li>
-        <li>Gọi đến URL: dán <strong>Địa chỉ webhook</strong> ở trên.</li>
-        <li>Là WebHooks xác thực thanh toán: <strong>Đúng</strong>. Bỏ qua nếu nội dung không có code thanh toán: <strong>Không</strong>.</li>
-        <li>Kiểu chứng thực: <strong>API Key</strong>, dán khóa vừa sao chép. Request content type: <strong>application/json</strong>.</li>
+        <li>Tab <strong>Cơ bản</strong>: bật <strong>Kích hoạt webhook</strong>; URL nhận webhook: dán <strong>Địa chỉ webhook</strong> ở trên; Loại giao dịch: <strong th:text="${events}"></strong>; Định dạng dữ liệu: <strong>JSON</strong>.</li>
+        <li>Tab <strong>Tài khoản</strong>: chọn <strong>Tuỳ chọn</strong> rồi chọn đúng tài khoản nhận tiền; bật <strong>Dùng để xác thực thanh toán</strong>; <strong>không</strong> bật “Chỉ gửi khi có mã thanh toán”.</li>
+        <li>Tab <strong>Bảo mật</strong>: Phương thức xác thực <strong>API Key</strong>, dán khóa vừa sao chép.</li>
       </ul>
     </li>
-    <li>Lưu lại. Giao dịch đầu tiên về sẽ hiện trong bảng bên dưới.</li>
+    <li>Bấm <strong>Cập nhật</strong>. Chuyển thử một khoản nhỏ: dòng “Lần SePay gửi gần nhất” ở trên hiện giờ nhận và giao dịch hiện trong bảng bên dưới.</li>
   </ol>
 </details>
 
