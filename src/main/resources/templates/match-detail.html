@@ -36,10 +36,16 @@
         <form th:if="${signedIn and view.open() and !myRefundDue and (membership == null or membership.status == 'LEFT' or membership.status == 'EXPIRED')}" class="match-join" method="post" th:action="@{/matches/{id}/join(id=${m.id})}">
           <label for="join-message">Lời nhắn cho chủ kèo (không bắt buộc)</label>
           <textarea id="join-message" name="message" maxlength="300" rows="2" placeholder="Ví dụ: mình chơi trình trung bình"></textarea>
-          <small th:if="${m.prepay()}" class="muted" th:text="|Giữ chỗ xong bạn có ${payMinutes} phút để chuyển ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ; quá hạn chỗ sẽ nhường cho người khác.|"></small>
+          <label th:if="${maxGuests > 0}" for="join-guests">Người đi cùng</label>
+          <select th:if="${maxGuests > 0}" id="join-guests" name="guests" class="form-select">
+            <option th:each="g : ${#numbers.sequence(0, maxGuests)}" th:value="${g}"
+                    th:text="${g == 0} ? |Chỉ mình tôi${m.prepay() ? ' · ' + #numbers.formatInteger(m.costPerPerson,1,'POINT') + 'đ' : ''}| : |Tôi và ${g} người đi cùng (${g + 1} chỗ${m.prepay() ? ' · ' + #numbers.formatInteger(m.costPerPerson * (g + 1),1,'POINT') + 'đ' : ''})|"></option>
+          </select>
+          <small th:if="${maxGuests > 0}" class="muted">Mỗi người đi cùng chiếm một chỗ và trả một phần tiền sân như bạn; bạn giữ chỗ và thanh toán cho cả nhóm.</small>
+          <small th:if="${m.prepay()}" class="muted" th:text="|Giữ chỗ xong bạn có ${payMinutes} phút để chuyển tiền cho cả nhóm (${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ mỗi người); quá hạn chỗ sẽ nhường cho người khác.|"></small>
           <button class="btn btn-primary" type="submit" th:text="${m.prepay()} ? 'Giữ chỗ và thanh toán' : 'Tham gia kèo'"></button>
         </form>
-        <p th:if="${membership != null and membership.status != 'LEFT'}" class="match-state" th:text="${membership.statusLabel()}"></p>
+        <p th:if="${membership != null and membership.status != 'LEFT'}" class="match-state" th:text="${membership.statusLabel()} + (${membership.guests > 0} ? ' · bạn và ' + ${membership.guests} + ' người đi cùng (' + ${membership.seats()} + ' chỗ)' : '')"></p>
         <p th:if="${m.prepay() and membership != null and membership.status == 'PENDING'}" class="muted small match-hint" th:text="|Khi chủ kèo nhận bạn, số tài khoản và mã QR của chủ kèo sẽ hiện ngay tại đây. Bạn có ${payMinutes} phút để chuyển ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ giữ chỗ.|"></p>
         <p th:if="${membership != null and membership.forfeited}" class="match-money">Bạn rời kèo sát giờ chơi nên số tiền đã chuyển không được hoàn.</p>
         <th:block th:if="${membership != null and #lists.contains({'PENDING','AWAITING_PAYMENT','PAYMENT_SENT','ACCEPTED'}, membership.status)}">
@@ -120,7 +126,8 @@
     <p class="muted" th:if="${#lists.isEmpty(members)}">Chưa có ai.</p>
     <ul th:if="${!#lists.isEmpty(members)}">
       <li th:each="p : ${members}">
-        <strong th:text="${p.displayName()}"></strong>
+        <strong th:text="${p.partyLabel()}"></strong>
+        <small th:if="${p.guests > 0}" class="muted" th:text="|${p.seats()} chỗ|"></small>
         <span class="match-state" th:text="${p.statusLabel()}"></span>
         <q th:if="${host and p.message != null}" th:text="${p.message}"></q>
         <small th:if="${host and p.status == 'AWAITING_PAYMENT' and p.paymentDueAt != null}" class="muted" th:text="|hạn chuyển ${#temporals.format(p.paymentDueAt,'HH:mm dd/MM')}|"></small>
@@ -131,7 +138,7 @@
         </span>
         <div th:if="${host and refundStates.containsKey(p.id)}" class="match-refund-row" th:with="rs=${refundStates.get(p.id)}">
           <span class="match-money" th:classappend="${rs == 'REQUESTED' and p.refundOverdue(now)} ? 'match-warning'"
-                th:text="|${refundLabels.get(p.id)} · ${#numbers.formatInteger(p.refundAmount != null ? p.refundAmount : m.costPerPerson,1,'POINT')}đ|"></span>
+                th:text="|${refundLabels.get(p.id)} · ${#numbers.formatInteger(T(vn.uth.court.PlayMatchService).owed(m, p),1,'POINT')}đ|"></span>
           <th:block th:if="${rs == 'REQUESTED'}">
             <small class="muted d-block" th:text="|Hạn hoàn ${#temporals.format(p.refundDueAt,'HH:mm dd/MM/yyyy')} · ${banks.get(p.refundBankCode)} · ${p.refundAccountNo} · ${p.refundAccountName}|"></small>
             <img th:if="${refundQrs.containsKey(p.id)}" class="match-refund-qr" th:src="${refundQrs.get(p.id)}" width="160" height="160" alt="Mã QR chuyển khoản hoàn tiền cho người chơi" referrerpolicy="no-referrer">
