@@ -26,9 +26,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("mysql")
 @Testcontainers(disabledWithoutDocker = true)
 class MysqlBookingIT {
+  /**
+   * Production chạy Flyway rồi Hibernate ddl-auto=validate trên MySQL; khởi động context ở đây kiểm tra đúng điều đó.
+   * CI truyền -Dsannha.mysql.image bằng phiên bản MySQL trong deploy/compose.yaml để giống production.
+   */
   @Container
   static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+      new MySQLContainer<>(org.testcontainers.utility.DockerImageName.parse(System.getProperty("sannha.mysql.image", "mysql:8.4"))
+              .asCompatibleSubstituteFor("mysql"))
           .withDatabaseName("sports_court_booking")
           .withUsername("court_app")
           .withPassword("test-pass");

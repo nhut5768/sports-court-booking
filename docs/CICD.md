@@ -7,7 +7,8 @@ Pipeline: [.github/workflows/cicd.yml](../.github/workflows/cicd.yml)
 
 ```
 push / PR ─┬─► 1. Kiểm thử (mvnw verify) ──────────────┬─► 2. Build image ──► 3. Triển khai ──► 4. Kiểm tra sau triển khai
-           └─► 1b. Bảo mật (SonarCloud, Quality Gate) ─┘   Docker, đóng gói    (cần duyệt)       /health, /, /login
+           ├─► 1a. Schema trên MySQL (Flyway+validate) ┤   Docker, đóng gói    (cần duyệt)       đúng bản vừa deploy,
+           └─► 1b. Bảo mật (SonarCloud, Quality Gate) ─┘                                         /health, /, /login
                                   │
                                   │  lỗi ở bất kỳ bước nào
                                   ▼
@@ -22,6 +23,16 @@ push / PR ─┬─► 1. Kiểm thử (mvnw verify) ─────────
 | Push lên `main` | 1 + 1b → 2 → 3 → 4, lỗi thì báo Jira. Bước 3 chỉ chạy khi biến `CD_ENABLED = true` và có người bấm duyệt |
 | Chạy tay (Actions → CI/CD → Run workflow) | Như push lên `main`, cho nhánh được chọn |
 | Chạy tay, tích **simulate_failure** | Demo: bước kiểm thử cố ý lỗi → BUG `[DEMO]` xuất hiện trên Jira. Không build, không deploy |
+
+## Bước 1a: schema trên MySQL thật
+
+Test thường chạy trên H2 và để Hibernate tự tạo bảng, nên không thấy khi migration Flyway lệch với entity (ví dụ cột `CHAR` mà entity là `VARCHAR`). Production thì chạy Flyway rồi Hibernate `ddl-auto=validate` trên MySQL và dừng ngay nếu lệch. Lần deploy PR #64 đã hỏng vì vậy.
+
+Bước này chạy `MysqlBookingIT` bằng Testcontainers trên **đúng phiên bản MySQL trong `deploy/compose.yaml`**: chạy toàn bộ migration, khởi động ứng dụng với `validate`, rồi thử đặt sân đồng thời. Bước này phải qua thì mới build image. Bước kiểm tra cũng đòi test thực sự chạy (không chấp nhận "bỏ qua vì thiếu Docker").
+
+## Bước 4: kiểm tra sau triển khai
+
+`/health` trả `{"status":"UP","version":"<12 ký tự đầu của commit>"}`; CI gắn commit vào image lúc build (`APP_REVISION`). Bước 4 so `version` với commit vừa triển khai: nếu `ci-deploy.sh` đã rollback về bản cũ thì site vẫn sống nhưng sai bản, và bước này báo **đỏ**, kèm tạo BUG Jira.
 
 ## Bước 1b: kiểm tra bảo mật bằng SonarCloud
 
