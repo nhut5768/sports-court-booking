@@ -68,8 +68,8 @@ class MysqlBookingIT {
 
   @Test
   void flywaySchemaAllowsConcurrentBookingOnMysql() throws Exception {
-    Account owner = account("owner-mysql@test.vn", "OWNER");
-    Account guest = account("guest-mysql@test.vn", "CUSTOMER");
+    Account owner = account("owner-mysql@test.vn", "OWNER", "0900000001");
+    Account guest = account("guest-mysql@test.vn", "CUSTOMER", "0900000002");
     Court court = new Court();
     court.setName("Sân MySQL");
     court.setSport("Tennis");
@@ -108,11 +108,11 @@ class MysqlBookingIT {
     }
   }
 
-  private Account account(String email, String role) {
+  private Account account(String email, String role, String phone) {
     Account a = new Account();
     a.setName(email);
     a.setEmail(email);
-    a.setPhone("0900000000");
+    a.setPhone(phone); // số điện thoại là duy nhất (uk_accounts_phone)
     a.setPassword("unused");
     a.setRole(role);TestOwnerTerms.accept(a);
     return accounts.saveAndFlush(a);
