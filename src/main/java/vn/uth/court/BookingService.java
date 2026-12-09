@@ -769,6 +769,45 @@ public class BookingService {
     bookings.saveAndFlush(b);
   }
 
+  /**
+   * Chủ sân giữ các giờ của sân cho kèo giao lưu: cùng khóa sân và kiểm tra như khi khách đặt,
+   * rồi lưu thành lịch khóa gắn với kèo để khách khác không đặt trùng.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void holdForMatch(PlayMatch match, Account owner) {
+    Court c = lock(match.getCourt().getId());
+    requireOwner(c, owner);
+    LocalDate date = match.getPlayDate();
+    for (int hour = match.getStartHour(); hour < match.getEndHour(); hour++) {
+      bookings.findByActiveSlotKey(key(c.getId(), date, hour)).filter(this::holdExpired).ifPresent(b -> {
+        for (Booking member : group(b)) if (holdExpired(member)) expireHold(member);
+      });
+      assertBookable(c, date, hour);
+    }
+    for (int hour = match.getStartHour(); hour < match.getEndHour(); hour++) {
+      BlockedSlot b = new BlockedSlot();
+      b.setCourt(c);
+      b.setPlayDate(date);
+      b.setStartHour(hour);
+      b.setSlotKey(key(c.getId(), date, hour));
+      b.setMatch(match);
+      blocks.saveAndFlush(b);
+    }
+  }
+
+  /** Các sân con của chủ sân, mới nhất trước. */
+  @Transactional(readOnly = true)
+  public List<Court> courtsOf(Account owner) {
+    return courts.findByOwnerIdOrderByIdDesc(owner.getId());
+  }
+
+  /** Trả lại cho khách đặt các giờ kèo đang giữ (khi chủ sân đóng kèo). */
+  @Transactional
+  public void releaseMatch(PlayMatch match) {
+    blocks.deleteAll(blocks.findByMatchId(match.getId()));
+    blocks.flush();
+  }
+
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void toggleBlock(Long id, LocalDate date, int hour, Account owner) {
     Court c = lock(id);
@@ -777,6 +816,9 @@ public class BookingService {
     futureSlot(c, date, hour);
     String slotKey = key(id, date, hour);
     Optional<BlockedSlot> old = blocks.findBySlotKey(slotKey);
+    if (old.isPresent() && old.get().getMatch() != null) {
+      throw new IllegalArgumentException("Giờ này đang giữ cho kèo giao lưu. Đóng kèo nếu muốn mở lại giờ này.");
+    }
     if (old.isPresent()) {
       blocks.delete(old.get());
       return;

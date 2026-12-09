@@ -1,9 +1,13 @@
 package vn.uth.court;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** A request to join a match: PENDING until the host ACCEPTS or REJECTS it; an accepted player may LEAVE. */
+/**
+ * Chỗ của người chơi trong kèo: giữ chỗ chờ chuyển tiền (AWAITING_PAYMENT), báo đã chuyển (PAYMENT_SENT),
+ * chủ kèo xác nhận (ACCEPTED). PENDING/REJECTED chỉ còn ở kèo cũ do khách mở và duyệt.
+ */
 @Entity
 @Table(name = "play_match_members")
 public class PlayMatchMember {
@@ -19,6 +23,8 @@ public class PlayMatchMember {
   private LocalDateTime paidAt;
   private LocalDateTime refundedAt;
   @Column(nullable = false) private boolean forfeited;
+  /** Số chủ kèo phải hoàn khi người chơi rời sớm hoặc kèo bị đóng; null với kèo cũ (hoàn đủ phần đã chuyển). */
+  @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
 
   public Long getId() { return id; }
   public PlayMatch getMatch() { return match; }
@@ -31,7 +37,7 @@ public class PlayMatchMember {
   public String statusLabel() {
     return switch (status) {
       case "PENDING" -> "Chờ chủ kèo duyệt";
-      case "AWAITING_PAYMENT" -> "Chờ chuyển tiền";
+      case "AWAITING_PAYMENT" -> "Đang giữ chỗ, chờ chuyển tiền";
       case "PAYMENT_SENT" -> "Đã báo chuyển, chờ chủ kèo xác nhận";
       case "ACCEPTED" -> "Đã tham gia";
       case "EXPIRED" -> "Hết hạn chuyển tiền";
@@ -52,6 +58,8 @@ public class PlayMatchMember {
   public void setPaidAt(LocalDateTime v) { paidAt = v; }
   public LocalDateTime getRefundedAt() { return refundedAt; }
   public void setRefundedAt(LocalDateTime v) { refundedAt = v; }
+  public BigDecimal getRefundAmount() { return refundAmount; }
+  public void setRefundAmount(BigDecimal v) { refundAmount = v; }
   public boolean isForfeited() { return forfeited; }
   public void setForfeited(boolean v) { forfeited = v; }
   public String getMessage() { return message; }

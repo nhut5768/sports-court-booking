@@ -2,10 +2,14 @@ package vn.uth.court;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/** A customer's open invitation to play on a court they already booked ("kèo giao lưu"). */
+/**
+ * Kèo giao lưu: chủ sân mở kèo trên sân của mình, người chơi trả phần tiền sân chia đều để vào kèo.
+ * Kèo cũ do khách mở từ đơn đặt sân vẫn còn {@link #getBooking()}; kèo của chủ sân không gắn đơn nào.
+ */
 @Entity
 @Table(name = "play_matches")
 public class PlayMatch {
@@ -19,8 +23,15 @@ public class PlayMatch {
   }
 
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-  /** First hour of the booking group the match is anchored to. */
-  @OneToOne(optional = false, fetch = FetchType.EAGER) private Booking booking;
+  /** Kèo cũ của khách: giờ đầu của nhóm đơn. Kèo của chủ sân: null. */
+  @OneToOne(fetch = FetchType.EAGER) private Booking booking;
+  @ManyToOne(optional = false, fetch = FetchType.EAGER) private Court court;
+  @Column(nullable = false) private LocalDate playDate;
+  @Column(nullable = false) private int startHour;
+  /** Giờ kết thúc (không gồm), ví dụ 18–20 là hai giờ. */
+  @Column(nullable = false) private int endHour;
+  /** Tổng tiền sân của cả khung giờ, chia đều cho slotsNeeded người chơi. */
+  @Column(nullable = false, precision = 12, scale = 0) private BigDecimal totalAmount;
   @ManyToOne(optional = false, fetch = FetchType.EAGER) private Account host;
   @Column(nullable = false, length = 20) private String level;
   @Column(nullable = false) private int slotsNeeded;
@@ -38,6 +49,18 @@ public class PlayMatch {
   public Long getId() { return id; }
   public Booking getBooking() { return booking; }
   public void setBooking(Booking v) { booking = v; }
+  /** Kèo do chủ sân mở (không gắn đơn của khách). */
+  public boolean ownerHosted() { return booking == null; }
+  public Court getCourt() { return court; }
+  public void setCourt(Court v) { court = v; }
+  public LocalDate getPlayDate() { return playDate; }
+  public void setPlayDate(LocalDate v) { playDate = v; }
+  public int getStartHour() { return startHour; }
+  public void setStartHour(int v) { startHour = v; }
+  public int getEndHour() { return endHour; }
+  public void setEndHour(int v) { endHour = v; }
+  public BigDecimal getTotalAmount() { return totalAmount; }
+  public void setTotalAmount(BigDecimal v) { totalAmount = v; }
   public Account getHost() { return host; }
   public void setHost(Account v) { host = v; }
   public String getLevel() { return level; }

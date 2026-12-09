@@ -12,7 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Kèo giao lưu pages: public list/detail, host and player actions, and the match group chat API. */
+/** Kèo giao lưu pages: public list/detail with filters, the owner's match page, player and host actions, and the group chat API. */
 @Controller
 public class PlayMatchController {
   private final PlayMatchService service;
@@ -25,21 +25,37 @@ public class PlayMatchController {
 
   private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
 
+  /** Giá tối đa mỗi người nhập tự do: số nguyên dương hợp lệ, còn lại bỏ qua. */
+  private static BigDecimal amount(String value) {
+    String digits = value == null ? "" : value.replaceAll("[.,\\s]", "");
+    return digits.matches("\\d{1,9}") ? new BigDecimal(digits) : null;
+  }
+
   @GetMapping("/matches")
   String list(@RequestParam(defaultValue = "") String sport, @RequestParam(defaultValue = "") String area,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-      @RequestParam(defaultValue = "") String level, Principal p, Model m) {
+      @RequestParam(defaultValue = "") String level, @RequestParam(defaultValue = "") String time,
+      @RequestParam(defaultValue = "") String maxCost, @RequestParam(defaultValue = "") String q, Principal p, Model m) {
     service.expireOverdue();
     String s = AppConstants.SPORTS.contains(sport) ? sport : "";
     String a = AssistantSearchService.validArea(area) ? area.strip() : "";
-    m.addAttribute("matches", service.open(s, a, date, level));
+    String l = PlayMatch.LEVELS.containsKey(level) ? level : "";
+    String t = PlayMatchService.TIMES.containsKey(time) ? time : "";
+    BigDecimal max = amount(maxCost);
+    String keyword = q.strip().length() > 60 ? q.strip().substring(0, 60) : q.strip();
+    m.addAttribute("matches", service.open(new PlayMatchService.Filter(s, a, date, l, t, max, keyword)));
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);
     m.addAttribute("levels", PlayMatch.LEVELS);
+    m.addAttribute("times", PlayMatchService.TIMES);
     m.addAttribute("sport", s);
     m.addAttribute("area", a);
     m.addAttribute("date", date);
-    m.addAttribute("level", PlayMatch.LEVELS.containsKey(level) ? level : "");
+    m.addAttribute("level", l);
+    m.addAttribute("time", t);
+    m.addAttribute("maxCost", max);
+    m.addAttribute("q", keyword);
+    m.addAttribute("filtered", !s.isEmpty() || !a.isEmpty() || date != null || !l.isEmpty() || !t.isEmpty() || max != null || !keyword.isEmpty());
     var viewer = viewer(p);
     m.addAttribute("mine", viewer == null ? java.util.List.of() : service.involving(viewer));
     return "matches";
@@ -54,67 +70,55 @@ public class PlayMatchController {
     var members = service.members(match);
     var view = service.view(match);
     var membership = service.membership(match, viewer).orElse(null);
+    boolean refundable = service.refundableLeave(view);
     m.addAttribute("view", view);
     m.addAttribute("host", host);
     m.addAttribute("members", host ? members : members.stream().filter(x -> "ACCEPTED".equals(x.getStatus())).toList());
     m.addAttribute("membership", membership);
     m.addAttribute("payment", service.payment(match, membership));
-    m.addAttribute("refundable", service.refundableLeave(view));
+    m.addAttribute("refundable", refundable);
+    m.addAttribute("leaveRefund", PlayMatchService.leaveRefund(match));
     m.addAttribute("refundDue", members.stream().filter(x -> service.refundDue(view, x)).map(PlayMatchMember::getId).toList());
     m.addAttribute("myRefundDue", membership != null && service.refundDue(view, membership));
+    m.addAttribute("myRefund", membership == null ? null : PlayMatchService.owed(match, membership));
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
-    m.addAttribute("cancelHours", AppConstants.CUSTOMER_CANCEL_HOURS);
+    m.addAttribute("cancelHours", PlayMatchService.cutoffHours(match));
+    m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
     m.addAttribute("canChat", service.canChat(match, viewer));
     m.addAttribute("signedIn", viewer != null);
     return "match-detail";
   }
 
-  @GetMapping("/matches/new")
-  String form(@RequestParam("booking") Long bookingId, Principal p, Model m, RedirectAttributes r) {
-    var viewer = viewer(p);
-    var b = booking.requireOwnedBooking(bookingId, viewer);
-    var existing = service.forBooking(b);
-    if (existing.isPresent() && "OPEN".equals(existing.get().getStatus())) return "redirect:/matches/" + existing.get().getId();
-    String problem = service.hostProblem(b, viewer);
-    if (problem != null) {
-      r.addFlashAttribute("error", problem);
-      return "redirect:/bookings/" + bookingId;
-    }
-    var group = booking.group(b);
-    var total = booking.groupAmount(group);
-    m.addAttribute("booking", b);
-    m.addAttribute("group", group);
-    m.addAttribute("total", total);
-    m.addAttribute("time", group.getFirst().getStartHour() + "h–" + (group.getLast().getStartHour() + 1) + "h");
+  @GetMapping("/owner/matches")
+  String ownerMatches(Principal p, Model m) {
+    service.expireOverdue();
+    var owner = viewer(p);
+    m.addAttribute("matches", service.involving(owner));
+    m.addAttribute("courts", service.hostableCourts(owner));
     m.addAttribute("levels", PlayMatch.LEVELS);
-    int slots = existing.map(PlayMatch::getSlotsNeeded).orElse(1);
-    m.addAttribute("slots", slots);
-    m.addAttribute("level", existing.map(PlayMatch::getLevel).orElse("ANY"));
-    m.addAttribute("cost", existing.map(PlayMatch::getCostPerPerson).orElse(PlayMatchService.suggestedCost(total, slots)));
-    m.addAttribute("note", existing.map(PlayMatch::getNote).orElse(""));
-    m.addAttribute("maxSlots", PlayMatchService.MAX_SLOTS);
-    m.addAttribute("banks", AppConstants.BANKS);
-    m.addAttribute("bankCode", existing.map(PlayMatch::getBankCode).orElse(""));
-    m.addAttribute("bankAccountNo", existing.map(PlayMatch::getBankAccountNo).orElse(""));
-    m.addAttribute("bankAccountName", existing.map(PlayMatch::getBankAccountName).orElse(""));
+    m.addAttribute("bankReady", owner.hasBankAccount());
+    m.addAttribute("today", booking.today());
+    m.addAttribute("lastDate", booking.today().plusDays(AppConstants.MAX_BOOKING_DAYS));
+    m.addAttribute("minPlayers", PlayMatchService.MIN_PLAYERS);
+    m.addAttribute("maxPlayers", PlayMatchService.MAX_SLOTS);
+    m.addAttribute("maxHours", PlayMatchService.MAX_HOURS);
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
-    m.addAttribute("cancelHours", AppConstants.CUSTOMER_CANCEL_HOURS);
-    return "match-form";
+    m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
+    m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
+    return "owner-matches";
   }
 
-  @PostMapping("/matches")
-  String create(@RequestParam("booking") Long bookingId, @RequestParam(defaultValue = "ANY") String level,
-      @RequestParam(defaultValue = "1") int slots, @RequestParam(required = false) BigDecimal cost,
-      @RequestParam(required = false) String note, @RequestParam(required = false) String bankCode,
-      @RequestParam(required = false) String bankAccountNo, @RequestParam(required = false) String bankAccountName,
-      Principal p, RedirectAttributes r) {
+  @PostMapping("/owner/matches")
+  String createForOwner(@RequestParam Long court, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+      @RequestParam int startHour, @RequestParam int endHour, @RequestParam(defaultValue = "ANY") String level,
+      @RequestParam int players, @RequestParam(required = false) String note, Principal p, RedirectAttributes r) {
     try {
-      var match = service.create(bookingId, viewer(p), level, slots, cost, note, PlayMatchService.bank(bankCode, bankAccountNo, bankAccountName));
-      r.addFlashAttribute("success", "Đã mở kèo. Khách khác sẽ thấy kèo trong mục Kèo giao lưu.");
+      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note);
+      r.addFlashAttribute("success", "Đã mở kèo và gửi thông báo gợi ý tới khách trên Sân Nhà. Các giờ của kèo đã được giữ, khách khác không đặt trùng.");
       return "redirect:/matches/" + match.getId();
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
-      return "redirect:/matches/new?booking=" + bookingId;
+      return "redirect:/owner/matches";
     }
   }
 
@@ -130,7 +134,15 @@ public class PlayMatchController {
 
   @PostMapping("/matches/{id}/join")
   String join(@PathVariable Long id, @RequestParam(required = false) String message, Principal p, RedirectAttributes r) {
-    return act(id, r, "Đã gửi yêu cầu. Chủ kèo duyệt xong bạn sẽ nhận thông báo.", () -> service.request(id, viewer(p), message));
+    try {
+      var seat = service.request(id, viewer(p), message);
+      r.addFlashAttribute("success", "AWAITING_PAYMENT".equals(seat.getStatus())
+          ? "Đã giữ chỗ. Chuyển phần tiền sân trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
+          : "Bạn đã vào kèo.");
+    } catch (IllegalArgumentException e) {
+      r.addFlashAttribute("error", e.getMessage());
+    }
+    return "redirect:/matches/" + id;
   }
 
   @PostMapping("/matches/{id}/members/{memberId}/accept")

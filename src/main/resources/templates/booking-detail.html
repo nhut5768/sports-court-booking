@@ -104,9 +104,9 @@
         </a>
         <div class="match-booking-cta mt-3" th:if="${!ownerView}">
           <a th:if="${playMatch != null and playMatch.status == 'OPEN'}" class="btn btn-primary btn-sm" th:href="@{/matches/{id}(id=${playMatch.id})}">Xem kèo giao lưu của đơn này</a>
-          <a th:if="${(playMatch == null or playMatch.status != 'OPEN') and matchProblem == null}" class="btn btn-primary btn-sm" th:href="@{/matches/new(booking=${booking.id})}">Mở kèo giao lưu</a>
           <a th:if="${playMatch != null and playMatch.status != 'OPEN'}" class="btn btn-outline-secondary btn-sm" th:href="@{/matches/{id}(id=${playMatch.id})}">Xem kèo đã đóng</a>
-          <small class="muted d-block" th:if="${playMatch == null and matchProblem == null}">Tìm thêm người chơi cùng: kèo hiện trong mục Kèo giao lưu, bạn duyệt người tham gia.</small>
+          <a th:if="${playMatch == null}" class="btn btn-outline-success btn-sm" th:href="@{/matches}">Tìm kèo giao lưu</a>
+          <small class="muted d-block" th:if="${playMatch == null}">Muốn chơi cùng người khác? Chủ sân mở kèo giao lưu, bạn trả phần tiền sân chia đều để vào kèo.</small>
         </div>
       </section>
 

@@ -189,7 +189,7 @@ public class AiIntentClient {
         +"Hỏi cách đặt, cọc, QR, giữ chỗ, hủy, hoàn cọc, đăng ký chủ sân, liên hệ hỗ trợ: policy, rồi trả lời đúng phần khách hỏi. "
         +"Hỏi còn giờ nào trống, giờ nào đã kín, lịch cả ngày: availability với date và hours=[] (cả ngày); có sân cụ thể thì kèm courtId/currentCourt, không có thì cần sport. Nêu rõ khung còn trống và khung đã kín theo đúng kết quả. "
         +"Khi sân hoặc khung giờ đã kín, kết quả có giờ khác của sân đó, ngày gần nhất còn trống và sân khác còn trống: chủ động gợi ý lại các lựa chọn này. "
-        +"Hỏi kèo giao lưu, tìm người chơi cùng, ghép kèo: matches với sport/area/date nếu khách nêu; trả lời kèo đang mở, còn bao nhiêu chỗ, chi phí dự kiến mỗi người và mời bấm kèo để xin tham gia. Muốn tự mở kèo thì hướng dẫn vào trang đơn đã cọc chọn Mở kèo giao lưu. "
+        +"Hỏi kèo giao lưu, tìm người chơi cùng, ghép kèo: matches với sport/area/date nếu khách nêu; trả lời kèo đang mở, còn bao nhiêu chỗ, phần tiền sân mỗi người và mời bấm kèo để giữ chỗ, chuyển phần tiền cho chủ kèo. Kèo giao lưu chỉ do chủ sân mở; khách không tự mở kèo. "
         +"customer trong ngữ cảnh chỉ để xưng hô bằng givenName và trả lời khi khách hỏi đơn gần nhất (latestOrder); chi tiết hoặc thao tác đơn dùng my_bookings. Không hỏi email/số điện thoại. "
         +"my_bookings/order_details/cancel_booking do backend giữ ID và dữ liệu riêng; orderPosition để chọn thứ tự thẻ đơn, không cần và không được đòi dữ liệu tài khoản/OTP/ngân hàng. Hủy chỉ chuẩn bị phiếu hậu quả; reschedule giải thích chưa hỗ trợ, không hủy đặt lại. "
         +"Không được nói đã đặt/hủy/nhận tiền: chỉ backend và nút xác nhận thực hiện. Tuyệt đối không bịa sân, tiện ích, giá, giờ trống hay chính sách. "

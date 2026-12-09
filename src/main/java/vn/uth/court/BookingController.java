@@ -126,7 +126,6 @@ public class BookingController {
     m.addAttribute("viewerAccount", viewer);
     // Kèo giao lưu: the existing match of this booking group, or whether the customer may open one.
     m.addAttribute("playMatch", matches.forBooking(b).orElse(null));
-    m.addAttribute("matchProblem", matches.hostProblem(b, viewer));
     return "booking-detail";
   }
 
