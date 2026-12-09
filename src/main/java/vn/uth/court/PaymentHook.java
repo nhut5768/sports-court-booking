@@ -16,7 +16,7 @@ public class PaymentHook {
   @Column(nullable = false, length = 30, unique = true) private String scopeKey;
   private Long ownerId;
   /** V35 tạo cột CHAR(64) (mã băm hex luôn đủ 64 ký tự); khai báo đúng kiểu để Hibernate validate trên MySQL khớp. */
-  @Column(nullable = false, length = 64, unique = true) private String keyHash;
+  @JdbcTypeCode(SqlTypes.CHAR) @Column(nullable = false, length = 64, unique = true) private String keyHash;
   @Column(nullable = false, length = 8) private String keyHint;
   @Column(nullable = false) private LocalDateTime createdAt;
   private LocalDateTime lastEventAt;
