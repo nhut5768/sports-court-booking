@@ -61,7 +61,7 @@
         <p class="eyebrow text-green">CHÀO MỪNG ĐẾN VỚI SÂN NHÀ</p>
         <h2 id="register-title">Đăng ký chủ sân</h2>
         <p class="alert alert-info">Sau đăng ký, xác thực email bằng OTP rồi chờ admin duyệt hồ sơ. Khi hồ sơ được duyệt, thanh toán phí duy trì tháng đầu rồi mới quản lý và đăng sân.</p>
-        <p th:if="${ownerFeeOffer!=null}">Phí duy trì tài khoản hiện tại: <strong th:text="|${T(vn.uth.court.Vnd).format(ownerFeeOffer.monthlyAmount)}/tháng|"></strong>, lập vào đầu mỗi tháng và nộp trước hết ngày <strong th:text="${ownerFeeOffer.dueDay}"></strong>. Sân Nhà không thu chiết khấu trên doanh thu đặt sân. Quá hạn chưa thanh toán, tài khoản có thể bị khóa.</p>
+        <p th:if="${ownerFeeOffer!=null}">Phí duy trì tài khoản hiện tại: <strong th:text="|${T(vn.uth.court.Vnd).format(ownerFeeOffer.monthlyAmount)}/tháng|"></strong>, lập vào đầu mỗi tháng và nộp trước hết ngày <strong th:text="${ownerFeeOffer.dueDay}"></strong>. Quá hạn chưa thanh toán, tài khoản có thể bị khóa.</p>
         <p class="muted">
           Tự đặt mật khẩu và bắt đầu quản lý sân sau khi đăng nhập.
         </p>
