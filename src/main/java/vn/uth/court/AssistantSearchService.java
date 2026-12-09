@@ -46,7 +46,7 @@ public class AssistantSearchService {
    throw new IllegalArgumentException("Đừng gửi OTP, mật khẩu hoặc khóa API. Bạn chỉ cần cho biết môn, khu vực, ngày và giờ chơi.");
   return asciiDigits(raw)
       .replaceAll("(?i)https?://\\S+","[ẩn liên kết]")
-      .replaceAll(EMAIL,"[ẩn email]").replaceAll(EMAIL_SPELLED,"[ẩn email]")
+      .replaceAll(EMAIL,"[ẩn email]").replaceAll(EMAIL_SPELLED,"[ẩn email]") // NOSONAR java:S8786 - chỉ lượng từ possessive, không quay lui; đo tuyến tính (32k ký tự < 30ms), xem AssistantPrivacyScrubTest
       .replaceAll(PHONE,"[ẩn điện thoại]")
       .replaceAll("[A-Za-z0-9_\\-]{24,}","[ẩn chuỗi riêng]")
       .replaceAll("(?<!\\d)(?:\\d[ .-]?){9,23}(?!\\d)","[ẩn dãy số riêng]");
