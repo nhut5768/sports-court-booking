@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class FeeController {
- private final FeeService fees;private final AccountService accounts;private final Clock clock;private final WorkspaceService workspace;
- public FeeController(FeeService fees,AccountService accounts,Clock clock,WorkspaceService workspace){this.fees=fees;this.accounts=accounts;this.clock=clock;this.workspace=workspace;}
+ private final FeeService fees;private final AccountService accounts;private final Clock clock;private final WorkspaceService workspace;private final AutoPaymentService autoPayments;
+ public FeeController(FeeService fees,AccountService accounts,Clock clock,WorkspaceService workspace,AutoPaymentService autoPayments){this.fees=fees;this.accounts=accounts;this.clock=clock;this.workspace=workspace;this.autoPayments=autoPayments;}
  @GetMapping("/admin/revenue") String revenue(Principal p,@RequestParam(required=false)Long ownerId,@RequestParam(defaultValue="")String month,
    @RequestParam(defaultValue="")String kind,@RequestParam(defaultValue="")String state,@RequestParam(defaultValue="0")int page,
    @RequestParam(required=false)String fromMonth,@RequestParam(required=false)String toMonth,Model m){
@@ -39,7 +39,6 @@ public class FeeController {
  }
  @GetMapping("/admin/revenue/charges/{id}") String adminDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,true,m);}
  @GetMapping("/owner/fees/{id}") String ownerDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,false,m);}
- @org.springframework.beans.factory.annotation.Autowired private AutoPaymentService autoPayments;
  /** Trạng thái khoản phí cho trang chờ thanh toán tự cập nhật khi tiền về. */
  @GetMapping(path="/owner/fees/{id}/state",produces="application/json") @org.springframework.web.bind.annotation.ResponseBody
  java.util.Map<String,String> state(Principal p,@PathVariable long id){return java.util.Map.of("state",fees.detail(p.getName(),id,false).charge().getStatus());}

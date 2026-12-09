@@ -179,7 +179,7 @@ public class AutoPaymentService {
     String text = normalize(tx.getContent());
     BigDecimal amount = tx.getAmount();
     Matcher m;
-    if (hook.platform()) {
+    if (hook.isPlatformScope()) {
       if (!tx.incoming()) return Outcome.ignored(null, "Tiền ra khỏi tài khoản Sân Nhà, không cần khớp.");
       if ((m = FEE.matcher(text)).find()) {
         Outcome o = fees.autoPaid(Long.parseLong(m.group(1)), amount);

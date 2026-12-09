@@ -168,6 +168,43 @@ class AutoPaymentIntegrationTest {
   assertThat(members.findById(seat.getId()).orElseThrow().getRefundStatus()).isEqualTo(Booking.REFUND_DONE);
  }
 
+ @Test void matchMoneyThatDoesNotFitIsLeftForTheHostToCheck()throws Exception{
+  long id=matches.createForOwner(owner,court.getId(),tomorrow,18,20,"ANY",4,null).getId();
+  var seat=matches.request(id,p2,null,1);
+  long due=PlayMatchService.due(matches.get(id),seat).longValue();
+  // a short transfer, a seat that is not in this match and a match of another host are not confirmed
+  pay("in",due-1000,"SANNHA KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.UNMATCHED);assertThat(last().getDetail()).contains("chuyển thiếu");
+  assertThat(members.findById(seat.getId()).orElseThrow().getStatus()).isEqualTo("AWAITING_PAYMENT");
+  pay("in",due,"SANNHA KEO "+id+" 999999");
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.UNMATCHED);
+  var oc=new Court();oc.setOwner(other);oc.setName("Sân Khác");oc.setSport("Cầu lông");oc.setArea("Thủ Đức");oc.setAddress("3 Lê Văn Việt");oc.setPrice(BigDecimal.valueOf(150000));oc.setMinPrice(oc.getPrice());oc.setOpenHour(6);oc.setCloseHour(23);oc.setActive(true);
+  long foreign=matches.createForOwner(other,courts.saveAndFlush(oc).getId(),tomorrow,18,20,"ANY",4,null).getId();
+  pay("in",due,"SANNHA KEO "+foreign+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.IGNORED);
+  // a refund transfer before the player asked for one cannot be matched
+  pay("out",due,"HOAN KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.UNMATCHED);
+  pay("in",due,"SANNHA KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.MATCHED);
+  assertThat(last().targetUrl(false)).isEqualTo("/matches/"+id);assertThat(last().outcomeLabel()).isEqualTo("Đã tự xác nhận");
+  // paying twice is flagged as a possible duplicate
+  pay("in",due,"SANNHA KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.UNMATCHED);assertThat(last().getDetail()).contains("chuyển trùng");
+  assertThat(last().outcomeLabel()).isEqualTo("Cần kiểm tra");
+  matches.leave(id,p2,BookingService.RefundAccount.of("VCB","970412345678","Le Minh Chau"));
+  long owed=PlayMatchService.owed(matches.get(id),members.findById(seat.getId()).orElseThrow()).longValue();
+  pay("out",owed-1000,"HOAN KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.UNMATCHED);assertThat(last().getDetail()).contains("hoàn thiếu");
+  pay("out",owed,"HOAN KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.MATCHED);
+  pay("out",owed,"HOAN KEO "+id+" "+seat.getId());
+  assertThat(last().getOutcome()).isEqualTo(PaymentTransaction.IGNORED);assertThat(last().outcomeLabel()).isEqualTo("Bỏ qua");
+  // an amount SePay cannot express as a number is refused
+  mvc.perform(post("/api/sepay/webhook").contentType(MediaType.APPLICATION_JSON).header("Authorization","Apikey "+ownerKey)
+    .content("{\"id\":77,\"content\":\"x\",\"transferType\":\"in\",\"transferAmount\":\"mot tram\"}")).andExpect(status().isBadRequest());
+ }
+
  @Test void aMaintenanceFeeIsMarkedPaidOnTheSanNhaAccount()throws Exception{
   fees.configure(admin.getEmail(),new BigDecimal("200000"),10,"VCB","0999888777","SAN NHA");
   fees.billCurrentMonth((Long)null);

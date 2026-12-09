@@ -31,5 +31,5 @@ public class PaymentHook {
   public void setCreatedAt(LocalDateTime v) { createdAt = v; }
   public LocalDateTime getLastEventAt() { return lastEventAt; }
   public void setLastEventAt(LocalDateTime v) { lastEventAt = v; }
-  public boolean platform() { return PLATFORM.equals(scopeKey); }
+  public boolean isPlatformScope() { return PLATFORM.equals(scopeKey); }
 }

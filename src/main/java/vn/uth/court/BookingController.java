@@ -17,17 +17,22 @@ public class BookingController {
   private final AccountService accounts;
   private final BookingService service;
   private final ReviewService reviews;
-  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
+  private final PlayMatchService matches;
+  private final AutoPaymentService autoPayments;
 
   public BookingController(
       BookingRepository bookings,
       AccountService accounts,
       BookingService service,
-      ReviewService reviews) {
+      ReviewService reviews,
+      PlayMatchService matches,
+      AutoPaymentService autoPayments) {
     this.bookings = bookings;
     this.accounts = accounts;
     this.service = service;
     this.reviews = reviews;
+    this.matches = matches;
+    this.autoPayments = autoPayments;
   }
 
   @GetMapping("/bookings/confirm")
@@ -101,8 +106,6 @@ public class BookingController {
     service.markAllNotificationsRead(accounts.current(p.getName()));
     return "redirect:/bookings";
   }
-
-  @org.springframework.beans.factory.annotation.Autowired private AutoPaymentService autoPayments;
 
   /** Trạng thái đơn cho trang chờ thanh toán tự cập nhật khi tiền về. */
   @GetMapping(path = "/bookings/{id}/state", produces = "application/json")

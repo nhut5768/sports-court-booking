@@ -18,9 +18,11 @@ public class PlayMatchController {
   private final PlayMatchService service;
   private final AccountService accounts;
   private final BookingService booking;
+  private final AutoPaymentService autoPayments;
 
-  public PlayMatchController(PlayMatchService service, AccountService accounts, BookingService booking) {
-    this.service = service; this.accounts = accounts; this.booking = booking;
+  public PlayMatchController(PlayMatchService service, AccountService accounts, BookingService booking,
+      AutoPaymentService autoPayments) {
+    this.service = service; this.accounts = accounts; this.booking = booking; this.autoPayments = autoPayments;
   }
 
   private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
@@ -60,8 +62,6 @@ public class PlayMatchController {
     m.addAttribute("mine", viewer == null ? java.util.List.of() : service.involving(viewer));
     return "matches";
   }
-
-  @org.springframework.beans.factory.annotation.Autowired private AutoPaymentService autoPayments;
 
   /** Trạng thái chỗ của người chơi cho trang chờ thanh toán tự cập nhật khi tiền về. */
   @GetMapping(path = "/matches/{id}/state", produces = "application/json")

@@ -73,7 +73,9 @@ public class SecurityConfig {
                     .hasRole("OWNER")
                     .anyRequest()
                     .authenticated())
-        .csrf(csrf -> csrf.ignoringRequestMatchers("/api/sepay/webhook"))
+        // Webhook SePay là lời gọi máy-tới-máy: không dùng cookie phiên, mỗi yêu cầu tự xác thực bằng
+        // khóa "Authorization: Apikey ..." (chỉ lưu SHA-256), nên CSRF không áp dụng cho đúng một đường này.
+        .csrf(csrf -> csrf.ignoringRequestMatchers("/api/sepay/webhook")) // NOSONAR: java:S4502 đã xem xét, xem chú thích trên
         .formLogin(
             form ->
                 form.loginPage("/login")

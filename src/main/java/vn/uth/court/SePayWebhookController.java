@@ -38,16 +38,18 @@ public class SePayWebhookController {
     } catch (NumberFormatException e) {
       return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Số tiền không hợp lệ."));
     }
+    String recorded;
     try {
       var outcome = payments.receive(hook, event);
       log.info("SePay {} tx {}: {} {}", hook.getScopeKey(), event.id(), outcome.outcome(), outcome.target());
-      return ResponseEntity.ok(Map.of("success", true, "outcome", outcome.outcome()));
+      recorded = outcome.outcome();
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
     } catch (DataIntegrityViolationException e) {
-      // SePay gửi lại cùng giao dịch song song: lần kia đã ghi nhận
-      return ResponseEntity.ok(Map.of("success", true, "outcome", PaymentTransaction.IGNORED));
+      // SePay gửi lại cùng giao dịch song song: lần kia đã ghi nhận, trả 200 để SePay thôi gửi lại
+      recorded = PaymentTransaction.IGNORED;
     }
+    return ResponseEntity.ok(Map.of("success", true, "outcome", recorded));
   }
 
   private static String text(Object value) {
