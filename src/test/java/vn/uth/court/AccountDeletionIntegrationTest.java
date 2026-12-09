@@ -120,9 +120,9 @@ class AccountDeletionIntegrationTest {
   db.update("update fee_settings set opening_amount=120000,bank_code='VCB',bank_account_no='0123456789',bank_account_name='SAN NHA TEST' where id=1");
   try{
    var form=new RegistrationForm();form.setName("Fresh owner");form.setEmail(owner.getEmail());form.setPhone(owner.getPhone());form.setPassword(PASSWORD);
-   assertThatThrownBy(()->accountService.registerOwner(form)).isInstanceOf(IllegalArgumentException.class);
+   assertThatThrownBy(()->accountService.registerOwner(form,TestOwnerDocuments.files())).isInstanceOf(IllegalArgumentException.class);
    form.setOwnerTermsAccepted(true);form.setOwnerTermsVersion(OwnerTerms.VERSION);
-   var fresh=accountService.registerOwner(form);
+   var fresh=accountService.registerOwner(form,TestOwnerDocuments.files());
    assertThat(fresh.getId()).isNotEqualTo(owner.getId());assertThat(fresh.requiresEmailOtp()).isTrue();
    assertThat(fresh.getOwnerApprovalStatus()).isEqualTo("PENDING");assertThat(fresh.canManageCourts()).isFalse();
    assertThat(fresh.getOpeningFeeStatus()).isEqualTo("DUE");assertThat(courts.countByOwnerId(fresh.getId())).isZero();
@@ -146,7 +146,7 @@ class AccountDeletionIntegrationTest {
   if(legacy)owner.softDelete(operator.getId(),"legacy deletion");
   accounts.saveAndFlush(owner);
   // Reproduce the reserved identity, including the old soft-delete behavior.
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Fresh owner")
+  mvc.perform(TestOwnerDocuments.signup().with(csrf()).param("name","Fresh owner")
       .param("email",owner.getEmail().toUpperCase(Locale.ROOT)).param("phone",owner.getPhone())
       .param("password",PASSWORD).param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION))
       .andExpect(status().isOk()).andExpect(model().attributeHasErrors("form"));
@@ -158,7 +158,7 @@ class AccountDeletionIntegrationTest {
       .andExpect(redirectedUrl("/admin/accounts")).andExpect(flash().attribute("success","Đã lưu thay đổi."));
   assertThat(accounts.findById(owner.getId())).isEmpty();
   assertThat(accounts.existsByPhone(owner.getPhone())).isFalse();
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Fresh owner")
+  mvc.perform(TestOwnerDocuments.signup().with(csrf()).param("name","Fresh owner")
       .param("email",owner.getEmail().toUpperCase(Locale.ROOT)).param("phone",owner.getPhone())
       .param("password",PASSWORD).param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION)
       .param("role","ADMIN").param("emailVerified","true").param("ownerApprovalStatus","APPROVED"))
@@ -170,7 +170,7 @@ class AccountDeletionIntegrationTest {
   assertThat(fresh.getOwnerReviewedBy()).isNull();assertThat(fresh.getOwnerReviewedAt()).isNull();
   assertThat(fresh.canManageCourts()).isFalse();assertThat(courts.countByOwnerId(fresh.getId())).isZero();
   // Phone uniqueness still applies independently of email for existing accounts.
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Duplicate phone")
+  mvc.perform(TestOwnerDocuments.signup().with(csrf()).param("name","Duplicate phone")
       .param("email",UUID.randomUUID()+"@delete.test").param("phone",fresh.getPhone())
       .param("password",PASSWORD).param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION))
       .andExpect(status().isOk()).andExpect(model().attributeHasErrors("form"));

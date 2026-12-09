@@ -60,6 +60,7 @@ public class AccountPurgeService {
   scope("courts","owner_id=:id"),
   scope("venues","owner_id=:id"),
   scope("email_otp","account_id=:id"),
+  scope("owner_documents","owner_id=:id"),
   scope("admin_audit","target_id=:id or actor_id=:id"),
   scope("accounts","id=:id"));
  public Map<String,Long> preview(long id){

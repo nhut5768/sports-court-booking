@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:fees;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
 @ActiveProfiles("demo") @AutoConfigureMockMvc
 class FeeIntegrationTest {
+  @Autowired OwnerDocumentRepository documentRows;
  @Autowired FeeService fees;@Autowired FeeChargeRepository charges;@Autowired FeeEventRepository events;
  @Autowired FeeChargeItemRepository items;@Autowired AccountRepository accounts;@Autowired AccountService accountService;
  @Autowired BookingRepository bookings;@Autowired CourtRepository courts;
@@ -29,7 +30,7 @@ class FeeIntegrationTest {
  @MockitoBean OtpMailer mail;
  Account admin,owner,customer;Court court;String month;AtomicReference<String> code=new AtomicReference<>();
  @BeforeEach void setup(){
-  events.deleteAll();items.deleteAll();charges.deleteAll();audit.deleteAll();codes.deleteAll();bookings.deleteAll();courts.deleteAll(); venues.deleteAll();accounts.deleteAll();
+  events.deleteAll();items.deleteAll();charges.deleteAll();audit.deleteAll();codes.deleteAll();bookings.deleteAll();courts.deleteAll(); venues.deleteAll();documentRows.deleteAll();accounts.deleteAll();
   if(!control.existsById(1L))control.saveAndFlush(new AdminControl(1L));
   admin=account("admin-fees@test.vn","ADMIN");owner=account("owner-fees@test.vn","OWNER");customer=account("customer-fees@test.vn","CUSTOMER");
   fees.configure(admin.getEmail(),BigDecimal.ZERO,new BigDecimal("5"),"","","");
@@ -41,7 +42,7 @@ class FeeIntegrationTest {
  Account account(String email,String role){var a=new Account();a.setName(role+" test");a.setEmail(email);a.setRole(role);a.setPassword("unused");TestOwnerTerms.accept(a);return accounts.saveAndFlush(a);}
  void config(String opening,String rate){fees.configure(admin.getEmail(),new BigDecimal(opening),new BigDecimal(rate),"VCB","0123456789","SAN NHA TEST");}
  Booking booking(String amount,String state){var b=new Booking();b.setCourt(court);b.setCustomer(customer);b.setPlayDate(YearMonth.parse(month).atDay(2));b.setStartHour(10);b.setAmount(new BigDecimal(amount));b.setStatus(state);b.setCreatedAt(LocalDateTime.now(clock));return bookings.saveAndFlush(b);}
- Account register(){var f=new RegistrationForm();f.setName("New Fee Owner");f.setEmail("new-fee-owner@test.vn");f.setPhone("0901122334");f.setPassword("TestPassword123");f.setOwnerTermsAccepted(true);f.setOwnerTermsVersion(OwnerTerms.VERSION);return accountService.registerOwner(f);}
+ Account register(){var f=new RegistrationForm();f.setName("New Fee Owner");f.setEmail("new-fee-owner@test.vn");f.setPhone("0901122334");f.setPassword("TestPassword123");f.setOwnerTermsAccepted(true);f.setOwnerTermsVersion(OwnerTerms.VERSION);return accountService.registerOwner(f,TestOwnerDocuments.files());}
  FeeCharge opening(Account a){return charges.findByOwnerIdAndKindAndPeriodKey(a.getId(),"OPENING","ONCE").orElseThrow();}
  @Test void defaultNoFeeAndLegacyExemptionAreExplicit(){
   assertThat(owner.getOpeningFeeStatus()).isEqualTo("EXEMPT_LEGACY");assertThat(owner.canManageCourts()).isTrue();
@@ -137,7 +138,7 @@ class FeeIntegrationTest {
  }
  @Test void registrationCannotForgeExemptionOrOpeningFeeAmount()throws Exception{
   config("120000","5");
-  mvc.perform(post("/register/owner").with(csrf()).param("name","Fee Registration").param("email","forged-fee@test.vn")
+  mvc.perform(TestOwnerDocuments.signup().with(csrf()).param("name","Fee Registration").param("email","forged-fee@test.vn")
     .param("phone","0902233445").param("password","Password123!").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION)
     .param("openingFeeStatus","EXEMPT_LEGACY").param("openingAmount","0"))
     .andExpect(redirectedUrl("/login?owner_registered"));

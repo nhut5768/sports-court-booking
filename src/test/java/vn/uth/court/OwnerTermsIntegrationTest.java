@@ -23,12 +23,12 @@ class OwnerTermsIntegrationTest {
   mvc.perform(post("/register/owner").with(csrf()).param("name","New Owner").param("email","new-terms@test.vn").param("phone","0901122334").param("password","Password123!"))
     .andExpect(status().isOk()).andExpect(view().name("register-owner"));
   assertThat(accounts.findByEmail("new-terms@test.vn")).isEmpty();
-  assertThatThrownBy(()->service.registerOwner(form())).isInstanceOf(IllegalArgumentException.class);
+  assertThatThrownBy(()->service.registerOwner(form(),TestOwnerDocuments.files())).isInstanceOf(IllegalArgumentException.class);
   var stale=form();stale.setOwnerTermsAccepted(true);stale.setOwnerTermsVersion("old-version");
-  assertThatThrownBy(()->service.registerOwner(stale)).isInstanceOf(IllegalArgumentException.class);
+  assertThatThrownBy(()->service.registerOwner(stale,TestOwnerDocuments.files())).isInstanceOf(IllegalArgumentException.class);
  }
  @Test void registrationStoresVersionAndServerTimeSeparatelyFromOtpAndApproval(){
-  var f=form();f.setOwnerTermsAccepted(true);f.setOwnerTermsVersion(OwnerTerms.VERSION);var a=service.registerOwner(f);
+  var f=form();f.setOwnerTermsAccepted(true);f.setOwnerTermsVersion(OwnerTerms.VERSION);var a=service.registerOwner(f,TestOwnerDocuments.files());
   assertThat(a.getOwnerTermsVersion()).isEqualTo(OwnerTerms.VERSION);assertThat(a.getOwnerTermsAcceptedAt()).isNotNull();
   assertThat(a.isEmailVerified()).isFalse();assertThat(a.getOwnerApprovalStatus()).isEqualTo("PENDING");assertThat(a.canManageCourts()).isFalse();
  }

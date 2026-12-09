@@ -21,8 +21,8 @@ public class AccountService {
   public AccountService(
       AccountRepository accounts,
       PasswordEncoder encoder,
-      ImageStorageService storage,FeeService fees) {
-    this.fees=fees;
+      ImageStorageService storage,FeeService fees,OwnerDocumentService documents) {
+    this.fees=fees;this.documents=documents;
     this.accounts = accounts;
     this.encoder = encoder;
     this.storage = storage;
@@ -116,10 +116,16 @@ public class AccountService {
   @Transactional
   public Account register(RegistrationForm f) { return registerNew(f,"CUSTOMER"); }
 
+  private final OwnerDocumentService documents;
+
+  /** A new owner registers with both sides of the citizen ID card and the business licence; all are checked first. */
   @Transactional
-  public Account registerOwner(RegistrationForm f) {
+  public Account registerOwner(RegistrationForm f,java.util.Map<String,org.springframework.web.multipart.MultipartFile> files) {
     OwnerTerms.require(f.isOwnerTermsAccepted(),f.getOwnerTermsVersion());
-    return registerNew(f,"OWNER");
+    for(String kind:OwnerDocumentService.KINDS.keySet())OwnerDocumentService.validate(kind,files.get(kind));
+    Account a=registerNew(f,"OWNER");
+    documents.saveAll(a,files);
+    return a;
   }
 
   private Account registerNew(RegistrationForm f,String fixedRole) {
