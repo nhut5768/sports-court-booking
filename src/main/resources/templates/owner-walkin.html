@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Ghi đơn khách ngoài')}"></head>
+<body class="sn-app sn-account">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Ghi đơn khách ngoài</h1>
+<p>Khách gọi điện hoặc đến thẳng sân? Ghi lại ở đây để giữ giờ (khách trên app không đặt trùng) và để doanh thu tháng có đủ cả khách ngoài.</p>
+<details class="policy-note"><summary>Đơn khách ngoài được tính thế nào?</summary><ul>
+<li>Giờ chưa chơi: đơn ở trạng thái đã xác nhận và giữ giờ như đơn trên app. Sau giờ chơi, khi đã thu đủ tiền, bấm “Xác nhận hoàn tất” để tính vào doanh thu.</li>
+<li th:text="|Giờ đã chơi xong (ghi lại trong ${pastDays} ngày qua) và đã thu tiền: đơn hoàn tất ngay và vào doanh thu của ngày chơi.|"></li>
+<li>Tổng tiền để trống thì tính theo bảng giá của sân; nhập số khác nếu bạn giảm giá hoặc thu theo giá riêng.</li>
+<li>Khách ngoài không nhận thông báo, không chat hay đánh giá trên app. Ghi nhầm thì mở đơn và bấm hủy, đơn không còn tính vào doanh thu.</li>
+</ul></details>
+<a th:href="@{/owner(view='bookings')}">Đơn đặt</a> · <a th:href="@{/owner(view='calendar')}">Lịch đặt</a> · <a th:href="@{/owner(view='revenue')}">Doanh thu</a></section>
+
+<section class="admin-card" th:if="${#lists.isEmpty(walkInCourts)}"><h2>Chưa có sân con</h2>
+<p>Thêm địa điểm và sân con trước khi ghi đơn.</p><a class="btn btn-primary" th:href="@{/owner/venues}">Thêm sân</a></section>
+
+<th:block th:unless="${#lists.isEmpty(walkInCourts)}">
+<section class="admin-card" id="walkin-when"><h2>1. Chọn sân và ngày</h2>
+<form method="get" th:action="@{/owner/bookings/new}" class="walkin-pick" id="walkin-pick">
+  <label>Sân
+    <select class="form-select" name="courtId" data-autosubmit>
+      <option th:each="c : ${walkInCourts}" th:value="${c.id}" th:text="|${c.venueName()} · ${c.name} (${c.openHour}h–${c.closeHour}h)|" th:selected="${walkInCourt != null and walkInCourt.id == c.id}"></option>
+    </select>
+  </label>
+  <label>Ngày chơi
+    <input class="form-control" type="date" name="date" th:value="${walkInDate}" th:min="${minDate}" th:max="${maxDate}" required data-autosubmit>
+  </label>
+  <button class="btn btn-outline-success" type="submit">Xem giờ trống</button>
+</form></section>
+
+<section class="admin-card" id="walkin-form" th:if="${walkInCourt != null}"><h2 th:text="|2. Chọn giờ · ${walkInCourt.name} · ${#temporals.format(walkInDate,'dd/MM/yyyy')}|"></h2>
+<form method="post" th:action="@{/owner/bookings/new}" class="walkin-form">
+  <input type="hidden" name="courtId" th:value="${walkInCourt.id}"><input type="hidden" name="date" th:value="${walkInDate}">
+  <fieldset class="walkin-slots" th:unless="${#lists.isEmpty(walkInSlots)}"><legend class="visually-hidden">Khung giờ</legend>
+    <label th:each="s : ${walkInSlots}" class="walkin-slot" th:attr="data-state=${s.state}">
+      <input type="checkbox" name="hours" th:value="${s.hour}" th:attr="data-price=${s.price}" th:disabled="${s.state == 'BOOKED' or s.state == 'BLOCKED'}" th:checked="${selectedHours.contains(s.hour)}">
+      <strong th:text="${s.label}"></strong>
+      <span th:text="${T(vn.uth.court.Vnd).format(s.price)}"></span>
+      <small th:text="${s.state == 'BOOKED' ? 'Đã có đơn' : s.state == 'BLOCKED' ? 'Đang khóa' : s.state == 'PAST' ? 'Đã qua · ghi lại' : 'Còn trống'}"></small>
+    </label>
+  </fieldset>
+  <p class="muted" th:if="${#lists.isEmpty(walkInSlots)}">Không có khung giờ để chọn trong ngày này.</p>
+  <h2 class="mt-3">3. Thông tin khách và thanh toán</h2>
+  <div class="walkin-fields">
+    <label>Tên khách
+      <input class="form-control" name="guestName" maxlength="100" required th:value="${guestName}" placeholder="Ví dụ: Anh Tuấn (đội FC Quận 7)">
+    </label>
+    <label>Số điện thoại (không bắt buộc)
+      <input class="form-control" name="guestPhone" maxlength="20" inputmode="tel" th:value="${guestPhone}" placeholder="0901 234 567">
+    </label>
+    <label class="walkin-wide">Ghi chú (không bắt buộc)
+      <input class="form-control" name="guestNote" maxlength="200" th:value="${guestNote}" placeholder="Ví dụ: đặt qua Zalo, khách quen">
+    </label>
+    <label>Tổng tiền (VNĐ)
+      <input class="form-control" name="total" inputmode="numeric" maxlength="15" th:value="${total}" placeholder="Để trống = theo bảng giá" data-walkin-total>
+      <small class="muted" data-walkin-sum>Theo bảng giá: chọn giờ để xem tổng.</small>
+    </label>
+    <fieldset class="walkin-paid"><legend>Thanh toán</legend>
+      <label><input type="radio" name="paid" value="true" th:checked="${paid}"> Đã thu đủ tiền</label>
+      <label><input type="radio" name="paid" value="false" th:checked="${!paid}"> Chưa thu, khách trả tại sân</label>
+    </fieldset>
+  </div>
+  <button class="btn btn-primary" type="submit">Ghi đơn khách ngoài</button>
+</form></section>
+</th:block>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script>
+(function(){
+  document.querySelectorAll('#walkin-pick [data-autosubmit]').forEach(function(el){el.addEventListener('change',function(){el.form.submit();});});
+  var sum=document.querySelector('[data-walkin-sum]');if(!sum)return;
+  var fmt=new Intl.NumberFormat('vi-VN');
+  function update(){var total=0,count=0;document.querySelectorAll('.walkin-slot input:checked').forEach(function(c){total+=Number(c.dataset.price);count++;});
+    sum.textContent=count?('Theo bảng giá: '+fmt.format(total)+' VNĐ cho '+count+' giờ.'):'Theo bảng giá: chọn giờ để xem tổng.';}
+  document.querySelectorAll('.walkin-slot input').forEach(function(c){c.addEventListener('change',update);});update();
+})();
+</script>
+</body>
+</html>

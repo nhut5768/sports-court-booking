@@ -22,7 +22,8 @@
   <div class="slot" th:attr="data-state=${s.state},data-hour=${s.hour}" th:each="s:${ownerSlots}">
     <strong th:text="${s.label}"></strong><span th:text="${#numbers.formatInteger(s.price,1,'POINT')}+' VNĐ'"></span>
     <small th:text="${s.state=='FREE'?'Còn trống':s.state=='BOOKED'?'Đã đặt':s.state=='BLOCKED'?'Đã khóa':s.state=='CLOSED'?'Tạm ngưng':'Đã qua giờ'}"></small>
-    <th:block th:each="b:${calendarBookings}"><a th:if="${b.startHour==s.hour and b.active}" th:href="@{/owner/bookings/{id}(id=${b.id})}" th:text="|#${b.id} · ${b.statusLabel()}|"></a></th:block>
+    <th:block th:each="b:${calendarBookings}"><a th:if="${b.startHour==s.hour and b.active}" th:href="@{/owner/bookings/{id}(id=${b.id})}" th:text="${b.walkIn()} ? |#${b.id} · Khách ngoài · ${b.statusLabel()}| : |#${b.id} · ${b.statusLabel()}|"></a></th:block>
+    <a th:if="${s.state=='FREE'}" class="btn btn-outline-success btn-sm" th:href="@{/owner/bookings/new(courtId=${scheduleCourt.id},date=${scheduleDate},hour=${s.hour})}">Ghi khách ngoài</a>
     <form th:if="${s.state=='FREE' or s.state=='BLOCKED'}" method="post" th:action="${venueManage==true ? '/owner/venues/'+venue.id+'/courts/'+scheduleCourt.id+'/block' : '/owner/courts/'+scheduleCourt.id+'/block'}">
       <input type="hidden" name="workspaceReturn" value="true"><input type="hidden" name="date" th:value="${scheduleDate}"><input type="hidden" name="hour" th:value="${s.hour}">
       <button type="submit" class="btn btn-outline-secondary btn-sm" th:text="${s.state=='BLOCKED'?'Mở giờ':'Khóa giờ'}"></button>

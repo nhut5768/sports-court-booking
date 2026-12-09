@@ -19,6 +19,8 @@ public final class AppConstants {
       "Bình Chánh", "Cần Giờ", "Củ Chi", "Hóc Môn",
       "Nhà Bè", "Khác");
   public static final int MAX_BOOKING_DAYS = 30;
+  // Chủ sân được ghi lại đơn khách ngoài đã chơi trong khoảng này để đủ doanh thu tháng trước
+  public static final int WALK_IN_PAST_DAYS = 31;
   public static final int CUSTOMER_CANCEL_HOURS = 2;
   // Khách thanh toán 100% tiền sân khi đặt (tên hằng giữ từ thời đặt cọc)
   public static final int DEPOSIT_PERCENT = 100;

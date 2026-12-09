@@ -37,7 +37,7 @@ public class AssistantLookupService {
   if(actor==null)return null;
   var account=accounts.findByEmail(actor).filter(a->"CUSTOMER".equals(a.getRole())&&!a.isLocked()).orElse(null);
   if(account==null)return null;
-  String latest=bookings.findByCustomerIdOrderByCreatedAtDesc(account.getId(),PageRequest.of(0,1)).stream().findFirst()
+  String latest=bookings.findByCustomerIdAndSourceOrderByCreatedAtDesc(account.getId(),Booking.SOURCE_ONLINE,PageRequest.of(0,1)).stream().findFirst()
    .map(b->publicText(b.getCourt().getName())+" · "+b.getPlayDate()+" · "+b.getStartHour()+"h · "+(holdOverdue(b)?"Quá hạn giữ chỗ":b.statusLabel())).orElse("Chưa có đơn");
   return new CustomerContext(givenName(account.getName()),latest);
  }
@@ -62,7 +62,7 @@ public class AssistantLookupService {
   if(actor==null)throw new AccessDeniedException("Cần đăng nhập.");
   var a=accounts.findByEmail(actor).orElseThrow(()->new AccessDeniedException("Tài khoản không khả dụng."));
   if(!"CUSTOMER".equals(a.getRole())||a.isLocked()||!a.isEmailVerified()||a.requiresEmailOtp())throw new AccessDeniedException("Không đủ quyền.");
-  var rows=bookings.findByCustomerIdOrderByCreatedAtDesc(a.getId(),PageRequest.of(0,5));
+  var rows=bookings.findByCustomerIdAndSourceOrderByCreatedAtDesc(a.getId(),Booking.SOURCE_ONLINE,PageRequest.of(0,5));
   StringBuilder text=new StringBuilder(rows.isEmpty()?"Bạn chưa có đơn đặt sân.":"Tối đa 5 đơn gần nhất của bạn:");
   var links=new ArrayList<CourtAssistantService.Link>();
   for(var b:rows){text.append("\n#").append(b.getId()).append(" · ").append(b.getCourt().getName()).append(" · ").append(b.getPlayDate()).append(" · ").append(b.getStartHour()).append(":00 · ").append(b.statusLabel());links.add(new CourtAssistantService.Link("Đơn #"+b.getId(),"/bookings/"+b.getId()));}

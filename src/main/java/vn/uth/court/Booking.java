@@ -14,6 +14,24 @@ public class Booking {
 
   @Column(length=36) private String groupKey;
   @Column(length=100,unique=true) private String requestKey;
+  // Nguồn đơn: khách đặt trên app hoặc chủ sân tự ghi cho khách ngoài (V34)
+  public static final String SOURCE_ONLINE = "ONLINE", SOURCE_WALK_IN = "WALK_IN";
+  @Column(nullable=false,length=20) @org.hibernate.annotations.ColumnDefault("'ONLINE'") private String source = SOURCE_ONLINE;
+  @Column(length=100) private String walkInName;
+  @Column(length=20) private String walkInPhone;
+  @Column(length=200) private String walkInNote;
+  public String getSource(){return source;}
+  public void setSource(String v){source=v;}
+  public String getWalkInName(){return walkInName;}
+  public String getWalkInPhone(){return walkInPhone;}
+  public String getWalkInNote(){return walkInNote;}
+  public void setWalkIn(String name,String phone,String note){source=SOURCE_WALK_IN;walkInName=name;walkInPhone=phone;walkInNote=note;}
+  /** Đơn chủ sân tự ghi cho khách đặt ngoài app: không có tài khoản khách, không thông báo, không hoàn tiền qua app. */
+  public boolean walkIn(){return SOURCE_WALK_IN.equals(source);}
+  /** Tên khách hiển thị cho chủ sân: khách ngoài lấy tên chủ sân đã ghi. */
+  public String customerName(){return walkIn()?walkInName:customer.getName();}
+  public String customerPhone(){return walkIn()?walkInPhone:customer.getPhone();}
+  public String customerEmail(){return walkIn()?null:customer.getEmail();}
   public String getGroupKey(){return groupKey;}
   public void setGroupKey(String v){groupKey=v;}
   public String getRequestKey(){return requestKey;}
@@ -244,7 +262,8 @@ public class Booking {
     return switch (status) {
       case "PENDING_DEPOSIT" -> paidInFull() ? "Chờ thanh toán" : "Chờ đặt cọc";
       case "DEPOSIT_SENT" -> paidInFull() ? "Chờ xác nhận thanh toán" : "Chờ xác nhận cọc";
-      case "CONFIRMED" -> depositAmount == null ? "Đã xác nhận" : paidInFull() ? "Đã thanh toán" : "Đã cọc";
+      case "CONFIRMED" -> walkIn() ? (depositAmount == null ? "Thu tại sân" : "Đã thu tiền")
+          : depositAmount == null ? "Đã xác nhận" : paidInFull() ? "Đã thanh toán" : "Đã cọc";
       case "CANCELLED" -> "Đã hủy";
       case "COMPLETED" -> "Hoàn tất / đã thu";
       default -> status;

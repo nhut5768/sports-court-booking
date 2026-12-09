@@ -74,7 +74,7 @@ public class ReviewService {
         bookings
             .findById(bookingId)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy đơn."));
-    if (!b.getCustomer().getId().equals(customer.getId())) {
+    if (b.walkIn() || !b.getCustomer().getId().equals(customer.getId())) {
       throw new AccessDeniedException("Bạn chỉ đánh giá được đơn của mình.");
     }
     if (!"COMPLETED".equals(b.getStatus())) {

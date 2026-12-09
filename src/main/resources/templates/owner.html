@@ -22,10 +22,13 @@
       </p>
     </div>
 
-    <a class="btn btn-primary"
-       th:href="@{/owner/venues(create=true)}">
-      + Thêm địa điểm
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-success" th:href="@{/owner/bookings/new}">+ Ghi đơn khách ngoài</a>
+      <a class="btn btn-primary"
+         th:href="@{/owner/venues(create=true)}">
+        + Thêm địa điểm
+      </a>
+    </div>
   </div>
 
   <div th:replace="~{fragments :: flash}"></div>
@@ -234,7 +237,7 @@
 
 
 <section th:if="${workspaceView=='overview'}" class="workspace-columns">
- <article class="surface work-queue"><p class="eyebrow text-green">ƯU TIÊN XỬ LÝ</p><h2>Thanh toán chờ xác nhận</h2><p th:if="${#lists.isEmpty(insights.pending)}" class="muted">Không có đơn chờ xác nhận thanh toán.</p><a th:each="b:${insights.pending}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="|#${b.id} · ${b.customer.name}|"></strong><small th:text="|${b.court.name} · ${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00|"></small></span><b>Kiểm tra →</b></a><a class="btn btn-outline-success" th:href="@{/owner(view='bookings',status='DEPOSIT_SENT',from=${depositFrom},to=${depositTo})}">Xem tất cả đơn chờ xác nhận</a></article>
+ <article class="surface work-queue"><p class="eyebrow text-green">ƯU TIÊN XỬ LÝ</p><h2>Thanh toán chờ xác nhận</h2><p th:if="${#lists.isEmpty(insights.pending)}" class="muted">Không có đơn chờ xác nhận thanh toán.</p><a th:each="b:${insights.pending}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="|#${b.id} · ${b.customerName()}|"></strong><small th:text="|${b.court.name} · ${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00|"></small></span><b>Kiểm tra →</b></a><a class="btn btn-outline-success" th:href="@{/owner(view='bookings',status='DEPOSIT_SENT',from=${depositFrom},to=${depositTo})}">Xem tất cả đơn chờ xác nhận</a></article>
  <article class="surface work-queue"><p class="eyebrow text-green">SẮP DIỄN RA</p><h2>Lịch chơi tiếp theo</h2><p th:if="${#lists.isEmpty(insights.upcoming)}" class="muted">Chưa có lịch chơi sắp tới.</p><a th:each="b:${insights.upcoming}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="${b.court.name}"></strong><small th:text="|${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00 · ${b.statusLabel()}|"></small></span><b>→</b></a></article>
 </section>
 <section th:if="${workspaceView=='overview'}" class="surface workspace-profile"><h2>Trạng thái vận hành</h2><dl class="admin-facts"><dt>Hồ sơ chủ sân</dt><dd th:text="${viewer.ownerApprovalStatus=='APPROVED'?'Đã duyệt':viewer.ownerApprovalStatus=='REJECTED'?'Đã từ chối':'Chờ duyệt'}"></dd><dt>Phí duy trì tháng đầu</dt><dd th:text="${viewer.openingFeeLabel()}"></dd></dl><a th:href="@{/owner/application}">Xem hồ sơ</a> · <a th:href="@{/owner/fees}">Theo dõi phí hệ thống</a></section>
@@ -267,6 +270,14 @@
             <div>
               <dt th:text="|Tiền thuê · ${report.completedCount} đơn hoàn tất|"></dt>
               <dd th:text="${#numbers.formatInteger(report.rentals, 1, 'POINT')} + 'đ'"></dd>
+            </div>
+            <div class="revenue-sub" th:if="${report.walkInCount > 0}">
+              <dt th:text="|↳ Khách đặt trên app|"></dt>
+              <dd th:text="${#numbers.formatInteger(report.onlineRentals(), 1, 'POINT')} + 'đ'"></dd>
+            </div>
+            <div class="revenue-sub" th:if="${report.walkInCount > 0}">
+              <dt th:text="|↳ Khách ngoài · ${report.walkInCount} đơn|"></dt>
+              <dd th:text="${#numbers.formatInteger(report.walkInRentals, 1, 'POINT')} + 'đ'"></dd>
             </div>
             <div>
               <dt th:text="|Giữ lại khi khách hủy · ${report.forfeitedCount} đơn|"></dt>
@@ -338,9 +349,12 @@
         <h2>Đơn đặt sân</h2>
       </div>
 
-      <span class="owner-count-badge"
-            th:text="${bookings.totalElements} + ' đơn phù hợp'">
-      </span>
+      <div class="d-flex gap-2 align-items-center flex-wrap">
+        <span class="owner-count-badge"
+              th:text="${bookings.totalElements} + ' đơn phù hợp'">
+        </span>
+        <a class="btn btn-outline-success btn-sm" th:href="@{/owner/bookings/new}">+ Khách đặt ngoài app</a>
+      </div>
     </div>
 
     <p class="owner-booking-guidance">

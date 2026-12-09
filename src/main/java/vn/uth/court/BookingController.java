@@ -90,8 +90,8 @@ public class BookingController {
     Account viewer = accounts.current(p.getName());
     m.addAttribute(
         "bookings",
-        bookings.findByCustomerIdOrderByCreatedAtDesc(
-            viewer.getId(), PageRequest.of(Math.max(page, 0), 10)));
+        bookings.findByCustomerIdAndSourceOrderByCreatedAtDesc(
+            viewer.getId(), Booking.SOURCE_ONLINE, PageRequest.of(Math.max(page, 0), 10)));
     m.addAttribute("notifications", service.recentNotifications(viewer));
     return "bookings";
   }
@@ -106,6 +106,8 @@ public class BookingController {
   String detail(@PathVariable Long id, Principal p, Model m) {
     Account viewer = accounts.current(p.getName());
     Booking b = service.requireOwnedBooking(id, viewer);
+    // đơn khách ngoài chỉ có màn hình quản lý của chủ sân
+    if (b.walkIn()) return "redirect:/owner/bookings/" + id;
     service.markNotificationsRead(viewer, id);
     m.addAttribute("booking", b);
     var members=service.group(b);

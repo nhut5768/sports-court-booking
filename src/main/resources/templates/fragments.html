@@ -48,6 +48,7 @@
 
 <body>
 <svg th:fragment="icon(name)" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${name}">
+  <g th:case="'plus'"><path d="M12 5v14M5 12h14"/></g>
   <g th:case="'arrow'"><path d="M5 12h14m-6-6 6 6-6 6"/></g>
   <g th:case="'copy'"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></g>
   <g th:case="'upload'"><path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/></g>
