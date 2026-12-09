@@ -291,6 +291,18 @@ public class OwnerController {
     return "redirect:/owner";
   }
 
+  /** Khoản hoàn tiền chủ sân phải chuyển cho khách sau khi đơn đã thanh toán bị hủy. */
+  @GetMapping("/owner/refunds")
+  String refunds(Principal p, Model m) {
+    Account owner = accounts.current(p.getName());
+    m.addAttribute("openRefunds", service.openRefundsForOwner(owner.getId()));
+    m.addAttribute("settledRefunds", service.settledRefundsForOwner(owner.getId()));
+    m.addAttribute("deadlineHours", AppConstants.REFUND_DEADLINE_HOURS);
+    m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
+    m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
+    return "owner-refunds";
+  }
+
   @PostMapping("/owner/bookings/{id}/refund/done")
   String refunded(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try { service.markRefunded(id, accounts.current(p.getName())); r.addFlashAttribute("success", "Đã ghi nhận hoàn tiền, khách đã được thông báo."); }
