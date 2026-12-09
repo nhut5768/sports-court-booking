@@ -111,6 +111,16 @@ class VenueLocationIntegrationTest {
     verify(geocoder,never()).search(any());
   }
 
+  @Test void venueFormsCarryTheDraggablePinMap() throws Exception {
+    for(var page:List.of(get("/owner/venues").param("create","true"),get("/owner/venues/"+venue.getId()).param("panel","venue")))
+      mvc.perform(as(owner,page)).andExpect(status().isOk())
+        .andExpect(content().string(containsString("data-pin-map")))
+        .andExpect(content().string(containsString("/vendor/leaflet/leaflet.js")))
+        .andExpect(content().string(containsString("/vendor/leaflet/leaflet.css")));
+    mvc.perform(get("/vendor/leaflet/leaflet.js")).andExpect(status().isOk());
+    mvc.perform(get("/vendor/leaflet/images/marker-icon.png")).andExpect(status().isOk());
+  }
+
   @Test void legacyUpdateKeepsThePin() {
     venueService.update(venue.getId(),"Bình Minh","12 Võ Văn Ngân","Thủ Đức",GeoPoint.of("10.85","106.77"),owner);
     venueService.update(venue.getId(),"Bình Minh 2","12 Võ Văn Ngân","Thủ Đức",owner);

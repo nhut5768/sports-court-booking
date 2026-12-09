@@ -19,5 +19,5 @@
     <form class="venue-settings-form" method="post" th:action="@{/owner/venues}" th:object="${venueForm}"><th:block th:replace="~{owner-venue-parts :: venueFields}"></th:block><p class="muted">Bạn có thể thêm sân con sau khi lưu địa điểm.</p><button class="btn btn-primary" type="submit">Lưu địa điểm</button><a class="btn btn-outline-secondary" th:href="@{/owner/venues}">Hủy</a></form>
   </dialog>
 </main>
-<script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
+<link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}"><script defer th:src="@{/vendor/leaflet/leaflet.js}"></script><script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
 </body></html>
