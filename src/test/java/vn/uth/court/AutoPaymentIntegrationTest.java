@@ -225,11 +225,16 @@ class AutoPaymentIntegrationTest {
 
  @Test void ownersAndAdminTurnTheConnectionOnAndOff()throws Exception{
   payments.revoke(PaymentHook.ownerScope(owner.getId()));
-  assertThat(page("/owner/payments",owner)).contains("Đang tắt").contains("Bật: tạo khóa kết nối").contains("/api/sepay/webhook").contains("Cả hai (tiền vào và tiền ra)");
+  assertThat(page("/owner/payments",owner)).contains("Đang tắt").contains("Bật: tạo khóa kết nối").contains("/api/sepay/webhook").contains("Loại giao dịch: <strong>Tất cả</strong>");
+  // the overview suggests turning it on, without adding to the count of waiting tasks
+  String overview=page("/owner",owner);
+  assertThat(overview).contains("Bật xác nhận tiền tự động").contains("Không có việc nào đang chờ");
+  assertThat(page("/admin/payments",admin)).contains("Loại giao dịch: <strong>Tiền vào</strong>");
   var created=mvc.perform(post("/owner/payments/key").with(as(owner)).with(csrf())).andExpect(redirectedUrl("/owner/payments")).andReturn();
   String key=(String)created.getFlashMap().get("newKey");
   assertThat(key).startsWith("sn_");assertThat(payments.authenticate("Apikey "+key)).isPresent();
   assertThat(db.queryForObject("select count(*) from payment_hooks where key_hash like ?",Integer.class,"%"+key+"%")).isZero();
+  assertThat(page("/owner",owner)).doesNotContain("Bật xác nhận tiền tự động");
   mvc.perform(post("/owner/payments/key/delete").with(as(owner)).with(csrf())).andExpect(redirectedUrl("/owner/payments"));
   assertThat(payments.enabledFor(owner.getId())).isFalse();
   mvc.perform(post("/admin/payments/key").with(as(owner)).with(csrf())).andExpect(status().isForbidden());

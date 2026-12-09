@@ -19,7 +19,7 @@ public class WorkspaceTasks {
 
   /** Việc của chủ sân; nhóm đơn nhiều giờ được đếm là một đơn. */
   public record Owner(long payments, long refunds, long refundsOverdue, long matchPayments, long matchRefunds,
-      long matchRefundsOverdue, long feesDue, long feesOverdue, boolean bankMissing) {
+      long matchRefundsOverdue, long feesDue, long feesOverdue, boolean bankMissing, boolean autoPayOff) {
     public long allRefunds() { return refunds + matchRefunds; }
     public long overdueRefunds() { return refundsOverdue + matchRefundsOverdue; }
     public long total() { return payments + allRefunds() + matchPayments + feesDue + (bankMissing ? 1 : 0); }
@@ -54,7 +54,11 @@ public class WorkspaceTasks {
     long feesDue = count("select count(c) from FeeCharge c where c.ownerId=:id and c.kind='MAINTENANCE' and c.status='DUE'", "id", id);
     long feesOverdue = count("select count(c) from FeeCharge c where c.ownerId=:id and c.kind='MAINTENANCE' and c.status='DUE' and c.dueAt<:now",
         "id", id, "now", now);
-    return new Owner(payments, refunds, refundsOverdue, matchPayments, matchRefunds, matchRefundsOverdue, feesDue, feesOverdue, !owner.canReceiveDeposit());
+    boolean bankMissing = !owner.canReceiveDeposit();
+    // Gợi ý bật xác nhận tự động: chỉ khi đã có tài khoản nhận tiền, và không tính vào số việc đang chờ
+    boolean autoPayOff = !bankMissing
+        && count("select count(h) from PaymentHook h where h.scopeKey=:s", "s", PaymentHook.ownerScope(id)) == 0;
+    return new Owner(payments, refunds, refundsOverdue, matchPayments, matchRefunds, matchRefundsOverdue, feesDue, feesOverdue, bankMissing, autoPayOff);
   }
 
   @Transactional(readOnly = true)

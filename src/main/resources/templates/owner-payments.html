@@ -16,7 +16,7 @@
 </ul></details>
 <a th:href="@{/account}">Cài đặt &amp; ngân hàng</a> · <a th:href="@{/owner(view='bookings')}">Đơn đặt</a> · <a th:href="@{/owner/refunds}">Hoàn tiền cho khách</a></section>
 <section th:replace="~{payment-parts :: connection('/owner/payments', 'tiền đặt sân và tiền kèo')}"></section>
-<section class="admin-card"><div th:replace="~{payment-parts :: guide('Cả hai (tiền vào và tiền ra)')}"></div>
+<section class="admin-card"><div th:replace="~{payment-parts :: guide('Tất cả')}"></div>
 <p class="muted small mb-0">Chọn “Cả hai” để hoàn tiền cũng được ghi nhận tự động. Gói miễn phí chỉ tính giới hạn trên giao dịch tiền vào.</p></section>
 <section th:replace="~{payment-parts :: log(false)}"></section>
 </main>
