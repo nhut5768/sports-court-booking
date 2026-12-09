@@ -32,5 +32,5 @@
     <form th:if="${panel=='venue'}" class="venue-settings-form" method="post" th:action="@{/owner/venues/{id}/settings(id=${venue.id})}" th:object="${venueForm}"><input type="hidden" name="selectedCourtId" th:value="${scheduleCourt?.id}"><input type="hidden" name="date" th:value="${scheduleDate}"><p>Thông tin chung áp dụng cho địa điểm và địa chỉ của các sân con. Tên riêng, ảnh và giá của sân con được chỉnh ở mục riêng.</p><th:block th:replace="~{owner-venue-parts :: venueFields}"></th:block><th:block th:if="${venue.hasLocation()}"><div th:replace="~{owner-venue-parts :: venueMap(${venue.map()},'Vị trí đã lưu của '+${venue.name})}"></div></th:block><button class="btn btn-primary" type="submit">Lưu địa điểm</button></form>
   </dialog>
 </main>
-<script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
+<link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}"><script defer th:src="@{/vendor/leaflet/leaflet.js}"></script><script defer th:src="@{/vendor/owner-venues.js}"></script><footer th:replace="~{fragments :: footer}"></footer>
 </body></html>

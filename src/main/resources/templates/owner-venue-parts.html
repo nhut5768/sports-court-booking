@@ -4,7 +4,8 @@
   <label for="venue-map">Link Google Maps của sân</label><input id="venue-map" class="form-control" th:field="*{mapLocation}" maxlength="2000" inputmode="url" autocomplete="off" placeholder="Dán link Google Maps, ví dụ https://maps.app.goo.gl/…" aria-describedby="venue-map-help venue-map-status" th:attr="data-locate-url=@{/owner/venues/locate}">
   <p id="venue-map-help" class="form-text venue-map-help">Trên <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>, tìm sân rồi bấm <b>Chia sẻ → Sao chép đường liên kết</b> và dán vào đây (hoặc nhấn giữ đúng vị trí sân để lấy tọa độ). Địa chỉ và khu vực được điền tự động; khách thấy bản đồ và nút chỉ đường.</p>
   <p id="venue-map-status" class="venue-map-status-line" role="status" aria-live="polite" hidden></p>
-  <div class="venue-map venue-map-preview" data-map-preview hidden><iframe title="Xem trước vị trí vừa dán" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+  <div class="venue-pin-map" data-pin-map role="application" aria-label="Bản đồ chọn vị trí sân: chạm để đặt ghim, kéo ghim để chỉnh" aria-describedby="venue-pin-help"></div>
+  <p id="venue-pin-help" class="form-text venue-map-help">Ghim lệch? <b>Chạm vào bản đồ hoặc kéo ghim</b> tới đúng cổng sân, địa chỉ và khu vực tự cập nhật theo.</p>
   <label for="venue-name">Tên địa điểm *</label><input id="venue-name" class="form-control" th:field="*{name}" maxlength="100" required placeholder="Ví dụ: Cầu lông Bình Minh">
   <label for="venue-address">Địa chỉ chung *</label><input id="venue-address" class="form-control" th:field="*{address}" maxlength="250" placeholder="Tự điền khi dán link Google Maps, hoặc nhập: số nhà, đường, phường/xã">
   <label for="venue-area">Khu vực *</label><select id="venue-area" class="form-select" th:field="*{area}"><option value="">Tự chọn theo link Google Maps</option><option th:each="a:${areas}" th:value="${a}" th:text="${a}"></option></select>

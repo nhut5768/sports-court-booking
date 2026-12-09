@@ -749,5 +749,5 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
 @media (max-width: 576px) { .venue-map iframe { height: 240px; } }
 .venue-map-status-line { font-size: .9rem; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #e9f6ef; color: #14532d; }
 .venue-map-status-line.is-error { background: #fdecec; color: #8a1c1c; }
-.venue-map-preview { margin: 0 0 12px; }
-.venue-map-preview iframe { height: 220px; }
+.venue-pin-map { height: 300px; margin: 0 0 4px; border-radius: 12px; border: 1px solid #d5e2dc; background: #eef3f1; z-index: 0; }
+@media (max-width: 576px) { .venue-pin-map { height: 240px; } }
