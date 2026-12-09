@@ -35,8 +35,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
   List<Booking> findByCourtIdAndPlayDate(Long courtId, LocalDate date);
 
-  Page<Booking> findByCustomerIdOrderByCreatedAtDesc(Long customerId, Pageable pageable);
-  @Query("select b from Booking b where b.customer.id=:customerId order by b.createdAt desc,b.id desc")
+  // Đơn của khách đặt trên app; đơn khách ngoài (gắn tài khoản chủ sân) không thuộc "đơn của tôi"
+  Page<Booking> findByCustomerIdAndSourceOrderByCreatedAtDesc(Long customerId, String source, Pageable pageable);
+  @Query("select b from Booking b where b.customer.id=:customerId and b.source='ONLINE' order by b.createdAt desc,b.id desc")
   Page<Booking> assistantOrders(@Param("customerId") Long customerId,Pageable pageable);
 
   List<Booking> findByCourtOwnerIdOrderByCreatedAtDesc(Long ownerId);

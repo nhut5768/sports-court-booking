@@ -113,22 +113,27 @@
       <!-- Chỉ chủ sân xem thông tin khách -->
       <section class="surface mt-4" th:if="${ownerView}">
         <p class="eyebrow text-green">THÔNG TIN LIÊN HỆ</p>
-        <h2>Khách đặt sân</h2>
+        <h2>Khách đặt sân<span class="walk-in-badge" th:if="${booking.walkIn()}">Khách ngoài · bạn tự ghi</span></h2>
 
         <dl class="order-customer-info">
           <div>
             <dt>Họ tên</dt>
-            <dd th:text="${booking.customer.name}"></dd>
+            <dd th:text="${booking.customerName()}"></dd>
           </div>
 
           <div>
             <dt>Số điện thoại</dt>
-            <dd th:text="${booking.customer.phone ?: 'Chưa cập nhật'}"></dd>
+            <dd th:text="${booking.customerPhone() ?: 'Chưa cập nhật'}"></dd>
           </div>
 
-          <div>
+          <div th:unless="${booking.walkIn()}">
             <dt>Email</dt>
-            <dd th:text="${booking.customer.email}"></dd>
+            <dd th:text="${booking.customerEmail()}"></dd>
+          </div>
+
+          <div th:if="${booking.walkIn() and booking.walkInNote != null}">
+            <dt>Ghi chú</dt>
+            <dd th:text="${booking.walkInNote}"></dd>
           </div>
         </dl>
 
@@ -557,7 +562,7 @@
           </form>
 
           <!-- Chủ sân hủy đơn -->
-          <form th:if="${ownerView}"
+          <form th:if="${ownerView and !booking.walkIn()}"
                 th:action="@{/owner/bookings/{id}/cancel(id=${booking.id})}"
                 method="post"
                 th:attr="onsubmit=${booking.depositPaid()
@@ -576,10 +581,19 @@
           </p>
 
           <p class="order-action-help"
-             th:if="${ownerView}">
+             th:if="${ownerView and !booking.walkIn()}">
             Chỉ hủy trước giờ chơi bắt đầu.
             Chủ sân hủy đơn đã thanh toán thì hoàn toàn bộ cho khách trong vòng 48 giờ.
           </p>
+        </div>
+
+        <!-- Đơn khách ngoài chủ sân tự ghi: hủy được cả khi ghi nhầm đơn đã hoàn tất -->
+        <div class="order-actions" th:if="${ownerView and booking.walkIn() and booking.status != 'CANCELLED'}">
+          <form th:action="@{/owner/bookings/{id}/cancel(id=${booking.id})}" method="post"
+                onsubmit="return confirm('Hủy đơn khách ngoài? Khung giờ được trả lại và đơn không còn tính vào doanh thu.');">
+            <button class="btn btn-outline-danger w-100" type="submit">Hủy đơn khách ngoài</button>
+          </form>
+          <p class="order-action-help">Đơn bạn tự ghi cho khách ngoài app. Hủy khi khách không đến hoặc ghi nhầm; không có hoàn tiền qua Sân Nhà.</p>
         </div>
 
         <a class="order-back-link"

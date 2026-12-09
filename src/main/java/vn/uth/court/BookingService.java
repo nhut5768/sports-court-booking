@@ -228,6 +228,111 @@ public class BookingService {
     return result;
   }
 
+  /** Khách ngoài chủ sân ghi: tên bắt buộc, số điện thoại và ghi chú tùy chọn, tổng tiền để trống thì theo bảng giá. */
+  public record WalkIn(String name, String phone, String note, boolean paid, BigDecimal total) {
+    public static WalkIn of(String name, String phone, String note, boolean paid, String total) {
+      String n = name == null ? "" : name.trim().replaceAll("\\s+", " ");
+      if (n.isEmpty() || n.length() > 100 || n.chars().anyMatch(Character::isISOControl))
+        throw new IllegalArgumentException("Nhập tên khách (tối đa 100 ký tự).");
+      String ph = phone == null ? "" : phone.replaceAll("[\\s.-]", "");
+      if (!ph.isEmpty() && !ph.matches("\\+?[0-9]{8,15}"))
+        throw new IllegalArgumentException("Số điện thoại khách gồm 8–15 chữ số.");
+      String nt = note == null ? "" : note.trim();
+      if (nt.length() > 200) throw new IllegalArgumentException("Ghi chú tối đa 200 ký tự.");
+      String t = total == null ? "" : total.replaceAll("[\\s.,đ]", "");
+      BigDecimal amount = null;
+      if (!t.isEmpty()) {
+        if (!t.matches("[0-9]{1,9}")) throw new IllegalArgumentException("Tổng tiền là số đồng, tối đa 999.999.999.");
+        amount = new BigDecimal(t);
+      }
+      return new WalkIn(n, ph.isEmpty() ? null : ph, nt.isEmpty() ? null : nt, paid, amount);
+    }
+  }
+
+  /** Lịch để chủ sân ghi khách ngoài: giờ đã qua vẫn chọn được (ghi lại khách đã chơi), trùng đơn hoặc giờ khóa thì không. */
+  @Transactional(readOnly = true)
+  public List<Slot> walkInSlots(Court c, LocalDate date) {
+    checkWalkInDate(date);
+    Set<Integer> taken = new HashSet<>();
+    bookings.findByCourtIdAndPlayDate(c.getId(), date).stream()
+        .filter(b -> b.getActiveSlotKey() != null && !holdExpired(b))
+        .forEach(b -> taken.add(b.getStartHour()));
+    Set<Integer> blocked = new HashSet<>();
+    blocks.findByCourtIdAndPlayDate(c.getId(), date).forEach(b -> blocked.add(b.getStartHour()));
+    List<Slot> out = new ArrayList<>();
+    for (int h = c.getOpenHour(); h < c.getCloseHour(); h++) {
+      String state = taken.contains(h) ? "BOOKED" : blocked.contains(h) ? "BLOCKED" : !date.atTime(h, 0).isAfter(now()) ? "PAST" : "FREE";
+      out.add(new Slot(h, String.format("%02d:00 – %02d:00", h, h + 1), state, priceFor(c, h)));
+    }
+    return out;
+  }
+
+  public void checkWalkInDate(LocalDate date) {
+    if (date == null || date.isBefore(today().minusDays(AppConstants.WALK_IN_PAST_DAYS))
+        || date.isAfter(today().plusDays(AppConstants.MAX_BOOKING_DAYS)))
+      throw new IllegalArgumentException("Chỉ ghi đơn khách ngoài trong " + AppConstants.WALK_IN_PAST_DAYS
+          + " ngày qua đến " + AppConstants.MAX_BOOKING_DAYS + " ngày tới.");
+  }
+
+  /**
+   * Chủ sân ghi đơn cho khách đặt ngoài app. Khung giờ được giữ như đơn thường để khách khác không
+   * đặt trùng. Giờ đã kết thúc và đã thu tiền thì ghi nhận hoàn tất (vào doanh thu) ngay; còn lại
+   * là đơn đã xác nhận, chủ sân bấm hoàn tất sau khi thu như đơn trên app.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public List<Booking> ownerBook(Long courtId, LocalDate date, List<Integer> hours, Account owner, WalkIn guest) {
+    List<Integer> ordered = validateHours(hours);
+    checkWalkInDate(date);
+    Court c = lock(courtId);
+    requireOwner(c, owner);
+    if (c.isDeleted()) throw new IllegalArgumentException("Sân con đã được xóa, không thể ghi đơn mới.");
+    for (int hour : ordered) {
+      if (hour < c.getOpenHour() || hour >= c.getCloseHour())
+        throw new IllegalArgumentException("Khung giờ nằm ngoài giờ mở cửa.");
+      bookings.findByActiveSlotKey(key(courtId, date, hour)).filter(this::holdExpired).ifPresent(b -> {
+        for (Booking member : group(b)) if (holdExpired(member)) expireHold(member);
+      });
+      String slotKey = key(courtId, date, hour);
+      if (blocks.existsBySlotKey(slotKey) || bookings.existsByActiveSlotKey(slotKey))
+        throw new IllegalArgumentException(String.format("Khung %02d:00 đã có đơn hoặc đang khóa. Vui lòng chọn giờ khác.", hour));
+    }
+    List<BigDecimal> amounts = new ArrayList<>();
+    if (guest.total() == null) {
+      for (int hour : ordered) amounts.add(priceFor(c, hour));
+    } else {
+      // chia đều tổng tiền cho các giờ, phần lẻ cộng vào giờ cuối để tổng khớp đúng số chủ sân nhập
+      BigDecimal each = guest.total().divide(BigDecimal.valueOf(ordered.size()), 0, RoundingMode.DOWN);
+      for (int i = 0; i < ordered.size(); i++) amounts.add(each);
+      amounts.set(ordered.size() - 1, guest.total().subtract(each.multiply(BigDecimal.valueOf(ordered.size() - 1))));
+    }
+    LocalDateTime created = now();
+    String groupKey = java.util.UUID.randomUUID().toString();
+    List<Booking> result = new ArrayList<>();
+    for (int i = 0; i < ordered.size(); i++) {
+      int hour = ordered.get(i);
+      Booking b = new Booking();
+      b.setCourt(c);
+      b.setCustomer(c.getOwner());
+      b.setWalkIn(guest.name(), guest.phone(), guest.note());
+      b.setPlayDate(date);
+      b.setStartHour(hour);
+      b.setAmount(amounts.get(i));
+      b.setCreatedAt(created);
+      b.setCommittedAt(created);
+      if (guest.paid()) {
+        b.setDepositAmount(amounts.get(i));
+        b.setDepositSentAt(created);
+        b.setDepositConfirmedAt(created);
+      }
+      boolean ended = !created.isBefore(date.atTime(hour, 0).plusHours(1));
+      b.setStatus(guest.paid() && ended ? "COMPLETED" : "CONFIRMED");
+      b.setActiveSlotKey(key(courtId, date, hour));
+      if (ordered.size() > 1) b.setGroupKey(groupKey);
+      result.add(bookings.saveAndFlush(b));
+    }
+    return result;
+  }
+
   public static List<Integer> validateHours(List<Integer> hours) {
     if(hours==null || hours.isEmpty() || hours.size()>24 || hours.stream().anyMatch(h -> h==null || h<0 || h>23)
         || new HashSet<>(hours).size()!=hours.size())throw new IllegalArgumentException("Chọn từ 1 đến 24 giờ hợp lệ, không trùng nhau.");
@@ -337,7 +442,7 @@ public class BookingService {
   }
 
   private void requireCustomer(Booking b, Account actor) {
-    if (!b.getCustomer().getId().equals(actor.getId())) {
+    if (b.walkIn() || !b.getCustomer().getId().equals(actor.getId())) {
       throw new AccessDeniedException("Bạn không được thao tác trên đơn này.");
     }
   }
@@ -457,6 +562,8 @@ public class BookingService {
   }
 
   private void notify(Booking b, String message) {
+    // khách ngoài không có tài khoản trên app, không có ai để nhận thông báo
+    if (b.walkIn()) return;
     Notification n = new Notification();
     n.setAccount(b.getCustomer());
     n.setBooking(b);
@@ -622,6 +729,15 @@ public class BookingService {
     if (!owner && !b.getCustomer().getId().equals(actor.getId())) {
       throw new AccessDeniedException("Bạn không được hủy đơn này.");
     }
+    if (b.walkIn()) {
+      // đơn khách ngoài do chủ sân tự ghi: hủy bất cứ lúc nào (kể cả ghi nhầm đơn đã hoàn tất), không có hoàn tiền qua app
+      if (!owner) throw new AccessDeniedException("Bạn không được hủy đơn này.");
+      if ("CANCELLED".equals(b.getStatus())) return b;
+      b.setStatus("CANCELLED");
+      b.setActiveSlotKey(null);
+      b.setDepositForfeited(false);
+      return bookings.saveAndFlush(b);
+    }
     if (!b.isActive()) {
       if("CANCELLED".equals(b.getStatus()))return b;
       throw new IllegalArgumentException("Chỉ hủy đơn đang giữ khung giờ.");
@@ -680,7 +796,14 @@ public class BookingService {
       int completedCount,
       int forfeitedCount,
       int heldCount,
-      java.util.Map<String, BigDecimal> byCourt) {
+      java.util.Map<String, BigDecimal> byCourt,
+      BigDecimal walkInRentals,
+      int walkInCount) {
+
+    /** Tiền thuê từ khách đặt trên app (đơn hoàn tất, không gồm khách ngoài). */
+    public BigDecimal onlineRentals() {
+      return rentals.subtract(walkInRentals);
+    }
 
     public BigDecimal received() {
       return revenue.add(heldDeposits);
@@ -701,6 +824,8 @@ public class BookingService {
     int forfeitedCount = 0;
     int heldCount = 0;
     java.util.Map<String, BigDecimal> byCourt = new java.util.LinkedHashMap<>();
+    BigDecimal walkIns = BigDecimal.ZERO;
+    int walkInCount = 0;
     for (Booking b : bookings.moneyForOwner(ownerId, from, to)) {
       if(venueId!=null && (b.getCourt().getVenue()==null || !b.getCourt().getVenue().getId().equals(venueId)))continue;
       if(status!=null && !status.isBlank() && !status.equals(b.getStatus()))continue;
@@ -712,6 +837,10 @@ public class BookingService {
         earned = b.getAmount();
         rentals = rentals.add(earned);
         completed++;
+        if (b.walkIn()) {
+          walkIns = walkIns.add(earned);
+          walkInCount++;
+        }
       } else if ("CANCELLED".equals(b.getStatus())) {
         // chủ sân hủy thì phải hoàn toàn bộ, không tính
         if (!b.getDepositForfeited()) {
@@ -746,7 +875,9 @@ public class BookingService {
         completed,
         forfeitedCount,
         heldCount,
-        byCourt);
+        byCourt,
+        walkIns,
+        walkInCount);
   }
 
   @Transactional(isolation = Isolation.READ_COMMITTED)

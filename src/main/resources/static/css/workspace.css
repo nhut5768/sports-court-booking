@@ -68,3 +68,25 @@ a.workspace-note.has-tasks{background:#fff4e8;color:#8a3b0c;font-weight:600}
 .todo-panel .todo-list>a.urgent{background:#fff6ef;border-color:#f6c9a8}
 .workspace-nav a.workspace-note{color:var(--ws-ink,#2f4a3e)}
 body.sn-app .workspace-nav a.workspace-note.has-tasks{background:#fff4e8;color:#8a3b0c;font-weight:600}
+/* Ghi đơn khách ngoài */
+.walkin-pick{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.walkin-pick label,.walkin-fields label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.walkin-pick label{min-width:220px;flex:1 1 220px}
+.walkin-pick .btn{flex:0 0 auto}
+.walkin-form{display:grid;gap:14px}
+.walkin-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;border:0;margin:0;padding:0}
+.walkin-slot{display:grid;gap:2px;padding:10px 12px 10px 38px;position:relative;border:1px solid #dcebe3;border-radius:12px;background:#fff;cursor:pointer}
+.walkin-slot input{position:absolute;left:12px;top:13px;width:18px;height:18px;accent-color:#16804f}
+.walkin-slot span{font-size:.9rem}
+.walkin-slot small{color:#5f7368}
+.walkin-slot:has(input:checked){border-color:#16804f;background:#eef8f2;box-shadow:0 0 0 2px rgba(22,128,79,.15)}
+.walkin-slot[data-state="PAST"]{background:#fafaf7}
+.walkin-slot[data-state="BOOKED"],.walkin-slot[data-state="BLOCKED"]{opacity:.55;cursor:not-allowed;background:#f3f4f3}
+.walkin-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.walkin-fields .walkin-wide{grid-column:1/-1}
+.walkin-paid{border:1px solid #dcebe3;border-radius:12px;padding:10px 14px;margin:0;display:grid;gap:6px}
+.walkin-paid legend{font-size:1rem;font-weight:600;float:none;width:auto;padding:0 4px;margin:0}
+.walkin-paid label{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.walkin-form>.btn{justify-self:start}
+.walk-in-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff1dc;color:#8a4b08;font-size:.75rem;font-weight:600;vertical-align:middle}
+.revenue-parts .revenue-sub dt{font-weight:400;padding-left:12px;color:#5f7368}

@@ -9,6 +9,7 @@
    <a th:href="@{/owner}" data-view="overview" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.total() > 0}" th:text="${t.total()}" th:aria-label="|${t.total()} việc cần xử lý|"></span></a>
    <a th:href="@{/owner(view='calendar')}" data-view="calendar" title="Lịch đặt"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Lịch đặt</span></a>
    <a th:href="@{/owner(view='bookings')}" data-view="bookings" title="Đơn đặt"><svg th:replace="~{fragments :: icon('receipt')}"></svg><span>Đơn đặt</span><span class="nav-badge" th:if="${t != null and t.payments > 0}" th:text="${t.payments}" th:aria-label="|${t.payments} đơn chờ xác nhận thanh toán|"></span></a>
+   <a th:href="@{/owner/bookings/new}" title="Ghi đơn khách ngoài"><svg th:replace="~{fragments :: icon('plus')}"></svg><span>Ghi khách ngoài</span></a>
    <a th:href="@{/owner/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('chat')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
   </nav>
   <p class="workspace-section">SÂN &amp; KÈO</p>

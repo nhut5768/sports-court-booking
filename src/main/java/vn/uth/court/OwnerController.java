@@ -224,6 +224,69 @@ public class OwnerController {
     return workspaceReturn?"redirect:/owner?view=calendar&courtId="+id+"&scheduleDate="+date:"redirect:/courts/" + id + "?date=" + date;
   }
 
+  /** Chủ sân ghi đơn cho khách đặt ngoài app (gọi điện, đến trực tiếp) để lịch không trùng và doanh thu tháng đủ. */
+  @GetMapping("/owner/bookings/new")
+  String walkInForm(Principal p, @RequestParam(required = false) Long courtId, @RequestParam(required = false) LocalDate date,
+      @RequestParam(required = false) List<Integer> hour, Model m) {
+    walkInModel(accounts.current(p.getName()), courtId, date, hour, m);
+    return "owner-walkin";
+  }
+
+  @PostMapping("/owner/bookings/new")
+  String createWalkIn(Principal p, @RequestParam Long courtId, @RequestParam LocalDate date,
+      @RequestParam(required = false) List<Integer> hours, @RequestParam(defaultValue = "") String guestName,
+      @RequestParam(defaultValue = "") String guestPhone, @RequestParam(defaultValue = "") String guestNote,
+      @RequestParam(defaultValue = "false") boolean paid, @RequestParam(defaultValue = "") String total,
+      Model m, RedirectAttributes r) {
+    Account owner = accounts.current(p.getName());
+    try {
+      if (hours == null || hours.isEmpty()) throw new IllegalArgumentException("Chọn ít nhất một khung giờ.");
+      List<Booking> made = service.ownerBook(courtId, date, hours, owner, BookingService.WalkIn.of(guestName, guestPhone, guestNote, paid, total));
+      Booking first = made.get(0);
+      boolean done = made.stream().allMatch(b -> "COMPLETED".equals(b.getStatus()));
+      r.addFlashAttribute("success", "Đã ghi đơn #" + first.getId() + " cho khách " + first.getWalkInName() + " · " + made.size() + " giờ · "
+          + Vnd.format(service.groupAmount(made)) + ". "
+          + (done ? "Lượt chơi đã kết thúc nên đã tính vào doanh thu." : "Sau giờ chơi, khi đã thu đủ tiền, bấm “Xác nhận hoàn tất” để tính vào doanh thu."));
+      return "redirect:/owner/bookings/" + first.getId();
+    } catch (IllegalArgumentException e) {
+      m.addAttribute("error", e.getMessage());
+      walkInModel(owner, courtId, date, hours, m);
+      m.addAttribute("guestName", guestName);
+      m.addAttribute("guestPhone", guestPhone);
+      m.addAttribute("guestNote", guestNote);
+      m.addAttribute("paid", paid);
+      m.addAttribute("total", total);
+      return "owner-walkin";
+    }
+  }
+
+  private void walkInModel(Account owner, Long courtId, LocalDate date, List<Integer> hours, Model m) {
+    List<Court> owned = courts.findByOwnerIdOrderByIdDesc(owner.getId()).stream().filter(c -> !c.isDeleted()).toList();
+    Court selected = courtId == null ? owned.stream().findFirst().orElse(null) : service.requireCourt(courtId);
+    if (selected != null) {
+      service.requireOwner(selected, owner);
+      if (selected.isDeleted()) throw new IllegalArgumentException("Sân con đã được xóa, không thể ghi đơn mới.");
+    }
+    LocalDate day = date == null ? service.today() : date;
+    m.addAttribute("walkInCourts", owned);
+    m.addAttribute("walkInCourt", selected);
+    m.addAttribute("walkInDate", day);
+    m.addAttribute("minDate", service.today().minusDays(AppConstants.WALK_IN_PAST_DAYS));
+    m.addAttribute("maxDate", service.today().plusDays(AppConstants.MAX_BOOKING_DAYS));
+    m.addAttribute("pastDays", AppConstants.WALK_IN_PAST_DAYS);
+    m.addAttribute("selectedHours", hours == null ? List.of() : hours);
+    m.addAttribute("paid", true);
+    List<BookingService.Slot> slots = List.of();
+    if (selected != null) {
+      try {
+        slots = service.walkInSlots(selected, day);
+      } catch (IllegalArgumentException e) {
+        m.addAttribute("error", e.getMessage());
+      }
+    }
+    m.addAttribute("walkInSlots", slots);
+  }
+
   @PostMapping("/owner/bookings/{id}/complete")
   String complete(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try {
@@ -282,7 +345,8 @@ public class OwnerController {
       Booking b = service.cancel(id, accounts.current(p.getName()));
       r.addFlashAttribute(
           "success",
-          b.depositPaid()
+          b.walkIn() ? "Đã hủy đơn khách ngoài. Khung giờ được trả lại và đơn không còn tính vào doanh thu."
+          : b.depositPaid()
               ? "Đã hủy đơn. Khách đã thanh toán: khi khách nhập tài khoản nhận, hãy hoàn toàn bộ trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ."
               : "Đã hủy đơn.");
     } catch (IllegalArgumentException e) {

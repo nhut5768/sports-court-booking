@@ -62,9 +62,9 @@
 
         <td th:if="${owner}" data-label="Khách hàng">
           <div class="booking-history-customer">
-            <strong th:text="${booking.customer.name}"></strong>
-            <span th:text="${booking.customer.phone ?: 'Chưa có SĐT'}"></span>
-            <small th:text="${booking.customer.email}"></small>
+            <strong><th:block th:text="${booking.customerName()}"></th:block><span class="walk-in-badge" th:if="${booking.walkIn()}">Khách ngoài</span></strong>
+            <span th:text="${booking.customerPhone() ?: 'Chưa có SĐT'}"></span>
+            <small th:text="${booking.walkIn() ? (booking.walkInNote ?: 'Chủ sân tự ghi') : booking.customerEmail()}"></small>
           </div>
         </td>
 
