@@ -6,13 +6,18 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 class VenueLocationIntegrationTest {
   @Autowired MockMvc mvc; @Autowired BookingService service; @Autowired VenueService venueService;
   @Autowired AccountRepository accounts; @Autowired VenueRepository venues;
+  @MockitoBean VenueGeocoder geocoder;
   Account owner,other;Court court;Venue venue;
 
   Account account(String role,String name,String phone){var a=new Account();a.setEmail(name+"@venue-location.test");a.setName(name);a.setPhone(phone);a.setRole(role);a.setPassword("test-only");TestOwnerTerms.accept(a);return accounts.saveAndFlush(a);}
@@ -67,6 +73,42 @@ class VenueLocationIntegrationTest {
     mvc.perform(settings("48.8584, 2.2945")).andExpect(status().isOk())
       .andExpect(content().string(containsString("ngoài Việt Nam")));
     assertThat(reload().getLocation().text()).isEqualTo("10.850000,106.770000");
+  }
+
+  @Test void pastingALinkReturnsPinAddressAndAreaForTheForm() throws Exception {
+    when(geocoder.reverse(any())).thenReturn(Optional.of(new VenueGeocoder.Place("5 Lê Lợi, Phường Bến Nghé", "Quận 1")));
+    mvc.perform(as(owner,get("/owner/venues/locate")).param("link","https://www.google.com/maps/place/S%C3%A2n+L%C3%AA+L%E1%BB%A3i/@10.77,106.70,17z/data=!3d10.776889!4d106.700806"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.mapLocation").value("10.776889, 106.700806"))
+      .andExpect(jsonPath("$.name").value("Sân Lê Lợi"))
+      .andExpect(jsonPath("$.address").value("5 Lê Lợi, Phường Bến Nghé"))
+      .andExpect(jsonPath("$.area").value("Quận 1"))
+      .andExpect(jsonPath("$.approximate").value(false))
+      .andExpect(jsonPath("$.embedUrl").value("https://www.google.com/maps?q=10.776889%2C106.700806&z=17&hl=vi&output=embed"));
+    mvc.perform(as(owner,get("/owner/venues/locate")).param("link","https://evil.example/@10.1,106.1"))
+      .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Chỉ nhận link từ Google Maps."));
+    mvc.perform(get("/owner/venues/locate").param("link","10.85, 106.77")).andExpect(status().isUnauthorized());
+  }
+
+  @Test void savingWithOnlyTheLinkFillsAddressAndArea() throws Exception {
+    when(geocoder.reverse(any())).thenReturn(Optional.of(new VenueGeocoder.Place("5 Lê Lợi, Phường Bến Nghé", null)));
+    mvc.perform(as(owner,post("/owner/venues")).param("name","Sân dán link").param("address","").param("area","").param("mapLocation","10.776889, 106.700806"))
+      .andExpect(status().is3xxRedirection());
+    Venue created=venues.findByOwnerIdOrderByIdDesc(owner.getId()).get(0);
+    assertThat(created.getAddress()).isEqualTo("5 Lê Lợi, Phường Bến Nghé");
+    assertThat(created.getArea()).isEqualTo("Quận 1");
+    assertThat(created.getLocation().text()).isEqualTo("10.776889,106.700806");
+    mvc.perform(as(owner,post("/owner/venues")).param("name","Sân thiếu").param("address","").param("area","").param("mapLocation",""))
+      .andExpect(status().isOk())
+      .andExpect(model().attributeHasFieldErrors("venueForm","address","area"))
+      .andExpect(content().string(containsString("dán link Google Maps để hệ thống tự điền")));
+  }
+
+  @Test void addressTheOwnerTypedIsKeptWithoutALookup() throws Exception {
+    mvc.perform(settings("10.850000, 106.770000")).andExpect(status().is3xxRedirection());
+    assertThat(reload().getAddress()).isEqualTo("12 Võ Văn Ngân");
+    verify(geocoder,never()).reverse(any());
+    verify(geocoder,never()).search(any());
   }
 
   @Test void legacyUpdateKeepsThePin() {

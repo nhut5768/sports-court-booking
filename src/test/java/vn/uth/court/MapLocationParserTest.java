@@ -51,6 +51,18 @@ class MapLocationParserTest {
     assertThat(expanded).hasSize(1);
   }
 
+  @Test void readKeepsGooglePlaceTextEvenWithoutCoordinates() {
+    var link = parser.read("https://maps.google.com/?q=S%C3%A2n+K%E1%BB%B3+H%C3%B2a,+Qu%E1%BA%ADn+10&ftid=0x0:0x1");
+    assertThat(link.point()).isNull();
+    assertThat(link.placeText()).isEqualTo("Sân Kỳ Hòa, Quận 10");
+    var pinned = parser.read("https://www.google.com/maps/place/S%C3%A2n+B%C3%ACnh+Minh/@10.85,106.77,17z/data=!3d10.8512345!4d106.7712345");
+    assertThat(pinned.point().text()).isEqualTo("10.851235,106.771235");
+    assertThat(pinned.placeText()).isEqualTo("Sân Bình Minh");
+    assertThat(parser.read("https://www.google.com/maps?q=10.7769,106.7009").placeText()).isNull();
+    assertThat(parser.read("10.7769, 106.7009").placeText()).isNull();
+    assertThat(parser.read(" ")).isNull();
+  }
+
   @Test void rejectsLinksWithoutCoordinatesAndPlacesOutsideVietnam() {
     assertThatThrownBy(() -> parser.parse("https://www.google.com/maps/place/S%C3%A2n+B%C3%ACnh+Minh"))
         .hasMessageContaining("không chứa tọa độ");

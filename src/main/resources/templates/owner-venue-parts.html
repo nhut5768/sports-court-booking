@@ -1,11 +1,13 @@
 <!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="venueFields" th:object="${venueForm}">
   <div class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}"><strong>Vui lòng kiểm tra thông tin địa điểm.</strong><ul><li th:each="e:${#fields.allErrors()}" th:text="${e}"></li></ul></div>
+  <label for="venue-map">Link Google Maps của sân</label><input id="venue-map" class="form-control" th:field="*{mapLocation}" maxlength="2000" inputmode="url" autocomplete="off" placeholder="Dán link Google Maps, ví dụ https://maps.app.goo.gl/…" aria-describedby="venue-map-help venue-map-status" th:attr="data-locate-url=@{/owner/venues/locate}">
+  <p id="venue-map-help" class="form-text venue-map-help">Trên <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>, tìm sân rồi bấm <b>Chia sẻ → Sao chép đường liên kết</b> và dán vào đây (hoặc nhấn giữ đúng vị trí sân để lấy tọa độ). Địa chỉ và khu vực được điền tự động; khách thấy bản đồ và nút chỉ đường.</p>
+  <p id="venue-map-status" class="venue-map-status-line" role="status" aria-live="polite" hidden></p>
+  <div class="venue-map venue-map-preview" data-map-preview hidden><iframe title="Xem trước vị trí vừa dán" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
   <label for="venue-name">Tên địa điểm *</label><input id="venue-name" class="form-control" th:field="*{name}" maxlength="100" required placeholder="Ví dụ: Cầu lông Bình Minh">
-  <label for="venue-address">Địa chỉ chung *</label><input id="venue-address" class="form-control" th:field="*{address}" maxlength="250" required placeholder="Số nhà, đường, phường/xã">
-  <label for="venue-area">Khu vực *</label><select id="venue-area" class="form-select" th:field="*{area}" required><option value="">Chọn khu vực</option><option th:each="a:${areas}" th:value="${a}" th:text="${a}"></option></select>
-  <label for="venue-map">Vị trí trên Google Maps</label><input id="venue-map" class="form-control" th:field="*{mapLocation}" maxlength="2000" inputmode="url" autocomplete="off" placeholder="Dán link Google Maps hoặc tọa độ, ví dụ 10.776889, 106.700806" aria-describedby="venue-map-help">
-  <p id="venue-map-help" class="form-text venue-map-help">Không bắt buộc. Trên <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>, tìm sân rồi bấm <b>Chia sẻ → Sao chép đường liên kết</b> và dán vào đây; hoặc nhấn giữ đúng vị trí sân để lấy tọa độ. Khách sẽ thấy bản đồ và nút chỉ đường. Để trống thì bản đồ tìm theo địa chỉ.</p>
+  <label for="venue-address">Địa chỉ chung *</label><input id="venue-address" class="form-control" th:field="*{address}" maxlength="250" placeholder="Tự điền khi dán link Google Maps, hoặc nhập: số nhà, đường, phường/xã">
+  <label for="venue-area">Khu vực *</label><select id="venue-area" class="form-select" th:field="*{area}"><option value="">Tự chọn theo link Google Maps</option><option th:each="a:${areas}" th:value="${a}" th:text="${a}"></option></select>
 </th:block>
 <div th:fragment="venueMap(links,title)" class="venue-map">
   <iframe th:src="${links.embedUrl}" th:title="${title}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
