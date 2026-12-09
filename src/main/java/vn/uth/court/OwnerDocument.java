@@ -31,13 +31,6 @@ public class OwnerDocument {
     this.uploadedAt = at;
   }
 
-  public Long getId() { return id; }
-  public Long getOwnerId() { return ownerId; }
-  public String getKind() { return kind; }
   public String getContentType() { return contentType; }
-  public String getOriginalName() { return originalName; }
-  public int getSizeBytes() { return sizeBytes; }
   public byte[] getContent() { return content; }
-  public LocalDateTime getUploadedAt() { return uploadedAt; }
-  public boolean isPdf() { return "application/pdf".equals(contentType); }
 }

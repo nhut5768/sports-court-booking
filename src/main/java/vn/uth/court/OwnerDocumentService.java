@@ -30,7 +30,23 @@ public class OwnerDocumentService {
   }
 
   /** A file to serve. */
-  public record File(String contentType, byte[] content, String downloadName) {}
+  public record File(String contentType, byte[] content, String downloadName) {
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof File f && java.util.Objects.equals(contentType, f.contentType)
+          && java.util.Arrays.equals(content, f.content) && java.util.Objects.equals(downloadName, f.downloadName);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * java.util.Objects.hash(contentType, downloadName) + java.util.Arrays.hashCode(content);
+    }
+
+    @Override
+    public String toString() {
+      return "File[" + contentType + ", " + (content == null ? 0 : content.length) + " bytes, " + downloadName + "]";
+    }
+  }
 
   private final OwnerDocumentRepository documents;
   private final AccountRepository accounts;
