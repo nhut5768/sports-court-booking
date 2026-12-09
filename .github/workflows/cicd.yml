@@ -177,6 +177,8 @@ jobs:
           scp -i ~/.ssh/deploy_key -P "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes image.tar.gz deploy/ci-deploy.sh "$VPS_USER@$VPS_HOST:$dir/"
       - name: Triển khai (tự rollback nếu lỗi)
         run: |
+          # Không có pipefail thì "| tee" nuốt mã lỗi: rollback trên VPS vẫn bị báo là triển khai thành công
+          set -o pipefail
           dir="/root/sannha-ci/${GITHUB_SHA::12}"
           ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
             "bash '$dir/ci-deploy.sh' '$dir/image.tar.gz' '$IMAGE' '$MIGRATION'; code=\$?; rm -rf '$dir'; exit \$code" 2>&1 | tee deploy.log
