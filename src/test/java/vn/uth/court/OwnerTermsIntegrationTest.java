@@ -74,7 +74,10 @@ class OwnerTermsIntegrationTest {
   var saved=accounts.findById(legacy.getId()).orElseThrow();assertThat(saved.getOwnerTermsVersion()).isEqualTo(OwnerTerms.VERSION);assertThat(saved.canManageCourts()).isTrue();
   var old=mvc.perform(get("/terms/owners").param("version","2026-11-14.1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
   assertThat(old).contains("Phiên bản 2026-11-14.1","Đã được thay thế","xử lý tiền cọc").doesNotContain("Đồng ý và tiếp tục","name=\"accepted\"");
+  var previous=mvc.perform(get("/terms/owners").param("version","2026-12-09.1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  assertThat(previous).contains("Phiên bản 2026-12-09.1","Đã được thay thế","khoản đã lập giữ nguyên số tiền").doesNotContain("Đồng ý và tiếp tục","name=\"accepted\"");
   mvc.perform(get("/terms/owners")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Phiên bản "+OwnerTerms.VERSION)))
+   .andExpect(content().string(org.hamcrest.Matchers.containsString("khoản phí duy trì tôi chưa thanh toán (kể cả tháng hiện tại) đổi theo cấu hình mới")))
    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Đồng ý và tiếp tục"))));
  }
  @Test void acceptanceRequiresCsrfCheckboxAndCurrentVersion()throws Exception{

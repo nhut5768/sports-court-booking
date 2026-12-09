@@ -9,7 +9,8 @@ public class FeeCharge {
  @Column(nullable=false,length=20,updatable=false) String kind;
  @Column(nullable=false,length=20,updatable=false) String periodKey;
  @Column(nullable=false,length=7,updatable=false) String monthKey;
- @Column(nullable=false,precision=18,scale=0,updatable=false) BigDecimal amount;
+ /** Khoản còn DUE đổi theo cấu hình phí mới (FeeService.configure); đã báo chuyển hoặc đã thu thì giữ nguyên. */
+ @Column(nullable=false,precision=18,scale=0) BigDecimal amount;
  @Column(nullable=false,precision=18,scale=0,updatable=false) BigDecimal revenue=BigDecimal.ZERO;
  @Column(nullable=false,precision=5,scale=2,updatable=false) BigDecimal rate=BigDecimal.ZERO;
  @Column(nullable=false,updatable=false) int bookingCount;
@@ -17,10 +18,10 @@ public class FeeCharge {
  @Column(nullable=false,updatable=false) LocalDateTime createdAt;
  LocalDateTime reportedAt;LocalDateTime confirmedAt;Long confirmedBy;
  /** Hạn nộp của phí duy trì; khoản cũ (mở tài khoản, chiết khấu) không có hạn. */
- @Column(updatable=false) LocalDateTime dueAt;
- @Column(length=20,updatable=false) String bankCode;
- @Column(length=30,updatable=false) String bankAccountNo;
- @Column(length=100,updatable=false) String bankAccountName;
+ LocalDateTime dueAt;
+ @Column(length=20) String bankCode;
+ @Column(length=30) String bankAccountNo;
+ @Column(length=100) String bankAccountName;
  public Long getId(){return id;}public Long getOwnerId(){return ownerId;}
  public String getKind(){return kind;}public String getPeriodKey(){return periodKey;}public String getMonthKey(){return monthKey;}
  public BigDecimal getAmount(){return amount;}public BigDecimal getRevenue(){return revenue;}public BigDecimal getRate(){return rate;}

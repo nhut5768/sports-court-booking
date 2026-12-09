@@ -200,7 +200,8 @@ class FeeIntegrationTest {
   mvc.perform(post("/admin/revenue/settings").param("monthlyAmount","120000").param("dueDay","15").param("bankCode","VCB").param("bankAccountNo","0123456789").param("bankAccountName","SAN NHA TEST")
     .with(user(admin.getEmail()).roles("ADMIN")).with(csrf())).andExpect(redirectedUrl("/admin/revenue/settings"));
   assertThat(fees.offer()).isEqualTo(new FeeService.Offer(new BigDecimal("120000"),15));
-  assertThat(fee(owner,DEC).orElseThrow().getAmount()).isEqualByComparingTo("100000");
+  // khoản tháng này chưa trả nên đổi theo mức và ngày hạn mới
+  assertThat(fee(owner,DEC).orElseThrow().getAmount()).isEqualByComparingTo("120000");assertThat(fee(owner,DEC).orElseThrow().getDueAt()).isEqualTo(LocalDateTime.parse("2026-12-15T23:59:59"));
  }
  @Test void adminConfirmsCollectedMoneyDirectlyWithoutWaitingForTheOwnerOrTheDueDate()throws Exception{
   config("200000");var a=approve(register());var first=fee(a,DEC).orElseThrow();assertThat(read(a).canManageCourts()).isFalse();
@@ -246,12 +247,35 @@ class FeeIntegrationTest {
   assertThat(fee(a,DEC).orElseThrow().amount).isEqualByComparingTo("120000");
   mvc.perform(get("/register/owner")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("120.000 VNĐ/tháng")));
  }
- @Test void amountBankAndTransferNoteRemainPinnedToTheIssuedCharge(){
-  config("120000");var a=approve(register());var before=fee(a,DEC).orElseThrow();
-  fees.configure(admin.getEmail(),BigDecimal.ZERO,5,"BIDV","1111111111","OTHER TEST ACCOUNT");
-  var after=fee(a,DEC).orElseThrow();assertThat(after.amount).isEqualByComparingTo("120000");assertThat(after.bankCode).isEqualTo("VCB");
-  assertThat(after.getDueAt()).isEqualTo(before.getDueAt());
-  assertThat(after.transferNote()).isEqualTo(before.transferNote());assertThat(after.qrUrl()).contains("VCB-0123456789-compact2.png?amount=120000","addInfo=SN+PHI+");
+ @Test void changingTheFeeUpdatesUnpaidChargesButNotReportedOrPaidOnes()throws Exception{
+  config("120000");var unpaid=approve(register());var reported=approve(register("reported-fee-owner@test.vn"));var paid=approve(register("paid-fee-owner@test.vn"));
+  var before=fee(unpaid,DEC).orElseThrow();
+  fees.report(reported.getEmail(),fee(reported,DEC).orElseThrow().id);fees.confirm(admin.getEmail(),fee(paid,DEC).orElseThrow().id);
+  at("2026-12-09T03:00:00Z");
+  mvc.perform(post("/admin/revenue/settings").with(user(admin.getEmail()).roles("ADMIN")).with(csrf()).param("monthlyAmount","150000").param("dueDay","5")
+    .param("bankCode","BIDV").param("bankAccountNo","1111111111").param("bankAccountName","OTHER TEST ACCOUNT"))
+    .andExpect(redirectedUrl("/admin/revenue/settings")).andExpect(flash().attribute("success","Đã lưu cấu hình phí và cập nhật 1 khoản chưa thanh toán theo mức mới."));
+  var after=fee(unpaid,DEC).orElseThrow();
+  assertThat(after.getStatus()).isEqualTo("DUE");assertThat(after.amount).isEqualByComparingTo("150000");assertThat(after.bankCode).isEqualTo("BIDV");
+  // ngày hạn mới (5/12) đã qua nên chủ sân vẫn có 3 ngày kể từ lúc đổi
+  assertThat(after.getDueAt()).isEqualTo(LocalDateTime.parse("2026-12-12T10:00"));
+  assertThat(after.transferNote()).isEqualTo(before.transferNote());assertThat(after.qrUrl()).contains("BIDV-1111111111-compact2.png?amount=150000","addInfo=SN+PHI+");
+  assertThat(fees.detail(unpaid.getEmail(),after.id,false).history()).extracting(FeeEvent::actionLabel).contains("Đổi số tiền, hạn nộp hoặc tài khoản nhận theo mức phí mới");
+  assertThat(fees.open(unpaid.getId())).extracting(c->c.amount).allMatch(v->v.compareTo(new BigDecimal("150000"))==0);
+  var r=fee(reported,DEC).orElseThrow();assertThat(r.getStatus()).isEqualTo("REPORTED");assertThat(r.amount).isEqualByComparingTo("120000");assertThat(r.bankCode).isEqualTo("VCB");
+  var p=fee(paid,DEC).orElseThrow();assertThat(p.getStatus()).isEqualTo("PAID");assertThat(p.amount).isEqualByComparingTo("120000");
+  // lưu lại đúng cấu hình đó thì không có gì để đổi
+  assertThat(fees.configure(admin.getEmail(),new BigDecimal("150000"),5,"BIDV","1111111111","OTHER TEST ACCOUNT")).isZero();
+  // đổi riêng ngân hàng: hạn nộp giữ nguyên
+  assertThat(fees.configure(admin.getEmail(),new BigDecimal("150000"),5,"VCB","0123456789","SAN NHA TEST")).isEqualTo(1);
+  assertThat(fee(unpaid,DEC).orElseThrow().bankCode).isEqualTo("VCB");assertThat(fee(unpaid,DEC).orElseThrow().getDueAt()).isEqualTo(LocalDateTime.parse("2026-12-12T10:00"));
+  // phí về 0: khoản chưa trả được miễn và chủ sân mới dùng được tài khoản
+  assertThat(read(unpaid).getOpeningFeeStatus()).isEqualTo("DUE");assertThat(read(unpaid).canManageCourts()).isFalse();
+  assertThat(fees.configure(admin.getEmail(),BigDecimal.ZERO,5,"","","")).isEqualTo(1);
+  var waived=fee(unpaid,DEC).orElseThrow();assertThat(waived.getStatus()).isEqualTo("WAIVED");assertThat(waived.amount).isEqualByComparingTo("0");
+  assertThat(read(unpaid).getOpeningFeeStatus()).isEqualTo("NOT_REQUIRED");assertThat(read(unpaid).canManageCourts()).isTrue();
+  assertThat(events.countByChargeIdAndAction(waived.id,"UPDATED")).isEqualTo(1);
+  assertThat(fee(reported,DEC).orElseThrow().getStatus()).isEqualTo("REPORTED");
  }
  @Test void rejectedApplicationIsNeverCharged(){
   config("100000");var a=register();var saved=read(a);saved.setEmailVerified(true);accounts.saveAndFlush(saved);

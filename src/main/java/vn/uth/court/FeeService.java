@@ -13,6 +13,7 @@ import org.springframework.data.domain.*;
  * theo ngày admin cấu hình. Quá hạn thì admin xem danh sách và tự bấm khóa tài khoản.
  * Trạng thái khoản phí: DUE → REPORTED (chủ sân báo đã chuyển) → PAID (admin xác nhận; sau này
  * có thể do thanh toán QR tự động xác nhận), WAIVED khi số tiền bằng 0, VOID khi hồ sơ bị từ chối.
+ * Admin đổi cấu hình thì khoản còn DUE đổi theo; khoản đã báo chuyển hoặc đã thu giữ nguyên.
  * Khoản OPENING (phí mở tài khoản) và MONTHLY (chiết khấu) chỉ còn để tra cứu lịch sử.
  */
 @Service
@@ -45,15 +46,40 @@ public class FeeService {
  @Transactional(readOnly=true) public Offer offer(){var s=config();return new Offer(s.monthlyAmount,s.dueDay);}
  @Transactional(readOnly=true) public FeeSettings settings(String email){actor(email,true);return config();}
  @Transactional(readOnly=true) public boolean bankReady(String email,boolean admin){actor(email,admin);return config().isBankReady();}
- @Transactional public void configure(String email,BigDecimal monthly,Integer dueDay,String bank,String number,String name){
+ /** Lưu cấu hình phí và cập nhật các khoản chưa thanh toán theo cấu hình mới; trả về số khoản đã cập nhật. */
+ @Transactional public int configure(String email,BigDecimal monthly,Integer dueDay,String bank,String number,String name){
   if(monthly==null||monthly.signum()<0||monthly.stripTrailingZeros().scale()>0||monthly.compareTo(new BigDecimal("999999999999"))>0)throw new IllegalArgumentException("Phí duy trì tháng phải là số VNĐ nguyên không âm, tối đa 999.999.999.999.");
   if(dueDay==null||dueDay<1||dueDay>28)throw new IllegalArgumentException("Hạn nộp phí là một ngày từ 1 đến 28 trong tháng.");
   bank=bank==null?"":bank.trim();number=number==null?"":number.trim();name=name==null?"":name.trim();
   boolean provided=!bank.isEmpty()||!number.isEmpty()||!name.isEmpty();
   if(provided&&(!AppConstants.BANKS.containsKey(bank)||!number.matches("[0-9]{6,30}")||name.isBlank()||name.length()>100||name.chars().anyMatch(Character::isISOControl)))throw new IllegalArgumentException("Thông tin ngân hàng hệ thống chưa hợp lệ.");
   if(monthly.signum()>0&&!provided)throw new IllegalArgumentException("Cần cấu hình tài khoản ngân hàng hệ thống trước khi bật phí duy trì.");
-  serialize();var by=actor(email,true);var s=config();s.monthlyAmount=monthly;s.dueDay=dueDay;s.bankCode=provided?bank:null;s.bankAccountNo=provided?number:null;s.bankAccountName=provided?name:null;
-  settings.saveAndFlush(s);audit.save(new AdminAudit(by.getId(),by.getId(),"FEE_SETTINGS_UPDATED","Cập nhật phí duy trì tháng, hạn nộp và ngân hàng hệ thống."));
+  serialize();var by=actor(email,true);var s=config();boolean dueDayChanged=s.dueDay!=dueDay;s.monthlyAmount=monthly;s.dueDay=dueDay;s.bankCode=provided?bank:null;s.bankAccountNo=provided?number:null;s.bankAccountName=provided?name:null;
+  settings.saveAndFlush(s);int updated=reprice(s,dueDayChanged,by.getId());
+  audit.save(new AdminAudit(by.getId(),by.getId(),"FEE_SETTINGS_UPDATED","Cập nhật phí duy trì tháng, hạn nộp và ngân hàng hệ thống; "+updated+" khoản chưa thanh toán đổi theo."));
+  return updated;
+ }
+ /**
+  * Khoản phí duy trì còn phải trả (DUE) đổi theo cấu hình mới: số tiền, tài khoản nhận và, khi số tiền hoặc ngày hạn đổi,
+  * hạn nộp tính lại với ít nhất {@value #MIN_DAYS_TO_PAY} ngày kể từ lúc đổi. Phí về 0 thì miễn khoản đó. Khoản đã báo chuyển
+  * (REPORTED) hoặc đã thu giữ nguyên vì chủ sân có thể đã chuyển theo mức cũ.
+  */
+ private int reprice(FeeSettings s,boolean dueDayChanged,long by){
+  int updated=0;var at=now();
+  for(var c:charges.findByKindAndStatusOrderByIdAsc(MAINTENANCE,"DUE")){
+   boolean terms=dueDayChanged||c.amount.compareTo(s.monthlyAmount)!=0;
+   if(!terms&&Objects.equals(c.bankCode,s.bankCode)&&Objects.equals(c.bankAccountNo,s.bankAccountNo)&&Objects.equals(c.bankAccountName,s.bankAccountName))continue;
+   c.amount=s.monthlyAmount;c.bankCode=s.bankCode;c.bankAccountNo=s.bankAccountNo;c.bankAccountName=s.bankAccountName;
+   if(terms)c.dueAt=dueAt(YearMonth.parse(c.periodKey),s.dueDay,at);
+   if(s.monthlyAmount.signum()==0){
+    c.status="WAIVED";var a=accounts.lockForChat(c.ownerId).orElseThrow();
+    if("DUE".equals(a.getOpeningFeeStatus())){a.setOpeningFeeStatus("NOT_REQUIRED");accounts.saveAndFlush(a);}
+   }
+   charges.saveAndFlush(c);
+   var e=events.findByChargeIdAndAction(c.id,"UPDATED").orElseGet(FeeEvent::new);e.chargeId=c.id;e.action="UPDATED";e.actorId=by;e.createdAt=at;events.save(e);
+   updated++;
+  }
+  return updated;
  }
  private void event(FeeCharge c,long by,String action){var e=new FeeEvent();e.chargeId=c.id;e.actorId=by;e.action=action;e.createdAt=now();events.save(e);}
  /** Hạn nộp phí của tháng: cuối ngày hạn trong tháng, nhưng khoản lập muộn vẫn được ít nhất {@value #MIN_DAYS_TO_PAY} ngày. */
