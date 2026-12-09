@@ -112,6 +112,24 @@ class OpenAiCompatibleProviderTest {
  void unsafeConfiguredEndpointsDisableAiWithoutNetwork(String url){
   var client=new AiIntentClient(json,new OpenAiCompatibleChatProvider("private-fixture-key","test/model",url,"json_object","max_tokens"));assertThat(client.available()).isFalse();assertThatThrownBy(()->client.converse(List.of(),"2026-12-01",true,false,10000)).isInstanceOf(AiUnavailableException.class);
  }
+ @Test void gptOssReasonsLowAndTheFirstRoundAsksForFewerTokens()throws Exception{
+  respond(200,r->reply("tool_calls",Map.of("role","assistant","tool_calls",List.of(call("call_low","assistant_tool","{\"action\":\"catalog\"}")))));
+  var oss=new AiIntentClient(json,new OpenAiCompatibleChatProvider("private-fixture-key","openai/gpt-oss-120b",base,"json_object","max_tokens"));
+  oss.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000);
+  assertThat(requests.getLast().path("reasoning_effort").asText()).isEqualTo("low");assertThat(requests.getLast().path("max_tokens").asInt()).isEqualTo(1024);
+  client().converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000);
+  assertThat(requests.getLast().has("reasoning_effort")).isFalse();
+ }
+ @Test void groqToolUseFailedIsAModelOutputErrorNotAConfigurationError(){
+  respond(400,r->Map.of("error",Map.of("code","tool_use_failed","message","Tool choice is required, but model did not call a tool","type","invalid_request_error")));
+  assertThatThrownBy(()->client().converse(List.of(text("user","Lúc nãy tôi hỏi gì?")),"2026-12-01",true,false,10000))
+      .isInstanceOfSatisfying(AiUnavailableException.class,ex->assertThat(ex.reason()).isEqualTo(AiUnavailableException.Reason.INVALID_RESPONSE));
+ }
+ @Test void otherBadRequestsStillReportTheRequestFormat(){
+  respond(400,r->Map.of("error",Map.of("code","invalid_request_error","message","bad field")));
+  assertThatThrownBy(()->client().converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000))
+      .isInstanceOfSatisfying(AiUnavailableException.class,ex->assertThat(ex.reason()).isEqualTo(AiUnavailableException.Reason.REQUEST));
+ }
  @Test void legacyOptionalOwnerChatInterpretAlsoUsesSelectedProviderProtocol()throws Exception{
   respond(200,r->reply("tool_calls",Map.of("role","assistant","tool_calls",List.of(call("call_intent","assistant_tool","{\"action\":\"catalog\",\"sport\":\"Cầu lông\"}")))));
   assertThat(client().interpret(List.of(),"Mình muốn hỏi sân","2026-12-01").path("action").asText()).isEqualTo("catalog");assertThat(requests.getFirst().path("messages").isArray()).isTrue();

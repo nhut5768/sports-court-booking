@@ -132,6 +132,9 @@ public class AiIntentClient {
     return new AiUnavailableException.ProviderLimit(account?"ACCOUNT":day?(minute?"MINUTE_AND_DAY":"DAY"):(minute?"MINUTE":"UNSPECIFIED"),Math.min(86400,seconds));
   }
   private AiUnavailableException.Reason providerFailure(int status,String body) {
+    // Groq trả 400 tool_use_failed khi mô hình không gọi đúng hàm (ví dụ trả lời bằng văn bản dù bắt buộc gọi hàm):
+    // đó là lỗi đầu ra của mô hình, không phải cấu hình sai, nên được xử lý như câu trả lời không hợp lệ.
+    if(status==400&&body!=null&&body.length()<=65536)try{if("tool_use_failed".equals(json.readTree(body).path("error").path("code").asText()))return AiUnavailableException.Reason.INVALID_RESPONSE;}catch(Exception ignored){}
     if(body!=null&&body.length()<=65536)try{var mapped=provider.failureReason(status,json.readTree(body));if(mapped!=null)return mapped;}catch(Exception ignored){}
     // Read structured ErrorInfo only. Never return/log message, metadata or the body.
     if(body!=null && body.length()<=65536)try {
@@ -190,6 +193,7 @@ public class AiIntentClient {
         +"Hỏi còn giờ nào trống, giờ nào đã kín, lịch cả ngày: availability với date và hours=[] (cả ngày); có sân cụ thể thì kèm courtId/currentCourt, không có thì cần sport. Nêu rõ khung còn trống và khung đã kín theo đúng kết quả. "
         +"Khi sân hoặc khung giờ đã kín, kết quả có giờ khác của sân đó, ngày gần nhất còn trống và sân khác còn trống: chủ động gợi ý lại các lựa chọn này. "
         +"Hỏi kèo giao lưu, tìm người chơi cùng, ghép kèo: matches với sport/area/date nếu khách nêu; trả lời kèo đang mở, còn bao nhiêu chỗ, phần tiền sân mỗi người và mời bấm kèo để giữ chỗ, chuyển phần tiền cho chủ kèo. Kèo giao lưu chỉ do chủ sân mở; khách không tự mở kèo. "
+        +"Câu hỏi về chính cuộc trò chuyện (khách đã hỏi gì, nhắc lại điều kiện đang tìm), lời chào, cảm ơn hoặc tạm biệt: gọi ask_customer với kind=help và trả lời ngắn dựa trên lịch sử; không bao giờ trả lời bằng văn bản thường mà không gọi hàm. "
         +"customer trong ngữ cảnh chỉ để xưng hô bằng givenName và trả lời khi khách hỏi đơn gần nhất (latestOrder); chi tiết hoặc thao tác đơn dùng my_bookings. Không hỏi email/số điện thoại. "
         +"my_bookings/order_details/cancel_booking do backend giữ ID và dữ liệu riêng; orderPosition để chọn thứ tự thẻ đơn, không cần và không được đòi dữ liệu tài khoản/OTP/ngân hàng. Hủy chỉ chuẩn bị phiếu hậu quả; reschedule giải thích chưa hỗ trợ, không hủy đặt lại. "
         +"Không được nói đã đặt/hủy/nhận tiền: chỉ backend và nút xác nhận thực hiện. Tuyệt đối không bịa sân, tiện ích, giá, giờ trống hay chính sách. "
@@ -202,7 +206,8 @@ public class AiIntentClient {
       body.put("tools",List.of(Map.of("functionDeclarations",List.of(command,ask,respond))));
       var calling=new LinkedHashMap<String,Object>();calling.put("mode",finishOnly?"NONE":"ANY");if(first)calling.put("allowedFunctionNames",List.of("assistant_tool","ask_customer"));
       body.put("toolConfig",Map.of("functionCallingConfig",calling));
-      var generation=new LinkedHashMap<String,Object>();generation.put("maxOutputTokens",2048);
+      // Lượt đầu chỉ chọn công cụ hoặc hỏi lại ngắn: giới hạn thấp hơn để không giữ chỗ hạn mức token/phút của nhà cung cấp.
+      var generation=new LinkedHashMap<String,Object>();generation.put("maxOutputTokens",first?1024:2048);
       if(finishOnly){generation.put("responseMimeType","application/json");generation.put("responseJsonSchema",Map.of("type","object","properties",Map.of("answer",Map.of("type","string","maxLength",4000),"evidenceIds",Map.of("type","array","items",Map.of("type","string"))),"required",List.of("answer","evidenceIds"),"additionalProperties",false));}
       body.put("generationConfig",generation);
       var wireRequest=provider.encode(json.valueToTree(body),json);

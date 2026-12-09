@@ -22,15 +22,31 @@ public class AssistantSearchService {
  private final ObjectMapper json;
  public AssistantSearchService(CourtRepository courts,BookingService booking,ObjectMapper json){this.courts=courts;this.booking=booking;this.json=json;}
  static String normalized(String s){return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}","").replace('đ','d').replace('Đ','D').toLowerCase(Locale.ROOT);}
+ // Email/số điện thoại khách tự gõ không được gửi cho nhà cung cấp AI, kể cả khi viết tách bằng dấu cách, gạch hay chữ.
+ private static final String MAIL_HOSTS="(?:gmail|yahoo|outlook|hotmail|icloud|proton(?:mail)?|live|ymail)";
+ /** Có @ (dấu cách quanh @ vẫn bắt). Dấu cách quanh dấu chấm chỉ chấp nhận với nhà cung cấp email quen thuộc, để không nuốt câu sau. */
+ private static final String EMAIL="(?iu)[\\p{L}\\p{N}._%+-]+\\s*@\\s*(?:"+MAIL_HOSTS+"(?:\\s*\\.\\s*(?:com|vn|net|org|edu|co))*\\b|[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)+)";
+ private static final String EMAIL_SPELLED="(?iu)[\\p{L}\\p{N}._%+-]+\\s*(?:\\(\\s*at\\s*\\)|\\[\\s*at\\s*\\]|\\bat\\b|a\\s*còng|a\\s*cong)\\s*"
+     +"(?:"+MAIL_HOSTS+"(?:\\s*(?:\\.|\\(\\s*dot\\s*\\)|\\[\\s*dot\\s*\\]|\\bdot\\b|chấm|cham)\\s*[a-z]{2,})*"
+     +"|[\\p{L}\\p{N}-]+(?:\\s*(?:\\(\\s*dot\\s*\\)|\\[\\s*dot\\s*\\]|\\bdot\\b|chấm|cham)\\s*[a-z]{2,})+)";
+ /** Số di động VN, các chữ số có thể cách nhau bằng bất kỳ số dấu cách, chấm, gạch, gạch dưới hay ngoặc. */
+ private static final String PHONE="(?<!\\d)(?:\\+\\s*84|0)[\\s().\\-_]*[35789](?:[\\s().\\-_]*\\d){8}(?!\\d)";
+ /** Chữ số toàn khổ hoặc chữ số Unicode khác được đổi về 0-9 để không lách qua bộ lọc. */
+ static String asciiDigits(String s){
+  var out=new StringBuilder(s.length());
+  s.codePoints().forEach(c->{if(Character.isDigit(c)&&(c<'0'||c>'9'))out.append((char)('0'+Character.digit(c,10)));else out.appendCodePoint(c);});
+  return out.toString();
+ }
  public static String safeMessage(String raw){
-  String n=normalized(raw);
+  String n=normalized(asciiDigits(raw));
   if(n.matches("(?s).*(so tai khoan|ngan hang|bank account|iban|swift|so the|chu tai khoan).*"))
    throw new IllegalArgumentException("Không gửi thông tin ngân hàng trong chat tư vấn. Hãy xem hướng dẫn thanh toán trên đơn của bạn.");
   if(n.matches("(?s).*(\\botp\\b|ma xac thuc|ma bao mat|mat khau|password|api.?key|\\bsecret\\b|\\btoken\\b|\\bbearer\\b).*")||(n.matches("\\d{4,8}")&&!n.matches("[1-9]\\d*000")))
    throw new IllegalArgumentException("Đừng gửi OTP, mật khẩu hoặc khóa API. Bạn chỉ cần cho biết môn, khu vực, ngày và giờ chơi.");
-  return raw.replaceAll("(?i)[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}","[ẩn email]")
+  return asciiDigits(raw)
       .replaceAll("(?i)https?://\\S+","[ẩn liên kết]")
-      .replaceAll("(?<!\\d)(?:\\+84|0)[\\s().-]?[35789](?:[\\s().-]?\\d){8}(?!\\d)","[ẩn điện thoại]")
+      .replaceAll(EMAIL,"[ẩn email]").replaceAll(EMAIL_SPELLED,"[ẩn email]")
+      .replaceAll(PHONE,"[ẩn điện thoại]")
       .replaceAll("[A-Za-z0-9_\\-]{24,}","[ẩn chuỗi riêng]")
       .replaceAll("(?<!\\d)(?:\\d[ .-]?){9,23}(?!\\d)","[ẩn dãy số riêng]");
  }
