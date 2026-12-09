@@ -2,6 +2,8 @@ package vn.uth.court;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Khóa webhook SePay của Sân Nhà (PLATFORM) hoặc của một chủ sân (OWNER:id); chỉ lưu mã băm SHA-256. */
 @Entity
@@ -13,7 +15,8 @@ public class PaymentHook {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   @Column(nullable = false, length = 30, unique = true) private String scopeKey;
   private Long ownerId;
-  @Column(nullable = false, length = 64, unique = true) private String keyHash;
+  /** V35 tạo cột CHAR(64) (mã băm hex luôn đủ 64 ký tự); khai báo đúng kiểu để Hibernate validate trên MySQL khớp. */
+  @JdbcTypeCode(SqlTypes.CHAR) @Column(nullable = false, length = 64, unique = true) private String keyHash;
   @Column(nullable = false, length = 8) private String keyHint;
   @Column(nullable = false) private LocalDateTime createdAt;
   private LocalDateTime lastEventAt;
