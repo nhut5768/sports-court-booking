@@ -9,6 +9,7 @@ public class OwnerTermsController {
  private final OwnerTermsService terms;private final AccountService accounts;
  public OwnerTermsController(OwnerTermsService terms,AccountService accounts){this.terms=terms;this.accounts=accounts;}
  @GetMapping("/terms/owners") String read(@RequestParam(required=false)String version,Model m){
+  if(version!=null&&OwnerTerms.ARCHIVED.contains(version))return "owner-terms-"+version;
   if(version!=null&&!OwnerTerms.VERSION.equals(version))throw new NotFoundException("Không tìm thấy phiên bản điều khoản.");
   m.addAttribute("termsVersion",OwnerTerms.VERSION);m.addAttribute("confirm",false);return "owner-terms";
  }

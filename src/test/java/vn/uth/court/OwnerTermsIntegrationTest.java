@@ -57,6 +57,26 @@ class OwnerTermsIntegrationTest {
   var at=saved.getOwnerTermsAcceptedAt();terms.accept(legacy.getEmail(),true,OwnerTerms.VERSION);
   assertThat(accounts.findById(legacy.getId()).orElseThrow().getOwnerTermsAcceptedAt()).isEqualTo(at);
  }
+ @Test void ownerWhoAcceptedThePreviousVersionMustAcceptTheFeeAndRefundTermsAgain()throws Exception{
+  legacy.setOwnerTermsVersion("2026-11-14.1");legacy.setOwnerTermsAcceptedAt(java.time.LocalDateTime.now(AppConstants.ZONE).minusDays(20));accounts.saveAndFlush(legacy);
+  assertThat(OwnerTerms.ARCHIVED).doesNotContain(OwnerTerms.VERSION);
+  assertThat(accounts.findById(legacy.getId()).orElseThrow().canManageCourts()).isFalse();
+  mvc.perform(get("/owner").with(user(legacy.getEmail()).roles("OWNER"))).andExpect(redirectedUrl("/owner/terms"));
+  mvc.perform(get("/owner/terms").with(user(legacy.getEmail()).roles("OWNER"))).andExpect(status().isOk())
+   .andExpect(content().string(org.hamcrest.Matchers.containsString("trong vòng 48 giờ")))
+   .andExpect(content().string(org.hamcrest.Matchers.containsString("hoàn lại 90%")))
+   .andExpect(content().string(org.hamcrest.Matchers.containsString("Phí duy trì tài khoản")))
+   .andExpect(content().string(org.hamcrest.Matchers.containsString("Đồng ý và tiếp tục")));
+  mvc.perform(post("/owner/terms").with(user(legacy.getEmail()).roles("OWNER")).with(csrf()).param("accepted","true").param("version","2026-11-14.1"))
+   .andExpect(flash().attributeExists("error"));
+  mvc.perform(post("/owner/terms").with(user(legacy.getEmail()).roles("OWNER")).with(csrf()).param("accepted","true").param("version",OwnerTerms.VERSION))
+   .andExpect(redirectedUrl("/owner"));
+  var saved=accounts.findById(legacy.getId()).orElseThrow();assertThat(saved.getOwnerTermsVersion()).isEqualTo(OwnerTerms.VERSION);assertThat(saved.canManageCourts()).isTrue();
+  var old=mvc.perform(get("/terms/owners").param("version","2026-11-14.1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  assertThat(old).contains("Phiên bản 2026-11-14.1","Đã được thay thế","xử lý tiền cọc").doesNotContain("Đồng ý và tiếp tục","name=\"accepted\"");
+  mvc.perform(get("/terms/owners")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Phiên bản "+OwnerTerms.VERSION)))
+   .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Đồng ý và tiếp tục"))));
+ }
  @Test void acceptanceRequiresCsrfCheckboxAndCurrentVersion()throws Exception{
   mvc.perform(post("/owner/terms").with(user(legacy.getEmail()).roles("OWNER")).param("accepted","true").param("version",OwnerTerms.VERSION)).andExpect(status().isForbidden());
   for(String version:java.util.List.of("",OwnerTerms.VERSION))mvc.perform(post("/owner/terms").with(user(legacy.getEmail()).roles("OWNER")).with(csrf()).param("version",version))
