@@ -27,8 +27,8 @@ public class AssistantSearchService {
  // Lượng từ possessive (++, *+) và số lần lặp có giới hạn: không quay lui, không đệ quy sâu với chuỗi dài.
  private static final String SEP_DOT="(?:\\.|\\(\\s*+dot\\s*+\\)|\\[\\s*+dot\\s*+\\]|\\bdot\\b|chấm|cham)";
  /** Có @ (dấu cách quanh @ vẫn bắt). Dấu cách quanh dấu chấm chỉ chấp nhận với nhà cung cấp email quen thuộc, để không nuốt câu sau. */
- private static final String EMAIL="(?iu)[\\p{L}\\p{N}._%+-]++\\s*+@\\s*+(?:"+MAIL_HOSTS+"(?:\\s*+\\.\\s*+(?:com|vn|net|org|edu|co)){0,3}\\b|[\\p{L}\\p{N}-]++(?:\\.[\\p{L}\\p{N}-]++){1,5})";
- private static final String EMAIL_SPELLED="(?iu)[\\p{L}\\p{N}._%+-]++\\s*+(?:\\(\\s*+at\\s*+\\)|\\[\\s*+at\\s*+\\]|\\bat\\b|a\\s*+còng|a\\s*+cong)\\s*+"
+ private static final String EMAIL="(?iu)(?<![\\p{L}\\p{N}._%+-])[\\p{L}\\p{N}._%+-]++\\s*+@\\s*+(?:"+MAIL_HOSTS+"(?:\\s*+\\.\\s*+(?:com|vn|net|org|edu|co)){0,3}\\b|[\\p{L}\\p{N}-]++(?:\\.[\\p{L}\\p{N}-]++){1,5})";
+ private static final String EMAIL_SPELLED="(?iu)(?<![\\p{L}\\p{N}._%+-])[\\p{L}\\p{N}._%+-]++\\s*+(?:\\(\\s*+at\\s*+\\)|\\[\\s*+at\\s*+\\]|\\bat\\b|a\\s*+còng|a\\s*+cong)\\s*+"
      +"(?:"+MAIL_HOSTS+"(?:\\s*+"+SEP_DOT+"\\s*+[a-z]{2,}+){0,3}|[\\p{L}\\p{N}-]++(?:\\s*+"+SEP_DOT.replace("\\.|","")+"\\s*+[a-z]{2,}+){1,3})";
  /** Số di động VN, các chữ số có thể cách nhau bằng bất kỳ số dấu cách, chấm, gạch, gạch dưới hay ngoặc. */
  private static final String PHONE="(?<!\\d)(?:\\+\\s*+84|0)[\\s().\\-_]*+[35789](?:[\\s().\\-_]*+\\d){8}(?!\\d)";
