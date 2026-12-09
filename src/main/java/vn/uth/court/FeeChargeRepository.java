@@ -7,6 +7,7 @@ import org.springframework.data.domain.*;
 interface FeeChargeRepository extends JpaRepository<FeeCharge,Long> {
  List<FeeCharge> findByOwnerIdAndStatusIn(Long ownerId,Collection<String> statuses);
  Optional<FeeCharge> findByOwnerIdAndKindAndPeriodKey(Long ownerId,String kind,String periodKey);
+ List<FeeCharge> findByKindAndStatusOrderByIdAsc(String kind,String status);
  List<FeeCharge> findByOwnerIdAndKindAndStatusInOrderByIdAsc(Long ownerId,String kind,Collection<String> statuses);
  @Query("select c from FeeCharge c where c.kind=:kind and c.status='DUE' and c.dueAt<:now order by c.dueAt,c.id")
  List<FeeCharge> overdue(@Param("kind")String kind,@Param("now")java.time.LocalDateTime now,Pageable pageable);

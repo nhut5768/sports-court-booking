@@ -23,7 +23,10 @@ public class FeeController {
  @GetMapping("/admin/revenue/settings") String settings(Principal p,Model m){m.addAttribute("settings",fees.settings(p.getName()));m.addAttribute("banks",AppConstants.BANKS);return "fee-settings";}
  @PostMapping("/admin/revenue/settings") String settingsPost(Principal p,@RequestParam BigDecimal monthlyAmount,@RequestParam Integer dueDay,
    @RequestParam(defaultValue="")String bankCode,@RequestParam(defaultValue="")String bankAccountNo,@RequestParam(defaultValue="")String bankAccountName,RedirectAttributes r){
-  return act(()->fees.configure(p.getName(),monthlyAmount,dueDay,bankCode,bankAccountNo,bankAccountName),"/admin/revenue/settings",r);
+  try{int updated=fees.configure(p.getName(),monthlyAmount,dueDay,bankCode,bankAccountNo,bankAccountName);
+   r.addFlashAttribute("success",updated==0?"Đã lưu cấu hình phí.":"Đã lưu cấu hình phí và cập nhật "+updated+" khoản chưa thanh toán theo mức mới.");}
+  catch(IllegalArgumentException ex){r.addFlashAttribute("error",ex.getMessage());}
+  return "redirect:/admin/revenue/settings";
  }
  @PostMapping("/admin/revenue/bill") String bill(Principal p,RedirectAttributes r){
   try{int created=fees.billCurrentMonth(p.getName());r.addFlashAttribute("success",created==0?"Không có chủ sân nào cần lập thêm phí tháng này.":"Đã lập phí duy trì tháng này cho "+created+" chủ sân.");}

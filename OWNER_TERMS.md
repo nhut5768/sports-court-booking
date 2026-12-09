@@ -2,9 +2,9 @@
 
 Cập nhật V20: luồng mới có thêm điều kiện hoàn tất phí mở tài khoản nếu được cấu hình; không thay nội dung điều khoản phiên bản đã công bố hoặc tự ghi nhận đồng ý. Chi tiết tại [PLATFORM_FEES.md](PLATFORM_FEES.md).
 
-Phiên bản hiện tại: **2026-12-09.1** (`/terms/owners`), thêm nghĩa vụ thanh toán 100%, hoàn 90% khi khách hủy trước 3 tiếng / 100% khi chủ sân hủy, hoàn tiền trong 48 giờ, phí duy trì tài khoản hằng tháng và giấy tờ xác minh. Mọi chủ sân, kể cả đã đồng ý bản cũ, phải đồng ý lại khi vào khu vực chủ sân.
+Phiên bản hiện tại: **2026-12-09.2** (`/terms/owners`): khi admin đổi mức phí, hạn nộp hoặc tài khoản nhận, khoản phí duy trì chưa thanh toán đổi theo (ít nhất 3 ngày để nộp nếu số tiền/ngày hạn đổi; phí về 0 thì miễn); khoản đã báo chuyển hoặc đã thu giữ nguyên. Bản 2026-12-09.1 thêm nghĩa vụ thanh toán 100%, hoàn 90% khi khách hủy trước 3 tiếng / 100% khi chủ sân hủy, hoàn tiền trong 48 giờ, phí duy trì tài khoản hằng tháng và giấy tờ xác minh. Mọi chủ sân, kể cả đã đồng ý bản cũ, phải đồng ý lại khi vào khu vực chủ sân.
 
-Phiên bản cũ được giữ nguyên để tra cứu: **2026-11-14.1** tại `/terms/owners?version=2026-11-14.1` (template `owner-terms-2026-11-14.1.html`, khai báo trong `OwnerTerms.ARCHIVED`). Phiên bản đó cam kết thông tin chính xác và quyền quản lý sân; giá/lịch/hình ảnh trung thực; không giả mạo, thu tiền gian dối; thực hiện chính sách hủy và hoàn tiền đã công bố; phối hợp xác minh và xử lý vi phạm.
+Phiên bản cũ được giữ nguyên để tra cứu: **2026-12-09.1** tại `/terms/owners?version=2026-12-09.1` (template `owner-terms-2026-12-09.1.html`) và **2026-11-14.1** tại `/terms/owners?version=2026-11-14.1` (template `owner-terms-2026-11-14.1.html`, khai báo trong `OwnerTerms.ARCHIVED`). Phiên bản đó cam kết thông tin chính xác và quyền quản lý sân; giá/lịch/hình ảnh trung thực; không giả mạo, thu tiền gian dối; thực hiện chính sách hủy và hoàn tiền đã công bố; phối hợp xác minh và xử lý vi phạm.
 
 Form `/register/owner` có liên kết đọc và checkbox bắt buộc, mặc định chưa chọn. Server kiểm tra lại sự đồng ý và phiên bản tại `AccountService.registerOwner`, kể cả khi gọi service trực tiếp. Phiên bản và thời điểm đồng ý do server lưu vào tài khoản (`owner_terms_version`, `owner_terms_accepted_at`); client không được tự đặt thời điểm. Form cũ có phiên bản không khớp sẽ được bỏ chọn checkbox để yêu cầu xác nhận lại.
 
