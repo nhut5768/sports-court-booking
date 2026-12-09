@@ -67,7 +67,9 @@
         </p>
       </div>
 
+      <th:block th:if="${verifyEmail != null}"><div th:replace="~{register-otp :: step}"></div></th:block>
       <form method="post" enctype="multipart/form-data"
+            th:if="${verifyEmail == null}"
             th:action="@{/register/owner}"
             th:object="${form}"
             class="login-form">

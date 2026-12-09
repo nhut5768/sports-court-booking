@@ -162,7 +162,7 @@ class AccountDeletionIntegrationTest {
       .param("email",owner.getEmail().toUpperCase(Locale.ROOT)).param("phone",owner.getPhone())
       .param("password",PASSWORD).param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION)
       .param("role","ADMIN").param("emailVerified","true").param("ownerApprovalStatus","APPROVED"))
-      .andExpect(redirectedUrl("/login?owner_registered"));
+      .andExpect(redirectedUrl("/register/verify"));
   var fresh=accounts.findByEmail(owner.getEmail()).orElseThrow();
   assertThat(fresh.getId()).isNotEqualTo(owner.getId());assertThat(fresh.getRole()).isEqualTo("OWNER");
   assertThat(fresh.requiresEmailOtp()).isTrue();assertThat(fresh.getOtpVerifiedEmail()).isNull();

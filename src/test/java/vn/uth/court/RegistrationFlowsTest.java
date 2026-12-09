@@ -27,7 +27,7 @@ class RegistrationFlowsTest {
   String email="owner-"+requested.toLowerCase()+"@signup.test";
   mvc.perform(TestOwnerDocuments.signup().param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Independent Owner").param("email",email)
     .param("phone","0904445566").param("password",PASS).param("role",requested).param("mustChangePassword","true"))
-    .andExpect(redirectedUrl("/login?owner_registered"));
+    .andExpect(redirectedUrl("/register/verify"));
   var a=accounts.findByEmail(email).orElseThrow();
   assertThat(a.isEmailVerificationRequired()).isTrue();assertThat(a.isEmailVerified()).isFalse();
   a.setEmailVerified(true);accounts.saveAndFlush(a);
@@ -42,7 +42,7 @@ class RegistrationFlowsTest {
  void customerRegistrationCannotRequestAdminOrOwner(String path)throws Exception{
   mvc.perform(post(path).with(csrf()).param("name","Customer").param("email","customer@signup.test")
     .param("phone","0905556677").param("password",PASS).param("role","ADMIN"))
-    .andExpect(redirectedUrl("/login?registered"));
+    .andExpect(redirectedUrl("/register/verify"));
   assertThat(accounts.findByEmail("customer@signup.test").orElseThrow().getRole()).isEqualTo("CUSTOMER");
   mvc.perform(post("/login").with(csrf()).param("username","customer@signup.test").param("password",PASS)).andExpect(redirectedUrl("/"));
  }

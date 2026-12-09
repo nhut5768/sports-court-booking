@@ -65,7 +65,7 @@ class OwnerDocumentIntegrationTest {
     assertThat(accounts.findByEmail("signup-docs@test.vn")).isEmpty();
 
     mvc.perform(signup(TestOwnerDocuments.front(), TestOwnerDocuments.back(), TestOwnerDocuments.license()).with(csrf()))
-        .andExpect(redirectedUrl("/login?owner_registered"));
+        .andExpect(redirectedUrl("/register/verify"));
     var created = accounts.findByEmail("signup-docs@test.vn").orElseThrow();
     assertThat(documents.summaries(created.getId())).containsOnlyKeys(OwnerDocumentService.KINDS.keySet());
     assertThat(documents.summaries(created.getId()).get(OwnerDocumentService.LICENSE).originalName()).isEqualTo("giay-phep.pdf");

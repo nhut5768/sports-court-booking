@@ -1,5 +1,7 @@
 package vn.uth.court;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import org.springframework.stereotype.Controller;
@@ -21,9 +23,78 @@ public class AuthController {
   }
   private final org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients;
 
-  public AuthController(AccountService accounts, org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients) {
+  private final EmailOtpService otp;
+  private final AccountRepository accountRepository;
+
+  public AuthController(AccountService accounts, org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clients,
+      EmailOtpService otp, AccountRepository accountRepository) {
     this.accounts = accounts;
     this.clients = clients;
+    this.otp = otp;
+    this.accountRepository = accountRepository;
+  }
+
+  /** Email vừa đăng ký trong phiên này, đang chờ nhập OTP ngay trên trang đăng ký. */
+  static final String PENDING_EMAIL = "sanNhaRegisterPendingEmail";
+
+  /** Tài khoản vừa tạo: gửi OTP ngay và chuyển trang đăng ký sang bước nhập mã, không cần đăng nhập trước. */
+  private String startVerification(String email, HttpServletRequest request, RedirectAttributes flash) {
+    String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+    request.getSession().setAttribute(PENDING_EMAIL, normalized);
+    sendCode(normalized, request, flash);
+    return "redirect:/register/verify";
+  }
+
+  private void sendCode(String email, HttpServletRequest request, RedirectAttributes flash) {
+    try {
+      otp.send(email, "VERIFY", request.getRemoteAddr());
+    } catch (IllegalArgumentException e) {
+      flash.addFlashAttribute("error", "Chưa gửi được mã: " + e.getMessage() + " Bấm “Gửi lại mã” sau ít phút.");
+    }
+  }
+
+  /** Tài khoản đang chờ xác thực của phiên; rỗng nếu không có hoặc đã xác thực xong. */
+  private java.util.Optional<Account> pending(HttpSession session) {
+    Object email = session == null ? null : session.getAttribute(PENDING_EMAIL);
+    var account = email == null ? java.util.Optional.<Account>empty() : accountRepository.findByEmail(email.toString());
+    if (account.isEmpty() || !account.get().requiresEmailOtp()) {
+      if (session != null) session.removeAttribute(PENDING_EMAIL);
+      return java.util.Optional.empty();
+    }
+    return account;
+  }
+
+  @GetMapping("/register/verify")
+  String verifyStep(HttpServletRequest request, Model m) {
+    var account = pending(request.getSession(false)).orElse(null);
+    if (account == null) return "redirect:/register";
+    m.addAttribute("verifyEmail", account.getEmail());
+    m.addAttribute("form", new RegistrationForm());
+    return account.isOwner() ? "register-owner" : "register";
+  }
+
+  @PostMapping("/register/verify")
+  String verify(@RequestParam(defaultValue = "") String code, HttpServletRequest request, RedirectAttributes flash) {
+    var account = pending(request.getSession(false)).orElse(null);
+    if (account == null) return "redirect:/register";
+    try {
+      otp.confirm(account.getEmail(), "VERIFY", code.trim(), "", "");
+    } catch (IllegalArgumentException e) {
+      flash.addFlashAttribute("error", e.getMessage());
+      return "redirect:/register/verify";
+    }
+    request.getSession().removeAttribute(PENDING_EMAIL);
+    return "redirect:/login?" + (account.isOwner() ? "owner_verified" : "verified");
+  }
+
+  @PostMapping("/register/resend")
+  String resend(HttpServletRequest request, RedirectAttributes flash) {
+    var account = pending(request.getSession(false)).orElse(null);
+    if (account == null) return "redirect:/register";
+    sendCode(account.getEmail(), request, flash);
+    if (!flash.getFlashAttributes().containsKey("error"))
+      flash.addFlashAttribute("notice", "Đã gửi lại mã nếu lần gửi trước cách đây hơn 60 giây. Kiểm tra hộp thư và mục Spam.");
+    return "redirect:/register/verify";
   }
 
   @GetMapping("/login")
@@ -75,7 +146,7 @@ public class AuthController {
   }
 
   @PostMapping({"/register","/register/customer"})
-  String registerPost(@Valid @ModelAttribute("form") RegistrationForm f, BindingResult r) {
+  String registerPost(@Valid @ModelAttribute("form") RegistrationForm f, BindingResult r, HttpServletRequest request, RedirectAttributes flash) {
     if (r.hasErrors()) {
       return "register";
     }
@@ -88,7 +159,7 @@ public class AuthController {
       r.reject("register", "Email hoặc số điện thoại đã được đăng ký.");
       return "register";
     }
-    return "redirect:/login?registered";
+    return startVerification(f.getEmail(), request, flash);
   }
 
   @GetMapping("/register/owner")
@@ -98,7 +169,7 @@ public class AuthController {
   @PostMapping("/register/owner")
   String ownerRegisterPost(@Valid @ModelAttribute("form") RegistrationForm f,BindingResult r,
       @RequestParam(name="idFront",required=false) MultipartFile idFront,@RequestParam(name="idBack",required=false) MultipartFile idBack,
-      @RequestParam(name="businessLicense",required=false) MultipartFile license) {
+      @RequestParam(name="businessLicense",required=false) MultipartFile license, HttpServletRequest request, RedirectAttributes flash) {
     if(!OwnerTerms.VERSION.equals(f.getOwnerTermsVersion()))f.setOwnerTermsAccepted(false);
     if(r.hasErrors())return "register-owner";
     var files=new java.util.HashMap<String,MultipartFile>();
@@ -106,7 +177,7 @@ public class AuthController {
     try { accounts.registerOwner(f,files); }
     catch(IllegalArgumentException e){r.reject("register",e.getMessage());return "register-owner";}
     catch(org.springframework.dao.DataIntegrityViolationException e){r.reject("register","Email hoặc số điện thoại đã được đăng ký.");return "register-owner";}
-    return "redirect:/login?owner_registered";
+    return startVerification(f.getEmail(), request, flash);
   }
 
   @GetMapping("/account")

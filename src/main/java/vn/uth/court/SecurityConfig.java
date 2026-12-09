@@ -56,6 +56,8 @@ public class SecurityConfig {
                         "/register",
                         "/register/customer",
                         "/register/owner",
+                        "/register/verify",
+                        "/register/resend",
                         "/css/**",
                         "/vendor/**",
                         "/images/**",
