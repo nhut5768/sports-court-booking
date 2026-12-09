@@ -251,11 +251,45 @@ public class PlayMatchService {
     return isHost(m, a) || membership(m, a).map(PlayMatchMember::holdsSeat).orElse(false);
   }
 
-  /** The host owes this player money back: they paid and left in time, or the match/booking ended early. */
-  public boolean refundDue(View v, PlayMatchMember p) {
-    if (!p.moneySent() || p.getRefundedAt() != null || p.isForfeited()) return false;
-    return Set.of("LEFT", "EXPIRED").contains(p.getStatus()) || Set.of("CLOSED", "BOOKING_CANCELLED").contains(v.state());
+  /**
+   * Trạng thái hoàn tiền của người chơi, như đơn đặt sân (hằng số REFUND_* của {@link Booking}).
+   * Khoản chủ kèo còn nợ từ trước khi có luồng này (kèo cũ) được coi là đang chờ người chơi nhập tài khoản.
+   */
+  public String refundState(View v, PlayMatchMember p) {
+    if (p.getRefundStatus() != null) return p.getRefundStatus();
+    if (!p.moneySent() || p.getRefundedAt() != null || p.isForfeited()) return null;
+    boolean owed = Set.of("LEFT", "EXPIRED").contains(p.getStatus()) || (p.holdsSeat() && Set.of("CLOSED", "BOOKING_CANCELLED").contains(v.state()));
+    return owed ? Booking.REFUND_WAITING_ACCOUNT : null;
   }
+
+  /** Khoản hoàn tiền còn mở: chờ người chơi nhập tài khoản hoặc chờ chủ kèo chuyển. */
+  public boolean refundDue(View v, PlayMatchMember p) {
+    String s = refundState(v, p);
+    return Booking.REFUND_WAITING_ACCOUNT.equals(s) || Booking.REFUND_REQUESTED.equals(s);
+  }
+
+  public String refundLabel(View v, PlayMatchMember p) {
+    return PlayMatchMember.refundStatusLabel(refundState(v, p), p.refundOverdue(booking.now()));
+  }
+
+  /** Mã QR để chủ kèo chuyển đúng số tiền hoàn vào tài khoản người chơi đã nhập. */
+  public static String refundQr(PlayMatch m, PlayMatchMember p) {
+    if (!Booking.REFUND_REQUESTED.equals(p.getRefundStatus()) || p.getRefundAccountNo() == null) return null;
+    return VietQr.url(p.getRefundBankCode(), p.getRefundAccountNo(), p.getRefundAccountName(), owed(m, p), "HOAN KEO " + m.getId() + " " + p.getId());
+  }
+
+  /** Khoản hoàn tiền kèo đang mở của chủ kèo, hạn gần nhất trước. */
+  @Transactional(readOnly = true)
+  public List<PlayMatchMember> openRefundsForHost(Account host) {
+    return members.openRefundsForHost(host.getId(), List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED));
+  }
+
+  @Transactional(readOnly = true)
+  public List<PlayMatchMember> settledRefundsForHost(Account host) {
+    return members.settledRefundsForHost(host.getId(), List.of(Booking.REFUND_DONE, Booking.REFUND_NOT_RECEIVED), PageRequest.of(0, 30));
+  }
+
+  private static final java.time.format.DateTimeFormatter WHEN = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
   /** Số chủ kèo phải hoàn cho người chơi này. */
   public static BigDecimal owed(PlayMatch m, PlayMatchMember p) {
@@ -330,7 +364,7 @@ public class PlayMatchService {
     var p = members.findByMatchIdAndAccountId(m.getId(), a.getId()).orElse(null);
     if (p != null && (p.holdsSeat() || "PENDING".equals(p.getStatus()))) throw new IllegalArgumentException("Bạn đã giữ chỗ hoặc đã ở trong kèo.");
     if (p != null && "REJECTED".equals(p.getStatus())) throw new IllegalArgumentException("Chủ kèo đã từ chối yêu cầu trước của bạn.");
-    if (p != null && refundDue(v, p)) throw new IllegalArgumentException("Chủ kèo chưa xác nhận hoàn tiền lần trước; hãy nhắn chủ kèo trước khi vào lại.");
+    if (p != null && refundDue(v, p)) throw new IllegalArgumentException("Khoản hoàn tiền lần trước của bạn chưa xong; chờ chủ kèo hoàn tiền trước khi vào lại.");
     if (p == null) {
       p = new PlayMatchMember();
       p.setMatch(m);
@@ -343,6 +377,10 @@ public class PlayMatchService {
     p.setPaidAt(null);
     p.setRefundedAt(null);
     p.setRefundAmount(null);
+    p.setRefundStatus(null);
+    p.setRefundAccount(null, null, null);
+    p.setRefundRequestedAt(null);
+    p.setRefundDueAt(null);
     p.setForfeited(false);
     m.setAcceptedCount(m.getAcceptedCount() + 1);
     m.setUpdatedAt(booking.now());
@@ -429,46 +467,105 @@ public class PlayMatchService {
     }
   }
 
-  /** The host returned a share that was owed; the player is told. */
+  /** Người chơi nhập tài khoản nhận hoàn tiền (chủ kèo đóng kèo hoặc khoản hoàn từ trước); chủ kèo có 48 giờ kể từ lúc này. */
+  @Transactional
+  public void provideRefundAccount(Long matchId, Account actor, BookingService.RefundAccount to) {
+    if (to == null) throw new IllegalArgumentException("Nhập tài khoản ngân hàng nhận hoàn tiền.");
+    var m = lock(matchId);
+    var v = view(m);
+    var p = membership(m, actor).filter(x -> Booking.REFUND_WAITING_ACCOUNT.equals(refundState(v, x)))
+        .orElseThrow(() -> new IllegalArgumentException("Bạn không có khoản hoàn tiền đang chờ tài khoản."));
+    var at = booking.now();
+    p.setRefundAmount(owed(m, p));
+    p.setRefundAccount(to.bankCode(), to.accountNo(), to.accountName());
+    p.setRefundStatus(Booking.REFUND_REQUESTED);
+    if (p.getRefundRequestedAt() == null) p.setRefundRequestedAt(at);
+    p.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+    members.save(p);
+    notify(m.getHost(), m, displayName(p.getAccount()) + " đã nhập tài khoản nhận hoàn " + Vnd.format(p.getRefundAmount()) + " cho kèo " + describe(v)
+        + ". Hãy hoàn tiền trước " + p.getRefundDueAt().format(WHEN) + ".");
+  }
+
+  /** Chủ kèo đã chuyển khoản hoàn lại cho người chơi. */
   @Transactional
   public void markRefunded(Long matchId, Long memberId, Account actor) {
+    settleRefund(matchId, memberId, actor, Booking.REFUND_DONE);
+  }
+
+  /** Chủ kèo kiểm tra không thấy tiền người chơi chuyển nên không có gì để hoàn. */
+  @Transactional
+  public void markRefundNotReceived(Long matchId, Long memberId, Account actor) {
+    settleRefund(matchId, memberId, actor, Booking.REFUND_NOT_RECEIVED);
+  }
+
+  private void settleRefund(Long matchId, Long memberId, Account actor, String outcome) {
     var m = lock(matchId);
     if (!isHost(m, actor)) throw new AccessDeniedException("Chỉ chủ kèo được xác nhận hoàn tiền.");
     var p = member(m, memberId);
     var v = view(m);
-    if (!refundDue(v, p)) throw new IllegalArgumentException("Không có khoản cần hoàn cho người này.");
+    if (outcome.equals(p.getRefundStatus())) return;
+    if (Booking.REFUND_DONE.equals(outcome) && !Booking.REFUND_REQUESTED.equals(p.getRefundStatus()))
+      throw new IllegalArgumentException("Người chơi chưa nhập tài khoản nhận hoàn tiền hoặc không có khoản cần hoàn.");
+    if (Booking.REFUND_NOT_RECEIVED.equals(outcome) && (!refundDue(v, p) || p.getPaidAt() != null))
+      throw new IllegalArgumentException("Bạn đã xác nhận nhận tiền của người chơi này nên cần hoàn tiền.");
+    p.setRefundAmount(owed(m, p));
+    p.setRefundStatus(outcome);
     p.setRefundedAt(booking.now());
     members.save(p);
-    notify(p.getAccount(), m, "Chủ kèo báo đã hoàn " + Vnd.format(owed(m, p)) + " cho bạn (kèo " + describe(v) + ").");
+    notify(p.getAccount(), m, Booking.REFUND_DONE.equals(outcome)
+        ? "Chủ kèo đã hoàn " + Vnd.format(p.getRefundAmount()) + " cho kèo " + describe(v) + " vào tài khoản " + p.getRefundAccountNo() + ". Vui lòng kiểm tra tài khoản."
+        : "Chủ kèo báo chưa nhận được tiền bạn chuyển cho kèo " + describe(v) + " nên không có khoản hoàn. Nếu bạn đã chuyển, hãy liên hệ chủ kèo hoặc Sân Nhà.");
   }
 
   @Transactional
   public void leave(Long matchId, Account actor) {
+    leave(matchId, actor, null);
+  }
+
+  /**
+   * Rời kèo như hủy đơn đặt sân: đã chuyển tiền và rời trước giờ chơi đủ sớm thì phải nhập tài khoản nhận hoàn,
+   * chủ kèo hoàn trong 48 giờ; rời muộn thì không hoàn.
+   */
+  @Transactional
+  public PlayMatchMember leave(Long matchId, Account actor, BookingService.RefundAccount refundTo) {
     expireOverdue();
     var m = lock(matchId);
     var p = membership(m, actor).filter(x -> x.holdsSeat() || "PENDING".equals(x.getStatus()))
         .orElseThrow(() -> new IllegalArgumentException("Bạn chưa ở trong kèo này."));
     var v = view(m);
     boolean seat = p.holdsSeat();
-    if (seat) release(m);
-    p.setStatus("LEFT");
-    p.setDecidedAt(booking.now());
     String who = displayName(p.getAccount());
     if (p.moneySent()) {
       boolean refund = refundableLeave(v);
+      if (refund && refundTo == null)
+        throw new IllegalArgumentException("Nhập tài khoản ngân hàng để nhận hoàn " + Vnd.format(leaveRefund(m)) + ".");
+      if (seat) release(m);
+      p.setStatus("LEFT");
+      p.setDecidedAt(booking.now());
       p.setForfeited(!refund);
-      p.setRefundAmount(refund ? leaveRefund(m) : null);
+      if (refund) {
+        var at = booking.now();
+        p.setRefundAmount(leaveRefund(m));
+        p.setRefundAccount(refundTo.bankCode(), refundTo.accountNo(), refundTo.accountName());
+        p.setRefundStatus(Booking.REFUND_REQUESTED);
+        p.setRefundRequestedAt(at);
+        p.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+      }
       members.save(p);
       notify(m.getHost(), m, refund
-          ? who + " đã rời kèo " + describe(v) + " trước giờ chơi từ " + cutoffHours(m) + " tiếng trở lên. Bạn cần hoàn " + Vnd.format(owed(m, p)) + " rồi bấm Đã hoàn tiền."
+          ? who + " rời kèo " + describe(v) + " và yêu cầu hoàn " + Vnd.format(p.getRefundAmount()) + ". Hãy chuyển khoản hoàn lại trước " + p.getRefundDueAt().format(WHEN) + "."
           : who + " đã rời kèo " + describe(v) + " sát giờ chơi nên không được hoàn tiền.");
-      return;
+      return p;
     }
+    if (seat) release(m);
+    p.setStatus("LEFT");
+    p.setDecidedAt(booking.now());
     members.save(p);
     if (seat) notify(m.getHost(), m, who + " đã rời kèo " + describe(v) + ".");
+    return p;
   }
 
-  /** Chủ kèo đóng kèo: người đã chuyển tiền được hoàn toàn bộ; kèo của chủ sân trả lại các giờ đang giữ. */
+  /** Chủ kèo đóng kèo như chủ sân hủy đơn: người đã chuyển tiền được hoàn toàn bộ sau khi nhập tài khoản; kèo của chủ sân trả lại các giờ đang giữ. */
   @Transactional
   public void close(Long matchId, Account actor) {
     var m = lock(matchId);
@@ -483,10 +580,13 @@ public class PlayMatchService {
       if (p.holdsSeat() || "PENDING".equals(p.getStatus())) {
         if (p.moneySent()) {
           p.setRefundAmount(m.getCostPerPerson());
+          p.setRefundStatus(Booking.REFUND_WAITING_ACCOUNT);
+          p.setRefundRequestedAt(booking.now());
           members.save(p);
         }
         notify(p.getAccount(), m, "Chủ kèo đã đóng kèo " + describe(v) + "."
-            + (p.moneySent() ? " Chủ kèo sẽ hoàn " + Vnd.format(m.getCostPerPerson()) + " cho bạn." : ""));
+            + (p.moneySent() ? " Bạn được hoàn " + Vnd.format(m.getCostPerPerson()) + ": mở kèo và nhập tài khoản nhận hoàn tiền, chủ kèo sẽ chuyển trong vòng "
+                + AppConstants.REFUND_DEADLINE_HOURS + " giờ." : ""));
       }
   }
 

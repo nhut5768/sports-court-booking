@@ -62,5 +62,10 @@ class PlayMatchMigrationTest {
     assertThatThrownBy(() -> jdbc.update("INSERT INTO play_matches(booking_id,court_id,play_date,start_hour,end_hour,total_amount,host_id,level,slots_needed,cost_per_person,status,created_at,updated_at) VALUES(NULL,NULL,DATE '2026-12-22',18,20,0,1,'ANY',2,0,'OPEN',NOW(),NOW())")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     jdbc.update("UPDATE play_match_members SET refund_amount=45000 WHERE match_id=1");
     assertThat(jdbc.queryForObject("SELECT refund_amount FROM play_match_members WHERE match_id=1", Integer.class)).isEqualTo(45000);
+    // Players' refunds follow the booking flow: account, 48-hour deadline, outcome.
+    jdbc.update("UPDATE play_match_members SET refund_status='REQUESTED',refund_bank_code='MB',refund_account_no='970412345678',refund_account_name='TRAN THI BINH',refund_requested_at=TIMESTAMP '2026-12-10 10:00:00',refund_due_at=TIMESTAMP '2026-12-12 10:00:00' WHERE match_id=1");
+    var refund = jdbc.queryForMap("SELECT refund_status,refund_account_no,refund_due_at FROM play_match_members WHERE match_id=1");
+    assertThat(refund.get("refund_status")).isEqualTo("REQUESTED");assertThat(refund.get("refund_account_no")).isEqualTo("970412345678");
+    assertThat(refund.get("refund_due_at").toString()).startsWith("2026-12-12 10:00");
   }
 }

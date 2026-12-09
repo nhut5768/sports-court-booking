@@ -25,6 +25,13 @@ public class PlayMatchMember {
   @Column(nullable = false) private boolean forfeited;
   /** Số chủ kèo phải hoàn khi người chơi rời sớm hoặc kèo bị đóng; null với kèo cũ (hoàn đủ phần đã chuyển). */
   @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
+  /** Như đơn đặt sân: WAITING_ACCOUNT, REQUESTED, REFUNDED, NOT_RECEIVED (hằng số trong {@link Booking}). */
+  @Column(length = 20) private String refundStatus;
+  @Column(length = 20) private String refundBankCode;
+  @Column(length = 30) private String refundAccountNo;
+  @Column(length = 100) private String refundAccountName;
+  private LocalDateTime refundRequestedAt;
+  private LocalDateTime refundDueAt;
 
   public Long getId() { return id; }
   public PlayMatch getMatch() { return match; }
@@ -32,6 +39,20 @@ public class PlayMatchMember {
   public Account getAccount() { return account; }
   public void setAccount(Account v) { account = v; }
   public String displayName() { return PlayMatchService.displayName(account); }
+
+  /** Nhãn trạng thái hoàn tiền, như đơn đặt sân. */
+  public static String refundStatusLabel(String state, boolean overdue) {
+    if (state == null) return "";
+    return switch (state) {
+      case Booking.REFUND_WAITING_ACCOUNT -> "Chờ người chơi nhập tài khoản nhận hoàn tiền";
+      case Booking.REFUND_REQUESTED -> overdue ? "Quá hạn hoàn tiền" : "Chờ chủ kèo hoàn tiền";
+      case Booking.REFUND_DONE -> "Đã hoàn tiền";
+      case Booking.REFUND_NOT_RECEIVED -> "Chủ kèo báo chưa nhận được thanh toán";
+      default -> state;
+    };
+  }
+
+  public String refundStatusLabel(LocalDateTime now) { return refundStatusLabel(refundStatus, refundOverdue(now)); }
   public String getStatus() { return status; }
   public void setStatus(String v) { status = v; }
   public String statusLabel() {
@@ -58,6 +79,18 @@ public class PlayMatchMember {
   public void setPaidAt(LocalDateTime v) { paidAt = v; }
   public LocalDateTime getRefundedAt() { return refundedAt; }
   public void setRefundedAt(LocalDateTime v) { refundedAt = v; }
+  public String getRefundStatus() { return refundStatus; }
+  public void setRefundStatus(String v) { refundStatus = v; }
+  public String getRefundBankCode() { return refundBankCode; }
+  public String getRefundAccountNo() { return refundAccountNo; }
+  public String getRefundAccountName() { return refundAccountName; }
+  public void setRefundAccount(String bank, String number, String name) { refundBankCode = bank; refundAccountNo = number; refundAccountName = name; }
+  public LocalDateTime getRefundRequestedAt() { return refundRequestedAt; }
+  public void setRefundRequestedAt(LocalDateTime v) { refundRequestedAt = v; }
+  public LocalDateTime getRefundDueAt() { return refundDueAt; }
+  public void setRefundDueAt(LocalDateTime v) { refundDueAt = v; }
+  /** Chủ kèo đã quá hạn hoàn tiền đã yêu cầu. */
+  public boolean refundOverdue(LocalDateTime now) { return Booking.REFUND_REQUESTED.equals(refundStatus) && refundDueAt != null && now.isAfter(refundDueAt); }
   public BigDecimal getRefundAmount() { return refundAmount; }
   public void setRefundAmount(BigDecimal v) { refundAmount = v; }
   public boolean isForfeited() { return forfeited; }

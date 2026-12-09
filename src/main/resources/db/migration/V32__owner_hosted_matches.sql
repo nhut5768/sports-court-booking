@@ -30,5 +30,13 @@ CREATE INDEX idx_play_match_when ON play_matches(status, play_date, start_hour);
 ALTER TABLE blocked_slots ADD COLUMN match_id BIGINT NULL;
 ALTER TABLE blocked_slots ADD CONSTRAINT fk_blocked_slot_match FOREIGN KEY (match_id) REFERENCES play_matches(id);
 
--- Số tiền chủ kèo phải hoàn cho người chơi (90% khi rời sớm ở kèo của chủ sân, toàn bộ khi kèo bị đóng).
+-- Hoàn tiền cho người chơi giống đơn đặt sân: 90% khi rời kèo từ 3 tiếng trước giờ chơi, toàn bộ khi kèo bị đóng.
+-- Người chơi nhập tài khoản nhận; chủ kèo chuyển trong 48 giờ rồi báo đã hoàn (refunded_at) hoặc chưa nhận được tiền.
 ALTER TABLE play_match_members ADD COLUMN refund_amount DECIMAL(12,0) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_status VARCHAR(20) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_bank_code VARCHAR(20) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_account_no VARCHAR(30) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_account_name VARCHAR(100) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_requested_at DATETIME(6) NULL;
+ALTER TABLE play_match_members ADD COLUMN refund_due_at DATETIME(6) NULL;
+CREATE INDEX idx_play_member_refund ON play_match_members(refund_status, refund_due_at);

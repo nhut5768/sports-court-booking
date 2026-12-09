@@ -98,7 +98,7 @@ class PlayMatchPaymentIntegrationTest {
   seat=member(id,p1);
   assertThat(seat.getStatus()).isEqualTo("ACCEPTED");assertThat(seat.getPaidAt()).isNotNull();assertThat(seat.statusLabel()).isEqualTo("Đã tham gia");
   assertThat(matches.payment(matches.get(id),seat)).isNull();assertThat(matches.payment(matches.get(id),null)).isNull();
-  assertThat(page("/matches/"+id,as(p1))).doesNotContain("Thanh toán phần tiền sân").contains("Rời kèo bây giờ thì chủ kèo phải hoàn lại 135.000đ cho bạn");
+  assertThat(page("/matches/"+id,as(p1))).doesNotContain("Thanh toán phần tiền sân").contains("Rời kèo và nhận hoàn 135.000đ").contains("(90% số đã chuyển)");
   assertThat(page("/matches/"+id)).contains("Bình");
  }
 
@@ -107,22 +107,50 @@ class PlayMatchPaymentIntegrationTest {
   var seat=paidSeat(id,p1);
   at(tomorrow.atTime(15,0));
   assertThat(matches.refundableLeave(matches.view(matches.get(id)))).isTrue();
-  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf())).andExpect(flash().attribute("success","Bạn đã rời kèo."));
+  // Like cancelling a paid booking, leaving early needs an account to receive the refund.
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf())).andExpect(flash().attribute("error","Nhập tài khoản ngân hàng để nhận hoàn 135.000 VNĐ."));
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf()).param("refundBank","XX").param("refundAccountNo","970412345678").param("refundAccountName","Binh"))
+   .andExpect(flash().attribute("error","Chọn ngân hàng nhận hoàn tiền."));
+  assertThat(member(id,p1).getStatus()).isEqualTo("ACCEPTED");
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf()).param("refundBank","MB").param("refundAccountNo","9704 1234 5678").param("refundAccountName","Tran Thi Binh"))
+   .andExpect(flash().attribute("success","Đã rời kèo. Yêu cầu hoàn tiền đã gửi tới chủ kèo, chủ kèo hoàn trong vòng 48 giờ."));
   seat=member(id,p1);
+  LocalDateTime due=tomorrow.plusDays(2).atTime(15,0);
   assertThat(seat.getStatus()).isEqualTo("LEFT");assertThat(seat.isForfeited()).isFalse();assertThat(seat.getRefundAmount()).isEqualByComparingTo("135000");
+  assertThat(seat.getRefundStatus()).isEqualTo("REQUESTED");assertThat(seat.getRefundBankCode()).isEqualTo("MB");
+  assertThat(seat.getRefundAccountNo()).isEqualTo("970412345678");assertThat(seat.getRefundAccountName()).isEqualTo("TRAN THI BINH");
+  assertThat(seat.getRefundRequestedAt()).isEqualTo(tomorrow.atTime(15,0));assertThat(seat.getRefundDueAt()).isEqualTo(due);
+  assertThat(seat.refundOverdue(due)).isFalse();assertThat(seat.refundOverdue(due.plusMinutes(1))).isTrue();
+  assertThat(seat.refundStatusLabel(due.plusMinutes(1))).isEqualTo("Quá hạn hoàn tiền");
   assertThat(matches.refundDue(matches.view(matches.get(id)),seat)).isTrue();assertThat(matches.get(id).getAcceptedCount()).isZero();
-  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình đã rời kèo").contains("trước giờ chơi từ 3 tiếng").contains("Bạn cần hoàn 135.000 VNĐ"));
-  assertThat(page("/matches/"+id,as(owner))).contains("Cần hoàn 135.000đ").contains("Đã hoàn tiền");
-  assertThatThrownBy(()->matches.request(id,p1,null)).hasMessageContaining("chưa xác nhận hoàn tiền");
+  assertThat(matches.refundLabel(matches.view(matches.get(id)),seat)).isEqualTo("Chờ chủ kèo hoàn tiền");
+  String dueText="15:00 "+due.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình rời kèo").contains("yêu cầu hoàn 135.000 VNĐ").contains("trước "+dueText));
+  assertThat(PlayMatchService.refundQr(matches.get(id),seat)).contains("img.vietqr.io").contains("970412345678");
+  assertThat(page("/matches/"+id,as(owner))).contains("Chờ chủ kèo hoàn tiền · 135.000đ").contains("970412345678").contains("TRAN THI BINH")
+   .contains("Hạn hoàn "+dueText).contains("img.vietqr.io").contains("Đã hoàn tiền").doesNotContain("Chưa nhận được tiền");
+  assertThat(page("/matches/"+id,as(p1))).contains("Hạn hoàn tiền: "+dueText).contains("970412345678").doesNotContain("Giữ chỗ và thanh toán");
+  assertThat(page("/owner/refunds",as(owner))).contains("Kèo giao lưu cần hoàn · 1 người chơi").contains("#"+id+" · Sân 1").contains("MB · 970412345678 · TRAN THI BINH")
+   .contains("135.000 VNĐ").contains("/matches/"+id+"#members-title");
+  assertThatThrownBy(()->matches.request(id,p1,null)).hasMessageContaining("chưa xong");
+  assertThatThrownBy(()->matches.provideRefundAccount(id,p1,BookingService.RefundAccount.of("MB","123456789","X"))).hasMessageContaining("không có khoản hoàn tiền đang chờ");
   long mid=seat.getId();
   mvc.perform(post("/matches/"+id+"/members/"+mid+"/refunded").with(as(p2)).with(csrf())).andExpect(status().isForbidden());
+  // The owner confirmed this payment, so "not received" is not an option.
+  mvc.perform(post("/matches/"+id+"/members/"+mid+"/refund-not-received").with(as(owner)).with(csrf())).andExpect(flash().attribute("error","Bạn đã xác nhận nhận tiền của người chơi này nên cần hoàn tiền."));
   mvc.perform(post("/matches/"+id+"/members/"+mid+"/refunded").with(as(owner)).with(csrf())).andExpect(flash().attribute("success","Đã ghi nhận hoàn tiền và báo người chơi."));
-  assertThat(member(id,p1).getRefundedAt()).isNotNull();
-  assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("đã hoàn 135.000 VNĐ"));
-  mvc.perform(post("/matches/"+id+"/members/"+mid+"/refunded").with(as(owner)).with(csrf())).andExpect(flash().attribute("error","Không có khoản cần hoàn cho người này."));
+  seat=member(id,p1);
+  assertThat(seat.getRefundStatus()).isEqualTo("REFUNDED");assertThat(seat.getRefundedAt()).isEqualTo(tomorrow.atTime(15,0));
+  assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("đã hoàn 135.000 VNĐ").contains("970412345678"));
+  assertThat(page("/matches/"+id,as(p1))).contains("Chủ kèo đã hoàn tiền lúc 15:00");
+  assertThat(page("/owner/refunds",as(owner))).contains("Kèo giao lưu cần hoàn · 0 người chơi").contains("Kèo #"+id+" · Sân 1").contains("Đã hoàn tiền");
+  // Settling twice changes nothing, like a booking refund.
+  matches.markRefunded(id,mid,owner);
+  assertThat(member(id,p1).getRefundStatus()).isEqualTo("REFUNDED");
   // Refund settled: the player may hold a seat again, starting from a clean slate.
   var again=matches.request(id,p1,null);
   assertThat(again.getStatus()).isEqualTo("AWAITING_PAYMENT");assertThat(again.getRefundedAt()).isNull();assertThat(again.getRefundAmount()).isNull();assertThat(again.getPaymentReportedAt()).isNull();
+  assertThat(again.getRefundStatus()).isNull();assertThat(again.getRefundAccountNo()).isNull();assertThat(again.getRefundDueAt()).isNull();
   // An old customer match still refunds the whole share.
   var old=new PlayMatch();old.setBooking(new Booking());old.setCostPerPerson(new BigDecimal("100000"));
   assertThat(PlayMatchService.leaveRefund(old)).isEqualByComparingTo("100000");assertThat(PlayMatchService.leaveRefund(matches.get(id))).isEqualByComparingTo("135000");
@@ -146,10 +174,10 @@ class PlayMatchPaymentIntegrationTest {
   paidSeat(id,p3);
   at(tomorrow.atTime(15,1));
   assertThat(matches.refundableLeave(matches.view(matches.get(id)))).isFalse();
-  assertThat(page("/matches/"+id,as(p3))).contains("Còn chưa tới 3 tiếng là đến giờ chơi");
-  matches.leave(id,p3);
+  assertThat(page("/matches/"+id,as(p3))).contains("Còn chưa tới 3 tiếng là đến giờ chơi").doesNotContain("Rời kèo và nhận hoàn");
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p3)).with(csrf())).andExpect(flash().attribute("success","Đã rời kèo. Rời trong vòng 3 tiếng trước giờ chơi nên không được hoàn tiền."));
   var seat=member(id,p3);
-  assertThat(seat.isForfeited()).isTrue();assertThat(seat.getRefundAmount()).isNull();assertThat(matches.refundDue(matches.view(matches.get(id)),seat)).isFalse();
+  assertThat(seat.isForfeited()).isTrue();assertThat(seat.getRefundAmount()).isNull();assertThat(seat.getRefundStatus()).isNull();assertThat(matches.refundDue(matches.view(matches.get(id)),seat)).isFalse();
   assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Dũng đã rời kèo").contains("không được hoàn tiền"));
   assertThat(page("/matches/"+id,as(p3))).contains("không được hoàn");
   assertThat(page("/matches/"+id,as(owner))).contains("rời sát giờ, không hoàn tiền");
@@ -157,7 +185,7 @@ class PlayMatchPaymentIntegrationTest {
   at(tomorrow.atTime(17,45));
   matches.request(id,p2,null);
   assertThat(member(id,p2).getPaymentDueAt()).isEqualTo(tomorrow.atTime(18,0));
-  matches.leave(id,p2);
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p2)).with(csrf())).andExpect(flash().attribute("success","Bạn đã rời kèo."));
   assertThat(member(id,p2).isForfeited()).isFalse();
   at(tomorrow.atTime(18,0));
   assertThat(matches.view(matches.get(id)).state()).isEqualTo("ENDED");
@@ -168,16 +196,44 @@ class PlayMatchPaymentIntegrationTest {
   long id=open(3);
   var seat=paidSeat(id,p1);
   var unpaid=matches.request(id,p2,null);
+  var reported=matches.request(id,p3,null);matches.reportPayment(id,p3);
   mvc.perform(post("/matches/"+id+"/close").with(as(p1)).with(csrf())).andExpect(status().isForbidden());
   matches.close(id,owner);
-  assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("Chủ kèo sẽ hoàn 100.000 VNĐ cho bạn"));
+  assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("Bạn được hoàn 100.000 VNĐ").contains("nhập tài khoản nhận hoàn tiền").contains("48 giờ"));
   assertThat(notes(p2)).anySatisfy(n->assertThat(n).contains("Chủ kèo đã đóng kèo").doesNotContain("hoàn"));
-  assertThat(member(id,p1).getRefundAmount()).isEqualByComparingTo("100000");
+  assertThat(member(id,p1).getRefundAmount()).isEqualByComparingTo("100000");assertThat(member(id,p1).getRefundStatus()).isEqualTo("WAITING_ACCOUNT");
+  assertThat(member(id,p1).getRefundDueAt()).isNull();
   assertThat(matches.refundDue(matches.view(matches.get(id)),member(id,p1))).isTrue();
   assertThat(matches.refundDue(matches.view(matches.get(id)),member(id,p2))).isFalse();
+  assertThat(matches.refundLabel(matches.view(matches.get(id)),member(id,p1))).isEqualTo("Chờ người chơi nhập tài khoản nhận hoàn tiền");
+  // Until the player gives an account there is nothing to transfer to.
+  assertThatThrownBy(()->matches.markRefunded(id,seat.getId(),owner)).hasMessageContaining("chưa nhập tài khoản");
+  assertThat(page("/matches/"+id,as(p1))).contains("Gửi tài khoản nhận hoàn tiền").contains("Chờ người chơi nhập tài khoản nhận hoàn tiền · 100.000đ");
+  assertThat(page("/owner/refunds",as(owner))).contains("Kèo giao lưu cần hoàn · 2 người chơi").contains("Người chơi chưa nhập").contains("Tính từ khi người chơi nhập tài khoản");
+  assertThatThrownBy(()->matches.provideRefundAccount(id,p2,BookingService.RefundAccount.of("MB","123456789","Chau"))).hasMessageContaining("không có khoản hoàn tiền");
+  assertThatThrownBy(()->matches.provideRefundAccount(id,p1,null)).hasMessageContaining("Nhập tài khoản");
+  mvc.perform(post("/matches/"+id+"/refund-account").with(as(p1)).with(csrf()).param("refundBank","MB").param("refundAccountNo","12").param("refundAccountName","Binh"))
+   .andExpect(flash().attribute("error","Số tài khoản nhận hoàn tiền gồm 6–30 chữ số."));
+  mvc.perform(post("/matches/"+id+"/refund-account").with(as(p1)).with(csrf()).param("refundBank","MB").param("refundAccountNo","970412345678").param("refundAccountName","Tran Thi Binh"))
+   .andExpect(flash().attribute("success","Đã gửi tài khoản nhận hoàn tiền. Chủ kèo hoàn trong vòng 48 giờ."));
+  assertThat(member(id,p1).getRefundStatus()).isEqualTo("REQUESTED");assertThat(member(id,p1).getRefundDueAt()).isEqualTo(LocalDateTime.of(2026,12,12,10,0));
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình đã nhập tài khoản nhận hoàn 100.000 VNĐ").contains("trước 10:00 12/12/2026"));
+  // The owner never got p3's transfer: like a booking, they may say so instead of refunding.
+  mvc.perform(post("/matches/"+id+"/members/"+reported.getId()+"/refund-not-received").with(as(p1)).with(csrf())).andExpect(status().isForbidden());
+  assertThat(page("/matches/"+id,as(owner))).contains("Chưa nhận được tiền");
+  mvc.perform(post("/matches/"+id+"/members/"+reported.getId()+"/refund-not-received").with(as(owner)).with(csrf()))
+   .andExpect(flash().attribute("success","Đã ghi nhận chưa nhận được tiền của người chơi và báo cho họ."));
+  assertThat(member(id,p3).getRefundStatus()).isEqualTo("NOT_RECEIVED");assertThat(matches.refundDue(matches.view(matches.get(id)),member(id,p3))).isFalse();
+  assertThat(notes(p3)).anySatisfy(n->assertThat(n).contains("chưa nhận được tiền bạn chuyển"));
+  assertThat(page("/matches/"+id,as(p3))).contains("Chủ kèo báo chưa nhận được tiền bạn chuyển");
   assertThat(matches.view(matches.get(id)).stateLabel()).isEqualTo("Chủ kèo đã đóng kèo");
   assertThat(booking.slots(court,tomorrow).stream().filter(s->s.hour()==18||s.hour()==19).map(BookingService.Slot::state)).containsOnly("FREE");
   assertThatThrownBy(()->matches.request(id,p3,null)).hasMessageContaining("Chủ kèo đã đóng kèo");
+  // Past the 48 hours the owner's list flags the refund.
+  at(LocalDateTime.of(2026,12,12,10,1));
+  assertThat(page("/owner/refunds",as(owner))).contains("table-danger").contains("Quá hạn hoàn tiền");
+  assertThat(page("/matches/"+id,as(owner))).contains("Quá hạn hoàn tiền · 100.000đ");
+  assertThat(page("/matches/"+id,as(p1))).contains("Đã quá hạn mà chưa nhận được tiền?");
   matches.markRefunded(id,seat.getId(),owner);
   assertThat(member(id,p1).getRefundedAt()).isNotNull();assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("đã hoàn 100.000 VNĐ"));
   assertThatThrownBy(()->matches.markRefunded(id,seat.getId(),p1)).isInstanceOf(AccessDeniedException.class);

@@ -176,12 +176,15 @@ class PlayMatchIntegrationTest {
   mvc.perform(post("/api/matches/"+id+"/messages").with(as(p3)).with(csrf()).contentType("application/json").content("{\"content\":\"xin vào\"}")).andExpect(status().isForbidden());
   mvc.perform(post("/api/matches/"+id+"/messages").with(as(p1)).with(csrf()).contentType("application/json").content("{\"content\":\"   \"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Tin nhắn trống."));
   mvc.perform(post("/api/matches/"+id+"/messages").with(as(p1)).with(csrf()).contentType("application/json").content("{\"content\":\""+"x".repeat(1001)+"\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Tin nhắn tối đa 1000 ký tự."));
-  // Leaving well before play: the owner owes 90% back and the seat opens again.
-  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf())).andExpect(flash().attribute("success","Bạn đã rời kèo."));
+  // Leaving well before play works like cancelling a paid booking: the player gives an account and the owner owes 90% back.
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf())).andExpect(flash().attribute("error","Nhập tài khoản ngân hàng để nhận hoàn 135.000 VNĐ."));
+  assertThat(matches.get(id).getAcceptedCount()).isEqualTo(2);
+  mvc.perform(post("/matches/"+id+"/leave").with(as(p1)).with(csrf()).param("refundBank","MB").param("refundAccountNo","9704 1234 5678").param("refundAccountName","Tran Thi Binh"))
+   .andExpect(flash().attribute("success","Đã rời kèo. Yêu cầu hoàn tiền đã gửi tới chủ kèo, chủ kèo hoàn trong vòng 48 giờ."));
   assertThat(matches.get(id).getAcceptedCount()).isEqualTo(1);assertThat(matches.canChat(matches.get(id),p1)).isFalse();
-  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình đã rời kèo").contains("Bạn cần hoàn 135.000 VNĐ"));
-  assertThat(page("/matches/"+id,as(owner))).contains("Cần hoàn 135.000đ");
-  assertThat(page("/matches/"+id,as(p1))).contains("Chủ kèo cần hoàn lại 135.000đ cho bạn");
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Bình rời kèo").contains("yêu cầu hoàn 135.000 VNĐ"));
+  assertThat(page("/matches/"+id,as(owner))).contains("Chờ chủ kèo hoàn tiền · 135.000đ").contains("970412345678");
+  assertThat(page("/matches/"+id,as(p1))).contains("Chờ chủ kèo hoàn tiền · 135.000đ").contains("Hạn hoàn tiền:");
   assertThatThrownBy(()->matches.leave(id,p1)).hasMessageContaining("chưa ở trong kèo");
   var locked=account("CUSTOMER","locked","Khách Khóa");locked.setEmailVerified(false);accounts.saveAndFlush(locked);
   assertThatThrownBy(()->matches.request(id,locked,null)).isInstanceOf(AccessDeniedException.class);

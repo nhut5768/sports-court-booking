@@ -28,6 +28,7 @@ public class OwnerController {
   private final CourtImageRepository images;
   private final OwnerVenueController venuePages;
   private final FeeService fees;
+  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
 
   public OwnerController(
       CourtRepository courts,
@@ -297,6 +298,9 @@ public class OwnerController {
     Account owner = accounts.current(p.getName());
     m.addAttribute("openRefunds", service.openRefundsForOwner(owner.getId()));
     m.addAttribute("settledRefunds", service.settledRefundsForOwner(owner.getId()));
+    m.addAttribute("matchRefunds", matches.openRefundsForHost(owner));
+    m.addAttribute("settledMatchRefunds", matches.settledRefundsForHost(owner));
+    m.addAttribute("now", service.now());
     m.addAttribute("deadlineHours", AppConstants.REFUND_DEADLINE_HOURS);
     m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
     m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);

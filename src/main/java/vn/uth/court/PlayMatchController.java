@@ -78,9 +78,27 @@ public class PlayMatchController {
     m.addAttribute("payment", service.payment(match, membership));
     m.addAttribute("refundable", refundable);
     m.addAttribute("leaveRefund", PlayMatchService.leaveRefund(match));
+    var states = new java.util.HashMap<Long, String>();
+    var labels = new java.util.HashMap<Long, String>();
+    var qrs = new java.util.HashMap<Long, String>();
+    for (var x : members) {
+      String s = service.refundState(view, x);
+      if (s == null) continue;
+      states.put(x.getId(), s);
+      labels.put(x.getId(), service.refundLabel(view, x));
+      if (host) { String qr = PlayMatchService.refundQr(match, x); if (qr != null) qrs.put(x.getId(), qr); }
+    }
+    m.addAttribute("refundStates", states);
+    m.addAttribute("refundLabels", labels);
+    m.addAttribute("refundQrs", qrs);
     m.addAttribute("refundDue", members.stream().filter(x -> service.refundDue(view, x)).map(PlayMatchMember::getId).toList());
+    m.addAttribute("myRefundState", membership == null ? null : states.get(membership.getId()));
     m.addAttribute("myRefundDue", membership != null && service.refundDue(view, membership));
     m.addAttribute("myRefund", membership == null ? null : PlayMatchService.owed(match, membership));
+    m.addAttribute("now", booking.now());
+    m.addAttribute("banks", AppConstants.BANKS);
+    m.addAttribute("viewerAccount", viewer);
+    m.addAttribute("refundDeadlineHours", AppConstants.REFUND_DEADLINE_HOURS);
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
     m.addAttribute("cancelHours", PlayMatchService.cutoffHours(match));
     m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
@@ -175,9 +193,35 @@ public class PlayMatchController {
     return act(id, r, "Đã ghi nhận hoàn tiền và báo người chơi.", () -> service.markRefunded(id, memberId, viewer(p)));
   }
 
+  @PostMapping("/matches/{id}/members/{memberId}/refund-not-received")
+  String refundNotReceived(@PathVariable Long id, @PathVariable Long memberId, Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã ghi nhận chưa nhận được tiền của người chơi và báo cho họ.", () -> service.markRefundNotReceived(id, memberId, viewer(p)));
+  }
+
+  /** Rời kèo như hủy đơn đặt sân: đã chuyển tiền và rời đủ sớm thì kèm tài khoản nhận hoàn tiền. */
   @PostMapping("/matches/{id}/leave")
-  String leave(@PathVariable Long id, Principal p, RedirectAttributes r) {
-    return act(id, r, "Bạn đã rời kèo.", () -> service.leave(id, viewer(p)));
+  String leave(@PathVariable Long id, Principal p, RedirectAttributes r,
+      @RequestParam(required = false) String refundBank, @RequestParam(required = false) String refundAccountNo,
+      @RequestParam(required = false) String refundAccountName) {
+    try {
+      var to = BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName);
+      var left = service.leave(id, viewer(p), to);
+      r.addFlashAttribute("success", Booking.REFUND_REQUESTED.equals(left.getRefundStatus())
+          ? "Đã rời kèo. Yêu cầu hoàn tiền đã gửi tới chủ kèo, chủ kèo hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ."
+          : left.isForfeited()
+          ? "Đã rời kèo. Rời trong vòng " + PlayMatchService.cutoffHours(left.getMatch()) + " tiếng trước giờ chơi nên không được hoàn tiền."
+          : "Bạn đã rời kèo.");
+    } catch (IllegalArgumentException e) {
+      r.addFlashAttribute("error", e.getMessage());
+    }
+    return "redirect:/matches/" + id;
+  }
+
+  @PostMapping("/matches/{id}/refund-account")
+  String refundAccount(@PathVariable Long id, Principal p, RedirectAttributes r, @RequestParam(required = false) String refundBank,
+      @RequestParam(required = false) String refundAccountNo, @RequestParam(required = false) String refundAccountName) {
+    return act(id, r, "Đã gửi tài khoản nhận hoàn tiền. Chủ kèo hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ.",
+        () -> service.provideRefundAccount(id, viewer(p), BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName)));
   }
 
   @PostMapping("/matches/{id}/close")
