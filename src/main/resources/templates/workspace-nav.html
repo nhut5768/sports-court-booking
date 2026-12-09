@@ -1,28 +1,55 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="menu">
-<div class="workspace-toolbar"><button type="button" class="btn btn-outline-success" data-workspace-open aria-controls="workspace-nav" aria-expanded="false"><svg th:replace="~{fragments :: icon('menu')}"></svg><span>Menu quản lý</span></button><span th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></span></div>
+<div class="workspace-toolbar"><button type="button" class="btn btn-outline-success" data-workspace-open aria-controls="workspace-nav" aria-expanded="false"><svg th:replace="~{fragments :: icon('menu')}"></svg><span>Menu quản lý</span><th:block th:with="n=${viewer.admin ? (adminTasks == null ? 0 : adminTasks.total()) : (ownerTasks == null ? 0 : ownerTasks.total())}"><span class="nav-badge" th:if="${n > 0}" th:text="${n}" th:aria-label="|${n} việc cần xử lý|"></span></th:block></button><span th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></span></div>
 <button type="button" class="workspace-scrim" data-workspace-close aria-label="Đóng menu" hidden></button>
 <aside class="workspace-nav" id="workspace-nav" aria-label="Điều hướng quản lý">
  <div class="workspace-brand"><span class="workspace-logo">S<span>.</span></span><div><strong>Sân Nhà</strong><small th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></small></div><button type="button" data-workspace-collapse aria-label="Thu gọn menu" title="Thu gọn menu">‹</button><button type="button" data-workspace-close class="workspace-close" aria-label="Đóng menu">×</button></div>
- <p class="workspace-section">LÀM VIỆC</p>
- <nav th:if="${viewer.owner}" aria-label="Chủ sân">
-  <a th:href="@{/owner}" data-view="overview" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span></a>
-  <a th:href="@{/owner/venues}" data-view="courts" title="Địa điểm &amp; sân con"><svg th:replace="~{fragments :: icon('court')}"></svg><span>Địa điểm &amp; sân con</span></a>
-  <a th:href="@{/owner(view='calendar')}" data-view="calendar" title="Lịch đặt"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Lịch đặt</span></a>
-  <a th:href="@{/owner(view='bookings')}" data-view="bookings" title="Đơn đặt"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Đơn đặt</span></a>
-  <a th:href="@{/owner/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('bell')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
-  <a th:href="@{/owner/matches}" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Kèo giao lưu</span></a>
-  <a th:href="@{/owner/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Hoàn tiền cho khách</span></a>
-  <a th:href="@{/owner(view='revenue')}" data-view="revenue" title="Doanh thu"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Doanh thu</span></a>
-  <a th:href="@{/owner/fees}" title="Phí hệ thống"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Phí hệ thống</span></a>
-  <a th:href="@{/account}" title="Cài đặt"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Cài đặt</span></a>
- </nav>
- <nav th:if="${viewer.admin}" aria-label="Quản trị">
-  <a th:href="@{/admin}" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span></a>
-  <a th:href="@{/admin/accounts}" title="Tài khoản"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Tài khoản</span></a>
-  <a th:href="@{/admin/owners}" title="Duyệt chủ sân"><svg th:replace="~{fragments :: icon('check')}"></svg><span>Duyệt chủ sân</span></a>
-  <a th:href="@{/admin/revenue}" title="Doanh thu hệ thống"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Doanh thu hệ thống</span></a>
-  <a th:href="@{/admin/revenue/settings}" title="Cấu hình phí"><svg th:replace="~{fragments :: icon('court')}"></svg><span>Cấu hình phí</span></a>
-  <a th:href="@{/admin/audit}" title="Nhật ký"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Nhật ký</span></a>
- </nav>
- <div class="workspace-note"><svg th:replace="~{fragments :: icon('check')}"></svg><p>Xác nhận tiền sau khi đối chiếu giao dịch thực tế.</p></div>
+ <th:block th:if="${viewer.owner}" th:with="t=${ownerTasks}">
+  <p class="workspace-section">HẰNG NGÀY</p>
+  <nav aria-label="Việc hằng ngày">
+   <a th:href="@{/owner}" data-view="overview" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.total() > 0}" th:text="${t.total()}" th:aria-label="|${t.total()} việc cần xử lý|"></span></a>
+   <a th:href="@{/owner(view='calendar')}" data-view="calendar" title="Lịch đặt"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Lịch đặt</span></a>
+   <a th:href="@{/owner(view='bookings')}" data-view="bookings" title="Đơn đặt"><svg th:replace="~{fragments :: icon('receipt')}"></svg><span>Đơn đặt</span><span class="nav-badge" th:if="${t != null and t.payments > 0}" th:text="${t.payments}" th:aria-label="|${t.payments} đơn chờ xác nhận thanh toán|"></span></a>
+   <a th:href="@{/owner/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('chat')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
+  </nav>
+  <p class="workspace-section">SÂN &amp; KÈO</p>
+  <nav aria-label="Sân và kèo">
+   <a th:href="@{/owner/venues}" data-view="courts" title="Địa điểm &amp; sân con"><svg th:replace="~{fragments :: icon('court')}"></svg><span>Địa điểm &amp; sân con</span></a>
+   <a th:href="@{/owner/matches}" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('users')}"></svg><span>Kèo giao lưu</span><span class="nav-badge" th:if="${t != null and t.matchPayments > 0}" th:text="${t.matchPayments}" th:aria-label="|${t.matchPayments} người chơi chờ xác nhận tiền|"></span></a>
+  </nav>
+  <p class="workspace-section">TIỀN</p>
+  <nav aria-label="Tiền">
+   <a th:href="@{/owner/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('refund')}"></svg><span>Hoàn tiền cho khách</span><span class="nav-badge" th:if="${t != null and t.allRefunds() > 0}" th:classappend="${t.overdueRefunds() > 0} ? 'nav-badge-urgent'" th:text="${t.allRefunds()}" th:aria-label="|${t.allRefunds()} khoản cần hoàn|"></span></a>
+   <a th:href="@{/owner(view='revenue')}" data-view="revenue" title="Doanh thu"><svg th:replace="~{fragments :: icon('chart')}"></svg><span>Doanh thu</span></a>
+   <a th:href="@{/owner/fees}" title="Phí duy trì"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Phí duy trì</span><span class="nav-badge" th:if="${t != null and t.feesDue > 0}" th:classappend="${t.feesOverdue > 0} ? 'nav-badge-urgent'" th:text="${t.feesDue}" th:aria-label="|${t.feesDue} khoản phí cần nộp|"></span></a>
+  </nav>
+  <p class="workspace-section">TÀI KHOẢN</p>
+  <nav aria-label="Tài khoản">
+   <a th:href="@{/account}" title="Cài đặt &amp; ngân hàng"><svg th:replace="~{fragments :: icon('settings')}"></svg><span>Cài đặt &amp; ngân hàng</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.bankMissing}" aria-label="Chưa có tài khoản nhận tiền">!</span></a>
+  </nav>
+  <a class="workspace-note" th:href="@{/owner} + '#todo'" th:classappend="${t != null and t.total() > 0} ? 'has-tasks'">
+   <svg th:replace="~{fragments :: icon('check')}"></svg>
+   <p th:text="${t != null and t.total() > 0} ? |${t.total()} việc đang chờ bạn xử lý. Xem danh sách →| : 'Đã xử lý hết việc đang chờ.'"></p>
+  </a>
+ </th:block>
+ <th:block th:if="${viewer.admin}" th:with="t=${adminTasks}">
+  <p class="workspace-section">VẬN HÀNH</p>
+  <nav aria-label="Vận hành">
+   <a th:href="@{/admin}" title="Tổng quan"><svg th:replace="~{fragments :: icon('grid')}"></svg><span>Tổng quan</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.total() > 0}" th:text="${t.total()}" th:aria-label="|${t.total()} việc cần xử lý|"></span></a>
+   <a th:href="@{/admin/owners}" title="Duyệt chủ sân"><svg th:replace="~{fragments :: icon('shield')}"></svg><span>Duyệt chủ sân</span><span class="nav-badge" th:if="${t != null and t.owners > 0}" th:text="${t.owners}" th:aria-label="|${t.owners} hồ sơ chờ duyệt|"></span></a>
+   <a th:href="@{/admin/accounts}" title="Tài khoản"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Tài khoản</span></a>
+  </nav>
+  <p class="workspace-section">PHÍ DUY TRÌ</p>
+  <nav aria-label="Phí duy trì">
+   <a th:href="@{/admin/revenue}" title="Thu phí chủ sân"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Thu phí chủ sân</span><span class="nav-badge" th:if="${t != null and t.fees() > 0}" th:classappend="${t.feesOverdue > 0} ? 'nav-badge-urgent'" th:text="${t.fees()}" th:aria-label="|${t.fees()} khoản phí cần xử lý|"></span></a>
+   <a th:href="@{/admin/revenue/settings}" title="Cấu hình phí"><svg th:replace="~{fragments :: icon('settings')}"></svg><span>Cấu hình phí</span></a>
+  </nav>
+  <p class="workspace-section">GIÁM SÁT</p>
+  <nav aria-label="Giám sát">
+   <a th:href="@{/admin/audit}" title="Nhật ký"><svg th:replace="~{fragments :: icon('list')}"></svg><span>Nhật ký</span></a>
+  </nav>
+  <a class="workspace-note" th:href="@{/admin} + '#todo'" th:classappend="${t != null and t.total() > 0} ? 'has-tasks'">
+   <svg th:replace="~{fragments :: icon('check')}"></svg>
+   <p th:text="${t != null and t.total() > 0} ? |${t.total()} việc đang chờ xử lý. Xem danh sách →| : 'Đã xử lý hết việc đang chờ.'"></p>
+  </a>
+ </th:block>
 </aside></th:block>

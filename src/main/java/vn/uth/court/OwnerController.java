@@ -67,7 +67,6 @@ public class OwnerController {
     if("courts".equals(view))return venueId==null?venuePages.list(p,false,m):venuePages.manage(venueId,parseId(courtId),scheduleDate,null,p,m);
     m.addAttribute("workspaceView",view);
     Account owner = accounts.current(p.getName());
-    m.addAttribute("openRefunds", service.openRefundsForOwner(owner.getId()));
     m.addAttribute("openFees", fees.open(owner.getId()));
     m.addAttribute("feeNow", fees.now());
     LocalDate start = from == null ? service.today().withDayOfMonth(1) : from;
