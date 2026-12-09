@@ -26,9 +26,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("mysql")
 @Testcontainers(disabledWithoutDocker = true)
 class MysqlBookingIT {
+  /**
+   * Production chạy Flyway rồi Hibernate ddl-auto=validate trên MySQL; khởi động context ở đây kiểm tra đúng điều đó.
+   * CI truyền -Dsannha.mysql.image bằng phiên bản MySQL trong deploy/compose.yaml để giống production.
+   */
   @Container
   static final MySQLContainer<?> MYSQL =
-      new MySQLContainer<>("mysql:8.4")
+      new MySQLContainer<>(org.testcontainers.utility.DockerImageName.parse(System.getProperty("sannha.mysql.image", "mysql:8.4"))
+              .asCompatibleSubstituteFor("mysql"))
+          .withConfigurationOverride("mysql-ci-conf")
           .withDatabaseName("sports_court_booking")
           .withUsername("court_app")
           .withPassword("test-pass");
@@ -62,8 +68,8 @@ class MysqlBookingIT {
 
   @Test
   void flywaySchemaAllowsConcurrentBookingOnMysql() throws Exception {
-    Account owner = account("owner-mysql@test.vn", "OWNER");
-    Account guest = account("guest-mysql@test.vn", "CUSTOMER");
+    Account owner = account("owner-mysql@test.vn", "OWNER", "0900000001");
+    Account guest = account("guest-mysql@test.vn", "CUSTOMER", "0900000002");
     Court court = new Court();
     court.setName("Sân MySQL");
     court.setSport("Tennis");
@@ -102,11 +108,11 @@ class MysqlBookingIT {
     }
   }
 
-  private Account account(String email, String role) {
+  private Account account(String email, String role, String phone) {
     Account a = new Account();
     a.setName(email);
     a.setEmail(email);
-    a.setPhone("0900000000");
+    a.setPhone(phone); // số điện thoại là duy nhất (uk_accounts_phone)
     a.setPassword("unused");
     a.setRole(role);TestOwnerTerms.accept(a);
     return accounts.saveAndFlush(a);

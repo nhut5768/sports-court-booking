@@ -48,7 +48,7 @@ class AiConfigurationResilienceTest {
   @Test void websiteAndDatabaseStayHealthyWhileOnlyAiIsUnavailable() throws Exception {
     assertThat(ai.available()).isFalse();
     mvc.perform(get("/")).andExpect(status().isOk());
-    mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+    mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP")).andExpect(jsonPath("$.version").value("dev"));
     mvc.perform(get("/api/assistant/status")).andExpect(status().isOk())
         .andExpect(jsonPath("$.available").value(false))
         .andExpect(jsonPath("$.keyConfigured").value(true))

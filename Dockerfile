@@ -17,6 +17,9 @@ COPY --from=build --chown=court:court /build/target/sports-court-booking-1.0.0.j
 COPY --chmod=755 scripts/start-container.sh /app/start-container.sh
 RUN sed -i 's/\r$//' /app/start-container.sh
 USER 10001:10001
+# Commit của bản build; /health trả về để kiểm tra sau triển khai biết site đang chạy đúng bản.
+ARG APP_REVISION=dev
+ENV APP_REVISION=${APP_REVISION}
 ENV SERVER_PORT=8080
 ENV TZ=Asia/Ho_Chi_Minh
 EXPOSE 8080
