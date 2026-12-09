@@ -511,12 +511,12 @@ public class BookingService {
 
   /** Khách đã trả tiền và hủy lúc này thì có được hoàn không; đơn nhiều giờ tính theo giờ bắt đầu sớm nhất. */
   public boolean refundableNow(Booking b) {
-    return b.depositPaid() && refundableAt(group(b));
+    return b.depositPaid() && refundableAt(group(b), now());
   }
 
-  private boolean refundableAt(List<Booking> members) {
+  private static boolean refundableAt(List<Booking> members, LocalDateTime at) {
     LocalDateTime start = members.stream().map(m -> m.getPlayDate().atTime(m.getStartHour(), 0)).min(LocalDateTime::compareTo).orElseThrow();
-    return !start.isBefore(now().plusHours(AppConstants.REFUND_CUTOFF_HOURS));
+    return !start.isBefore(at.plusHours(AppConstants.REFUND_CUTOFF_HOURS));
   }
 
   /** Khách hủy đơn đã trả tiền trước giờ chơi từ 3 tiếng được hoàn 90% (cần tài khoản nhận), muộn hơn thì không hoàn; chủ sân hủy thì hoàn toàn bộ. */
@@ -529,8 +529,9 @@ public class BookingService {
   public Booking cancel(Long id, Account actor, RefundAccount refundTo) {
     List<Booking> members=lockedGroup(id);
     Booking result=null;
-    boolean refundable=refundableAt(members);
-    for(Booking member:members){Booking changed=cancelOne(member.getId(),actor,refundTo,refundable);if(changed.getId().equals(id))result=changed;}
+    LocalDateTime at=now();
+    boolean refundable=refundableAt(members,at);
+    for(Booking member:members){Booking changed=cancelOne(member.getId(),actor,refundTo,refundable,at);if(changed.getId().equals(id))result=changed;}
     BigDecimal refund=members.stream().map(m->bookings.findById(m.getId()).orElseThrow().getRefundAmount()).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO,BigDecimal::add);
     if(result!=null&&Booking.REFUND_REQUESTED.equals(result.getRefundStatus()))
       notifyOwner(result,"Khách hủy đơn #"+result.getId()+" ("+describe(result)+") và yêu cầu hoàn "+money(refund)
@@ -544,13 +545,14 @@ public class BookingService {
     if (to == null) throw new IllegalArgumentException("Nhập tài khoản ngân hàng nhận hoàn tiền.");
     List<Booking> members=lockedGroup(id);
     Booking first=null;
+    LocalDateTime at = now();
     for (Booking member : members) {
       Booking b = lockBooking(member.getId());
       requireCustomer(b, customer);
       if (!Booking.REFUND_WAITING_ACCOUNT.equals(b.getRefundStatus())) continue;
       b.setRefundAccount(to.bankCode(), to.accountNo(), to.accountName());
       b.setRefundStatus(Booking.REFUND_REQUESTED);
-      b.setRefundDueAt(now().plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+      b.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
       bookings.saveAndFlush(b);
       if (first == null) first = b;
     }
@@ -616,7 +618,7 @@ public class BookingService {
     notifications.save(n);
   }
 
-  private Booking cancelOne(Long id, Account actor, RefundAccount refundTo, boolean refundable) {
+  private Booking cancelOne(Long id, Account actor, RefundAccount refundTo, boolean refundable, LocalDateTime at) {
     Booking b = lockBooking(id);
     boolean owner = b.getCourt().getOwner().getId().equals(actor.getId());
     if(owner)requireOwner(b.getCourt(),actor);
@@ -628,7 +630,7 @@ public class BookingService {
       throw new IllegalArgumentException("Chỉ hủy đơn đang giữ khung giờ.");
     }
     LocalDateTime start = b.getPlayDate().atTime(b.getStartHour(), 0);
-    if (!start.isAfter(now())) {
+    if (!start.isAfter(at)) {
       throw new IllegalArgumentException("Không thể hủy sau khi giờ chơi bắt đầu.");
     }
     if (b.depositPaid()) {
@@ -636,7 +638,7 @@ public class BookingService {
         // chủ sân hủy: hoàn toàn bộ số khách đã trả, chờ khách nhập tài khoản nhận
         b.setRefundAmount(b.getDepositAmount());
         b.setRefundStatus(Booking.REFUND_WAITING_ACCOUNT);
-        b.setRefundRequestedAt(now());
+        b.setRefundRequestedAt(at);
       } else if (refundable) {
         if (refundTo == null) {
           throw new IllegalArgumentException("Nhập tài khoản ngân hàng để nhận hoàn " + AppConstants.REFUND_PERCENT + "% tiền sân.");
@@ -644,8 +646,8 @@ public class BookingService {
         b.setRefundAmount(refundFor(b.getDepositAmount()));
         b.setRefundAccount(refundTo.bankCode(), refundTo.accountNo(), refundTo.accountName());
         b.setRefundStatus(Booking.REFUND_REQUESTED);
-        b.setRefundRequestedAt(now());
-        b.setRefundDueAt(now().plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+        b.setRefundRequestedAt(at);
+        b.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
       }
     }
     b.setDepositForfeited(!owner && b.depositPaid());
