@@ -67,7 +67,7 @@
         </p>
       </div>
 
-      <form method="post"
+      <form method="post" enctype="multipart/form-data"
             th:action="@{/register/owner}"
             th:object="${form}"
             class="login-form">
@@ -146,6 +146,17 @@
             Sử dụng từ 8 đến 64 ký tự.
           </small>
         </div>
+
+        <fieldset class="owner-documents mb-3" aria-describedby="owner-documents-help">
+          <legend class="form-label">Giấy tờ xác minh chủ sân</legend>
+          <p id="owner-documents-help" class="register-field-help">Chụp rõ, đủ 4 góc, không lóa. Ảnh JPEG/PNG/WEBP tối đa 4 MB; giấy phép kinh doanh được nộp ảnh hoặc PDF. Chỉ admin xét duyệt mới xem được.</p>
+          <label class="form-label" for="idFront">CCCD mặt trước *</label>
+          <input class="form-control mb-2" type="file" id="idFront" name="idFront" accept="image/jpeg,image/png,image/webp" required>
+          <label class="form-label" for="idBack">CCCD mặt sau *</label>
+          <input class="form-control mb-2" type="file" id="idBack" name="idBack" accept="image/jpeg,image/png,image/webp" required>
+          <label class="form-label" for="businessLicense">Giấy phép hoạt động kinh doanh *</label>
+          <input class="form-control" type="file" id="businessLicense" name="businessLicense" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+        </fieldset>
 
         <div class="form-check mb-4">
           <input class="form-check-input" type="checkbox" id="ownerTermsAccepted" th:field="*{ownerTermsAccepted}" required>

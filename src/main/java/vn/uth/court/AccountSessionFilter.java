@@ -58,7 +58,7 @@ public class AccountSessionFilter extends OncePerRequestFilter {
     return;
    }
    if(owner!=null&&owner.isOwner()&&!owner.canManageCourts()
-       &&(path.equals("/owner")||path.startsWith("/owner/"))&&!path.equals("/owner/application")&&!path.equals("/owner/terms")&&!path.equals("/owner/fees")&&!path.startsWith("/owner/fees/")){
+       &&(path.equals("/owner")||path.startsWith("/owner/"))&&!path.equals("/owner/application")&&!path.startsWith("/owner/application/")&&!path.equals("/owner/terms")&&!path.equals("/owner/fees")&&!path.startsWith("/owner/fees/")){
     res.setHeader("Cache-Control","no-store");
     if(!"GET".equals(req.getMethod()))res.setStatus(403);
     else res.sendRedirect(req.getContextPath()+(!owner.openingFeeSettled()&&(!owner.isOwnerApprovalRequired()||"APPROVED".equals(owner.getOwnerApprovalStatus()))?"/owner/fees":"/owner/application"));

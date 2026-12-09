@@ -96,10 +96,14 @@ public class AuthController {
     m.addAttribute("form",new RegistrationForm());return "register-owner";
   }
   @PostMapping("/register/owner")
-  String ownerRegisterPost(@Valid @ModelAttribute("form") RegistrationForm f,BindingResult r) {
+  String ownerRegisterPost(@Valid @ModelAttribute("form") RegistrationForm f,BindingResult r,
+      @RequestParam(name="idFront",required=false) MultipartFile idFront,@RequestParam(name="idBack",required=false) MultipartFile idBack,
+      @RequestParam(name="businessLicense",required=false) MultipartFile license) {
     if(!OwnerTerms.VERSION.equals(f.getOwnerTermsVersion()))f.setOwnerTermsAccepted(false);
     if(r.hasErrors())return "register-owner";
-    try { accounts.registerOwner(f); }
+    var files=new java.util.HashMap<String,MultipartFile>();
+    files.put(OwnerDocumentService.ID_FRONT,idFront);files.put(OwnerDocumentService.ID_BACK,idBack);files.put(OwnerDocumentService.LICENSE,license);
+    try { accounts.registerOwner(f,files); }
     catch(IllegalArgumentException e){r.reject("register",e.getMessage());return "register-owner";}
     catch(org.springframework.dao.DataIntegrityViolationException e){r.reject("register","Email hoặc số điện thoại đã được đăng ký.");return "register-owner";}
     return "redirect:/login?owner_registered";

@@ -32,20 +32,22 @@ class OwnerApprovalIntegrationTest {
  @Autowired FeeChargeItemRepository feeItems;
  @Autowired FeeChargeRepository feeCharges;
  @MockitoBean OtpMailer mail;
+ @Autowired OwnerDocumentService documents;@Autowired OwnerDocumentRepository documentRows;
  Account admin,owner;
  AtomicReference<String> delivered=new AtomicReference<>();
  @BeforeEach void setup(){
-  feeEvents.deleteAll();feeItems.deleteAll();feeCharges.deleteAll();audit.deleteAll();codes.deleteAll();courts.deleteAll(); venues.deleteAll();accounts.deleteAll();
+  feeEvents.deleteAll();feeItems.deleteAll();feeCharges.deleteAll();audit.deleteAll();codes.deleteAll();courts.deleteAll(); venues.deleteAll();documentRows.deleteAll();accounts.deleteAll();
   if(!control.existsById(1L))control.saveAndFlush(new AdminControl(1L));
   admin=new Account();admin.setName("Admin Review");admin.setEmail("admin-review@test.vn");admin.setRole("ADMIN");admin.setPassword("unused");admin=accounts.saveAndFlush(admin);
   owner=new Account();owner.setName("New Owner");owner.setEmail("owner-review@test.vn");owner.setRole("OWNER");TestOwnerTerms.accept(owner);owner.setPassword("unused");
   owner.setOwnerApprovalRequired(true);owner.setOwnerApprovalStatus("PENDING");owner.setEmailVerificationRequired(true);owner=accounts.saveAndFlush(owner);
+  documents.saveAll(owner,TestOwnerDocuments.files());
   doAnswer(i->{delivered.set(i.getArgument(2));return null;}).when(mail).send(anyString(),anyString(),anyString());
  }
  void verifyOwner(){otp.send(owner.getEmail(),"VERIFY","192.0.2.2");otp.confirm(owner.getEmail(),"VERIFY",delivered.get(),"","");}
  void setVerified(){owner.setEmailVerified(true);accounts.saveAndFlush(owner);}
  @Test void completeRegistrationOtpPendingApprovalChain()throws Exception{
-  mvc.perform(post("/register/owner").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Full Chain").param("email","full-chain@test.vn").param("phone","0901122334").param("password","TestPassword123")
+  mvc.perform(TestOwnerDocuments.signup().param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Full Chain").param("email","full-chain@test.vn").param("phone","0901122334").param("password","TestPassword123")
     .param("ownerApprovalStatus","APPROVED").param("ownerApprovalRequired","false").param("emailVerified","true"))
     .andExpect(redirectedUrl("/login?owner_registered"));
   var registered=accounts.findByEmail("full-chain@test.vn").orElseThrow();
