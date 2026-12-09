@@ -124,6 +124,23 @@ class AssistantConversationIntegrationTest {
   say("Vẫn chưa được sao?").andExpect(status().isTooManyRequests());assertThat(sent).hasSize(before);
   postJson("/tools",Map.of("action","catalog"),guest).andExpect(jsonPath("$.courts[0].area").value("Bình Thạnh"));
  }
+ @Test void aMalformedToolCallIsRetriedOnceAndNeverLocksTheCustomerOut()throws Exception{
+  ratings();say("Tra điểm giúp mình").andExpect(jsonPath("$.usage.tokens").value(org.hamcrest.Matchers.greaterThan(0)));
+  var help=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bạn đang tìm sân cầu lông ở Bình Thạnh.","kind","help")));
+  var helpTurn=new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10);
+  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  say("Lúc nãy mình hỏi gì?").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("help")).andExpect(jsonPath("$.usage.failed").value(1));
+  // Hai lần liền vẫn sai: báo lỗi nhưng không khóa, câu sau được hỏi ngay
+  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  say("Nhắc lại giúp mình").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("INVALID_RESPONSE")).andExpect(jsonPath("$.usage.cooldownUntil").value(org.hamcrest.Matchers.nullValue()));
+  doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  say("Nhắc lại giúp mình nhé").andExpect(status().isOk());
+ }
+ @Test void onlyTheLastThreeExchangesAreSentAsHistory()throws Exception{
+  for(int i=1;i<=5;i++){ratings();say("Tra điểm lần "+i).andExpect(status().isOk());}
+  int longest=sent.stream().filter(c->c.getLast().at("/parts/0/text").isTextual()).mapToInt(List::size).max().orElseThrow();
+  assertThat(longest).isEqualTo(7);
+ }
  @Test void rejectedModelOutputAllowsImmediateRetryWithoutCooldown()throws Exception{
   // An ungrounded price in a clarification is rejected by the backend (not a provider failure).
   var bad=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Sân rẻ nhất là 150.000 đồng, bạn chọn nhé?","kind","clarification")));

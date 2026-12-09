@@ -77,6 +77,8 @@ final class OpenAiCompatibleChatProvider implements ChatProvider {
   }
   out.put("tool_choice",mode.equals("NONE")?"none":mode.equals("ANY")?"required":"auto");out.put("parallel_tool_calls",false);
   out.put(tokenParameter,plan.path("generationConfig").path("maxOutputTokens").asInt(2048));
+  // gpt-oss suy luận mức "medium" mặc định, tốn nhiều token; tác vụ chọn công cụ/trả lời ngắn chỉ cần "low".
+  if(model.toLowerCase(java.util.Locale.ROOT).contains("gpt-oss"))out.put("reasoning_effort","low");
   if(mode.equals("NONE")&&!format.equals("none")){
    var response=out.putObject("response_format").put("type",format);
    if(format.equals("json_schema")){var schema=response.putObject("json_schema").put("name","assistant_answer").put("strict",true);schema.set("schema",plan.path("generationConfig").path("responseJsonSchema"));}
