@@ -22,16 +22,40 @@ public class OwnerVenueController {
   private final CourtImageRepository images;
   private final BookingRepository bookings;
   private final BookingService service;
-  private final MapLocationParser mapParser;
+  private final VenueLocator locator;
   public OwnerVenueController(AccountService accounts,VenueRepository venues,VenueService venueService,
-      CourtRepository courts,CourtImageRepository images,BookingRepository bookings,BookingService service,MapLocationParser mapParser){
+      CourtRepository courts,CourtImageRepository images,BookingRepository bookings,BookingService service,VenueLocator locator){
     this.accounts=accounts;this.venues=venues;this.venueService=venueService;this.courts=courts;
-    this.images=images;this.bookings=bookings;this.service=service;this.mapParser=mapParser;
+    this.images=images;this.bookings=bookings;this.service=service;this.locator=locator;
   }
-  /** Parsed before any transaction: a short link is expanded over the network. Empty optional = no pin. */
+  /**
+   * Read before any transaction: a short link is expanded and the address looked up over the network. Empty optional = no pin.
+   * A blank address or area is filled from the Google Maps link, so the owner only has to paste it.
+   */
   private Optional<GeoPoint> location(VenueForm f,BindingResult errors){
-    try{return mapParser.parse(f.getMapLocation());}
+    boolean fill=blank(f.getAddress())||blank(f.getArea());
+    Optional<VenueLocator.Located> found;
+    try{found=locator.locate(f.getMapLocation(),fill);}
     catch(IllegalArgumentException e){errors.rejectValue("mapLocation","map",e.getMessage());return Optional.empty();}
+    found.ifPresent(l->{if(blank(f.getAddress()))f.setAddress(l.address());if(blank(f.getArea()))f.setArea(l.area());});
+    if(blank(f.getAddress()))errors.rejectValue("address","required","Nhập địa chỉ hoặc dán link Google Maps để hệ thống tự điền.");
+    if(blank(f.getArea()))errors.rejectValue("area","required","Chọn khu vực.");
+    return found.map(VenueLocator.Located::point);
+  }
+  private static boolean blank(String s){return s==null||s.isBlank();}
+  /** Fills the venue form while the owner pastes a Google Maps link: pin, address, district and the place name. */
+  @GetMapping(value="/owner/venues/locate",produces="application/json")
+  @ResponseBody org.springframework.http.ResponseEntity<Map<String,Object>> locate(@RequestParam(defaultValue="") String link,Principal p){
+    owner(p);
+    try{
+      VenueLocator.Located l=locator.locate(link,true).orElseThrow(()->new IllegalArgumentException("Dán link Google Maps của sân."));
+      Map<String,Object> body=new LinkedHashMap<>();
+      body.put("mapLocation",l.point().text().replace(",",", "));body.put("name",l.name());body.put("address",l.address());
+      body.put("area",l.area());body.put("approximate",l.approximate());body.put("embedUrl",MapLinks.of(l.point(),null).embedUrl());
+      return org.springframework.http.ResponseEntity.ok(body);
+    }catch(IllegalArgumentException e){
+      return org.springframework.http.ResponseEntity.badRequest().body(Map.of("message",e.getMessage()));
+    }
   }
   public record VenueCard(Venue venue,int count,long active,CourtImage cover){
     public String status(){return count==0?"Chưa có sân con":active==0?"Tạm ngừng nhận đặt":"Đang nhận đặt";}

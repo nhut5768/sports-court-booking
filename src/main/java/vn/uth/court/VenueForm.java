@@ -5,8 +5,9 @@ import jakarta.validation.constraints.Size;
 
 public class VenueForm {
   @NotBlank @Size(max=100) private String name;
-  @NotBlank @Size(max=250) private String address;
-  @NotBlank @Size(max=100) private String area;
+  /** Filled from the Google Maps link when left blank. */
+  @Size(max=250) private String address;
+  @Size(max=100) private String area;
   /** Google Maps link or "lat, lng"; blank removes the pin. */
   @Size(max=2000) private String mapLocation;
   public VenueForm() {}
