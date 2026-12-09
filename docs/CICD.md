@@ -49,6 +49,21 @@ Kết quả: https://sonarcloud.io/project/overview?id=nhut5768_sports-court-boo
 
 Các mục trên có thể đánh dấu **False positive** hoặc **Accept** ngay trên SonarCloud (Issues → chọn issue → đổi trạng thái), kèm lý do ở cột cuối. Ngoài ra SonarCloud báo 62 bug, chủ yếu là trang HTML thiếu thẻ `<title>` (36) và biến đếm nên dùng `AtomicLong`/`AtomicInteger` (13). Đây là các việc chất lượng mã nên sửa dần, không phải lỗ hổng bảo mật.
 
+### Dọn cảnh báo trên toàn bộ mã (09/12/2026)
+
+Quality Gate chỉ xét mã mới, nên các cảnh báo cũ vẫn kéo hạng chung xuống (Bảo mật E, Độ tin cậy D). Đã sửa trong code thay vì chỉ đánh dấu trên SonarCloud:
+
+| Cảnh báo | Cách sửa |
+|---|---|
+| Mật khẩu demo viết cứng (S6437) | `SeedData` đọc `app.demo.password` trong `application-demo.properties`; giá trị giữ nguyên để tài liệu và script demo không đổi. Production vẫn không tạo tài khoản demo. |
+| SQL ghép chuỗi (S2077) | `AccountPurgeService`: mỗi bảng có câu SQL cố định, `id` luôn truyền qua tham số `:id`. `WorkspaceService`: JPQL cố định, bộ lọc tùy chọn viết dạng `(:court is null or ...)`. |
+| Bộ đếm không nguyên tử (S3078, 13 chỗ), khóa trên tham số session (S2445), lưu đối tượng không tuần tự hóa vào session (S2441) | `AssistantController`: bộ đếm dùng `AtomicLong`/`AtomicInteger`, khóa bằng `WebUtils.getSessionMutex`, session giữ một holder tuần tự hóa được (hội thoại AI là dữ liệu tạm, không lưu khi khôi phục session). |
+| Duyệt tập hợp đang bị sửa (S6417) | `CourtChatEvents` duyệt trên bản sao danh sách người nghe. |
+| Có thể NullPointerException (S2259), giá trị trả về bị bỏ (S2201) | `requireOwnedBooking` từ chối khi không có tài khoản; nạp ảnh và bảng giá bằng `Hibernate.initialize`. |
+| IllegalArgumentException khi cấu hình Gemini sai (S6416) | Kiểm tra tên model trước, không dùng ngoại lệ để rẽ nhánh. |
+| Điều kiện luôn sai (S2583), regex có thể tràn stack (S5998) | `AssistantFlowService`: bỏ kiểm tra thừa, regex giờ dùng lượng từ possessive. |
+| Phương thức `@Test` có kiểu trả về (S5810) | `CourtIntegrationTest.completedBooking` là hàm phụ, không phải test: bỏ `@Test`. |
+
 ## Bước 3 làm gì trên VPS
 
 Script [deploy/ci-deploy.sh](../deploy/ci-deploy.sh) chạy qua SSH với image đã build trên GitHub, nên VPS không phải build (tránh tranh RAM với web đang chạy):

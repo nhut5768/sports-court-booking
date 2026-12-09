@@ -22,15 +22,19 @@ public class WorkspaceService {
  public record AdminData(long customers,long owners,long pendingOwners,long pendingFees,long bookings,List<Point> chart){}
  private Account actor(String email,String role){var a=accounts.findByEmail(email).orElseThrow(()->new AccessDeniedException("Không có quyền."));if(a.isLocked()||!role.equals(a.getRole()))throw new AccessDeniedException("Không có quyền.");return a;}
  private long count(String jpql,Object... args){var q=em.createQuery(jpql,Long.class);for(int i=0;i<args.length;i+=2)q.setParameter((String)args[i],args[i+1]);return q.getSingleResult();}
+ /** One owner's bookings in a date range, optionally one court or venue: fixed JPQL, every filter bound. */
+ private static final String OWNER_SCOPE=" from Booking b left join b.court.venue v where b.court.owner.id=:owner and b.playDate between :from and :to"
+     +" and (:court is null or b.court.id=:court) and (:venue is null or v.id=:venue)";
+ private static final String OWNER_TOTALS="select count(b),count(distinct coalesce(b.groupKey,concat('B',str(b.id)))),coalesce(sum(case when b.status in ('PENDING_DEPOSIT','DEPOSIT_SENT','CONFIRMED') then 1 else 0 end),0)"
+     +OWNER_SCOPE+" and (:status is null or b.status=:status)";
+ private static final String OWNER_DAILY="select b.playDate,sum(b.amount)"+OWNER_SCOPE+" and b.status='COMPLETED' group by b.playDate order by b.playDate";
  public OwnerData owner(String email,LocalDate from,LocalDate to,Long court,Long venue,String status){
   var a=actor(email,"OWNER");long id=a.getId();var today=LocalDate.now(clock);
-  String scope=" from Booking b where b.court.owner.id=:owner and b.playDate between :from and :to";
-  var params=new LinkedHashMap<String,Object>();params.put("owner",id);params.put("from",from);params.put("to",to);
-  if(court!=null){scope+=" and b.court.id=:court";params.put("court",court);}
-  if(venue!=null){scope+=" and b.court.venue.id=:venue";params.put("venue",venue);}
-  String filtered=scope;if(status!=null&&!status.isBlank()){filtered+=" and b.status=:status";params.put("status",status);}
-  var totals=em.createQuery("select count(b),count(distinct coalesce(b.groupKey,concat('B',str(b.id)))),coalesce(sum(case when b.status in ('PENDING_DEPOSIT','DEPOSIT_SENT','CONFIRMED') then 1 else 0 end),0)"+filtered,Object[].class);params.forEach(totals::setParameter);var row=totals.getSingleResult();
-  var daily=em.createQuery("select b.playDate,sum(b.amount)"+scope+" and b.status='COMPLETED' group by b.playDate order by b.playDate",Object[].class);params.forEach((k,v)->{if(!k.equals("status"))daily.setParameter(k,v);});
+  String state=status==null||status.isBlank()?null:status;
+  var totals=em.createQuery(OWNER_TOTALS,Object[].class).setParameter("owner",id).setParameter("from",from).setParameter("to",to)
+      .setParameter("court",court).setParameter("venue",venue).setParameter("status",state);var row=totals.getSingleResult();
+  var daily=em.createQuery(OWNER_DAILY,Object[].class).setParameter("owner",id).setParameter("from",from).setParameter("to",to)
+      .setParameter("court",court).setParameter("venue",venue);
   var chart=daily.getResultList().stream().map(r->new Point(r[0].toString(),(BigDecimal)r[1])).toList();
   var pending=em.createQuery("select b from Booking b where b.court.owner.id=:id and b.status='DEPOSIT_SENT' order by b.createdAt",Booking.class).setParameter("id",id).setMaxResults(5).getResultList();
   var upcoming=em.createQuery("select b from Booking b where b.court.owner.id=:id and (b.playDate>:today or (b.playDate=:today and b.startHour>:hour)) and b.status in ('DEPOSIT_SENT','CONFIRMED') order by b.playDate,b.startHour",Booking.class).setParameter("id",id).setParameter("today",today).setParameter("hour",LocalDateTime.now(clock).getHour()).setMaxResults(5).getResultList();

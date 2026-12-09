@@ -2,6 +2,7 @@ package vn.uth.court;
 
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /** Explicit dependency order, including logical references without foreign keys. */
@@ -20,9 +21,10 @@ public class AccountPurgeService {
   Map.entry("court_conversations","Hội thoại của các bên liên quan"),Map.entry("court_chat_messages","Tin nhắn"),
   Map.entry("admin_audit","Nhật ký cũ liên quan"));
  private final JdbcTemplate db;
+ private final NamedParameterJdbcTemplate named;
  private final AccountSessions sessions;
  private final ImageStorageService storage;
- public AccountPurgeService(JdbcTemplate db,AccountSessions sessions,ImageStorageService storage){this.db=db;this.sessions=sessions;this.storage=storage;}
+ public AccountPurgeService(JdbcTemplate db,AccountSessions sessions,ImageStorageService storage){this.db=db;this.named=new NamedParameterJdbcTemplate(db);this.sessions=sessions;this.storage=storage;}
  private Set<String> privateKeys(long id){
   var courts=db.queryForList("select id from courts where owner_id=?",Long.class,id);
   var keys=storage.privateKeys(id,courts);
@@ -32,34 +34,38 @@ public class AccountPurgeService {
   for(Long court:courts)keys.addAll(db.queryForList("select object_key from stored_uploads where object_key like ?",String.class,"courts/"+court+"/%"));
   return keys;
  }
- private LinkedHashMap<String,String> scope(long id){
-  String c="select id from courts where owner_id="+id;
-  String b="select id from bookings where customer_id="+id+" or court_id in ("+c+")";
-  String t="select id from court_conversations where customer_id="+id+" or owner_id="+id+" or court_id in ("+c+")";
-  String f="select id from fee_charges where owner_id="+id;
-  var m=new LinkedHashMap<String,String>();
-  m.put("assistant_booking_quotes","customer_id="+id+" or court_id in ("+c+") or booking_id in ("+b+")");
-  m.put("court_chat_messages","conversation_id in ("+t+") or sender_id="+id);
-  m.put("court_conversations","id in ("+t+")");
-  m.put("notifications","account_id="+id+" or booking_id in ("+b+")");
-  m.put("reviews","customer_id="+id+" or booking_id in ("+b+") or court_id in ("+c+")");
-  m.put("fee_charge_items","charge_id in ("+f+") or booking_id in ("+b+") or court_id in ("+c+")");
-  m.put("fee_events","charge_id in ("+f+") or actor_id="+id);
-  m.put("fee_charges","owner_id="+id);
-  m.put("bookings","id in ("+b+")");
-  m.put("blocked_slots","court_id in ("+c+")");
-  m.put("price_rules","court_id in ("+c+")");
-  m.put("court_images","court_id in ("+c+")");
-  m.put("courts","owner_id="+id);
-  m.put("venues","owner_id="+id);
-  m.put("email_otp","account_id="+id);
-  m.put("admin_audit","target_id="+id+" or actor_id="+id);
-  m.put("accounts","id="+id);
-  return m;
+ /** One table removed by a deletion: fixed SQL, with the account id always bound as :id. */
+ private record Scope(String table,String count,String ids,String delete){}
+ private static Scope scope(String table,String where){
+  return new Scope(table,"select count(*) from "+table+" where "+where,"select id from "+table+" where "+where,"delete from "+table+" where id=:key");
  }
+ private static final String COURTS="select id from courts where owner_id=:id";
+ private static final String BOOKINGS="select id from bookings where customer_id=:id or court_id in ("+COURTS+")";
+ private static final String CONVERSATIONS="select id from court_conversations where customer_id=:id or owner_id=:id or court_id in ("+COURTS+")";
+ private static final String CHARGES="select id from fee_charges where owner_id=:id";
+ /** Explicit dependency order: children before the rows they reference. */
+ private static final List<Scope> SCOPE=List.of(
+  scope("assistant_booking_quotes","customer_id=:id or court_id in ("+COURTS+") or booking_id in ("+BOOKINGS+")"),
+  scope("court_chat_messages","conversation_id in ("+CONVERSATIONS+") or sender_id=:id"),
+  scope("court_conversations","id in ("+CONVERSATIONS+")"),
+  scope("notifications","account_id=:id or booking_id in ("+BOOKINGS+")"),
+  scope("reviews","customer_id=:id or booking_id in ("+BOOKINGS+") or court_id in ("+COURTS+")"),
+  scope("fee_charge_items","charge_id in ("+CHARGES+") or booking_id in ("+BOOKINGS+") or court_id in ("+COURTS+")"),
+  scope("fee_events","charge_id in ("+CHARGES+") or actor_id=:id"),
+  scope("fee_charges","owner_id=:id"),
+  scope("bookings","id in ("+BOOKINGS+")"),
+  scope("blocked_slots","court_id in ("+COURTS+")"),
+  scope("price_rules","court_id in ("+COURTS+")"),
+  scope("court_images","court_id in ("+COURTS+")"),
+  scope("courts","owner_id=:id"),
+  scope("venues","owner_id=:id"),
+  scope("email_otp","account_id=:id"),
+  scope("admin_audit","target_id=:id or actor_id=:id"),
+  scope("accounts","id=:id"));
  public Map<String,Long> preview(long id){
   var result=new LinkedHashMap<String,Long>();
-  scope(id).forEach((table,where)->result.put(table,db.queryForObject("select count(*) from "+table+" where "+where,Long.class)));
+  var params=Map.of("id",id);
+  for(var table:SCOPE)result.put(table.table(),named.queryForObject(table.count(),params,Long.class));
   result.put("private_uploads",(long)privateKeys(id).size());
   result.put("google_links",db.queryForObject("select count(*) from accounts where id=? and google_sub is not null",Long.class,id));
   result.put("sessions",sessions.count(id));
@@ -83,10 +89,11 @@ public class AccountPurgeService {
   db.update("update accounts set deleted_by=null where deleted_by=?",id);
   db.update("update courts set deleted_by=null where deleted_by=?",id);
   // Materialize IDs before deleting: avoids MySQL's target-table subquery restriction.
-  scope(id).forEach((table,where)->{
-   var ids=db.queryForList("select id from "+table+" where "+where,Object.class);
-   for(Object key:ids)db.update("delete from "+table+" where id=?",key);
-  });
+  var params=Map.of("id",id);
+  for(var table:SCOPE){
+   var ids=named.queryForList(table.ids(),params,Object.class);
+   for(Object key:ids)named.update(table.delete(),Map.of("key",key));
+  }
   db.update("insert into admin_audit(actor_id,target_id,action,detail,created_at) values (?,null,'ACCOUNT_DELETED','permanent deletion',CURRENT_TIMESTAMP)",actor);
  }
 }

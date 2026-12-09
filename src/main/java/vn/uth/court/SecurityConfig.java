@@ -51,7 +51,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/",
                         "/courts/**",
-                        "/login", "/email/**", "/password/**", "/terms/owners", "/policies/booking", "/app", "/app/login/**",
+                        "/login", "/email/**", "/password/**", "/terms/owners", "/policies/booking", "/app", "/app/login/**", "/robots.txt", "/sitemap.xml",
                         "/register",
                         "/register/customer",
                         "/register/owner",

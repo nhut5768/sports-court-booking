@@ -442,7 +442,7 @@ class CourtIntegrationTest {
         .isNotNull();
   }
 
-  @Test
+  /** Helper for the review tests below (not a test itself). */
   Booking completedBooking(Account customer, int hour) {
     Booking b = service.book(court.getId(), day, hour, customer);
     b.setPlayDate(service.today().minusDays(1));
@@ -636,6 +636,9 @@ class CourtIntegrationTest {
   void cannotViewAnotherCustomersBooking() {
     Booking b = service.book(court.getId(), day, 18, guest);
     assertThatThrownBy(() -> service.requireOwnedBooking(b.getId(), other))
+        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    assertThatThrownBy(() -> service.requireOwnedBooking(b.getId(), null))
+        .as("no signed-in account")
         .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
   }
 

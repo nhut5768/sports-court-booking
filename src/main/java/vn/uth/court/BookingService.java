@@ -69,8 +69,9 @@ public class BookingService {
   public Court loadDetails(Long id) {
     Court c = requireCourt(id);
     if(c.isDeleted()||c.getOwner().isDeleted())throw new NotFoundException("Sân con đã được xóa, không còn nhận đặt mới.");
-    c.getPriceRules().size();
-    c.getImages().size();
+    // Load the lazy collections while the transaction is open; the page reads them afterwards.
+    org.hibernate.Hibernate.initialize(c.getPriceRules());
+    org.hibernate.Hibernate.initialize(c.getImages());
     return c;
   }
 
@@ -90,6 +91,9 @@ public class BookingService {
   }
 
   public Booking requireOwnedBooking(Long id, Account actor) {
+    if (actor == null) {
+      throw new AccessDeniedException("Bạn không được xem đơn này.");
+    }
     Booking b =
         bookings.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn."));
     boolean owner = b.getCourt().getOwner().getId().equals(actor.getId());
@@ -781,7 +785,19 @@ public class BookingService {
 
   @Transactional(readOnly=true)
   public org.springframework.data.domain.Page<Court> searchVenues(String q,String sport,String area,BigDecimal min,BigDecimal max,LocalDate date,int page) {
-    var found=courts.search(q,sport,area,min,max,org.springframework.data.domain.Pageable.unpaged());
+    List<Court> all=venues(courts.search(q,sport,area,min,max,org.springframework.data.domain.Pageable.unpaged()),date);
+    int start=Math.min(all.size(),Math.max(0,page)*8);
+    return new org.springframework.data.domain.PageImpl<>(all.subList(start,Math.min(start+8,all.size())),org.springframework.data.domain.PageRequest.of(Math.max(0,page),8),all.size());
+  }
+
+  /** Every venue taking bookings, as the court the home page shows for it (for the sitemap). */
+  @Transactional(readOnly=true)
+  public List<Court> publicVenues() {
+    return venues(courts.search("","","",null,null,org.springframework.data.domain.Pageable.unpaged()),null);
+  }
+
+  /** One court per venue, the cheapest; with a date, only venues with a free hour that day. */
+  private List<Court> venues(Iterable<Court> found,LocalDate date) {
     java.util.Map<String,Court> grouped=new java.util.LinkedHashMap<>();
     for(Court c:found) {
       if(date!=null && slots(c,date).stream().noneMatch(s -> "FREE".equals(s.state())))continue;
@@ -789,8 +805,7 @@ public class BookingService {
       Court old=grouped.get(k);
       if(old==null || c.getMinPrice().compareTo(old.getMinPrice())<0)grouped.put(k,c);
     }
-    List<Court> all=new ArrayList<>(grouped.values());int start=Math.min(all.size(),Math.max(0,page)*8);
-    return new org.springframework.data.domain.PageImpl<>(all.subList(start,Math.min(start+8,all.size())),org.springframework.data.domain.PageRequest.of(Math.max(0,page),8),all.size());
+    return new ArrayList<>(grouped.values());
   }
 
   @Transactional

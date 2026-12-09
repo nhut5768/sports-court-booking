@@ -23,3 +23,6 @@ không dùng ảnh Pexels thay thế. Không sửa/xóa ảnh gốc trong upload
 
 Tệp hero-court.png có sẵn từ trước không được gán lại giấy phép Pexels; bản thiết kế mới không dùng
 nó làm ảnh thương hiệu. Nó có thể được dùng làm ảnh fixture trong kiểm thử UI, không phải ảnh thực của sân.
+
+Tệp social/sannha-share.jpg (ảnh xem trước khi chia sẻ link, 1200x630) cắt từ editorial/hero.jpg (Pexels, giấy phép ở trên),
+phủ màu navy, thêm biểu tượng app và chữ thương hiệu.

@@ -3,12 +3,27 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:fragment="head(title)">
+<head th:fragment="head(title)"
+      th:with="seoSite=${publicUrl ?: 'https://sannha.site'},
+               seoDescription=${pageDescription ?: 'Sân Nhà – đặt sân thể thao theo giờ tại TP.HCM: cầu lông, bóng đá, pickleball, tennis, bóng rổ, bóng chuyền, bóng bàn. Xem lịch trống, cọc bằng mã QR và rủ kèo giao lưu.'}">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="_csrf" th:content="${_csrf.token}">
   <meta name="_csrf_header" th:content="${_csrf.headerName}">
   <title th:text="${title} + ' | Sân Nhà'">Sân Nhà</title>
+  <!-- Search results and link previews (Zalo, Facebook, Messenger). -->
+  <meta name="description" th:content="${seoDescription}">
+  <link rel="canonical" th:if="${canonicalUrl != null}" th:href="${canonicalUrl}">
+  <meta name="theme-color" content="#0C1844">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sân Nhà">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" th:content="${title} + ' | Sân Nhà'">
+  <meta property="og:description" th:content="${seoDescription}">
+  <meta property="og:url" th:if="${canonicalUrl != null}" th:content="${canonicalUrl}">
+  <meta property="og:image" th:content="${pageImage ?: seoSite + '/images/social/sannha-share.jpg'}">
+  <meta property="og:image:alt" th:content="${pageImage != null ? title : 'Sân Nhà – Tìm sân · Hẹn giờ · Ra sân'}">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" th:href="@{/vendor/tabler/tabler.min.css}">
   <link rel="stylesheet" th:href="@{/css/app.css}">
   <link rel="stylesheet" th:href="@{/css/message-notifications.css}">

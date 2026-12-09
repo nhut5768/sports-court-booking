@@ -20,13 +20,14 @@ public class SeedData {
       CourtRepository courts,
       BookingRepository bookings,
       PasswordEncoder encoder,
-      Clock clock) {
+      Clock clock,
+      @org.springframework.beans.factory.annotation.Value("${app.demo.password}") String demoPassword) {
     return args -> {
       if (accounts.count() > 0) {
         return;
       }
-      Account owner = account(accounts, encoder, "Chủ sân Demo", "owner@demo.vn", "0900000001", "OWNER");
-      Account customer = account(accounts, encoder, "Khách Demo", "guest@demo.vn", "0900000002", "CUSTOMER");
+      Account owner = account(accounts, encoder, demoPassword, "Chủ sân Demo", "owner@demo.vn", "0900000001", "OWNER");
+      Account customer = account(accounts, encoder, demoPassword, "Khách Demo", "guest@demo.vn", "0900000002", "CUSTOMER");
       String[][] samples = {
         {"Cầu lông Bình Minh", "Cầu lông", "Bình Thạnh", "Bình Thạnh, TP. Hồ Chí Minh", "120000", "180000"},
         {"Sân bóng Thành Phố", "Bóng đá", "Thủ Đức", "Thủ Đức, TP. Hồ Chí Minh", "350000", "450000"},
@@ -74,12 +75,12 @@ public class SeedData {
   }
 
   private static Account account(
-      AccountRepository repo, PasswordEncoder encoder, String name, String email, String phone, String role) {
+      AccountRepository repo, PasswordEncoder encoder, String password, String name, String email, String phone, String role) {
     Account a = new Account();
     a.setName(name);
     a.setEmail(email);
     a.setPhone(phone);
-    a.setPassword(encoder.encode("Demo@12345"));
+    a.setPassword(encoder.encode(password));
     a.setRole(role);
     return repo.save(a);
   }

@@ -3,7 +3,7 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{fragments :: head('Lịch trống và đặt sân')}"></head>
+<head th:replace="~{fragments :: head(${court.venueName() + ' · ' + court.sport + ', ' + court.area})}"></head>
 
 <body class="sn-app sn-detail">
 <link rel="stylesheet" th:href="@{/css/subcourts.css}">
