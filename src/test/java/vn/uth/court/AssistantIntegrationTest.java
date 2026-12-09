@@ -71,7 +71,7 @@ class AssistantIntegrationTest {
   }
   @Test void cancellationOnlyProvidesInstructions() throws Exception {
     var reply=assistant.answer(json.readTree("{\"action\":\"cancel_help\"}"));
-    assertThat(reply.message()).contains("trên 2 tiếng","tiền cọc bị giữ lại","không tự hủy");
+    assertThat(reply.message()).contains("từ 3 tiếng","hoàn 90%","trong 48 giờ","không hoàn","không tự hủy");
     assertThat(reply.links().getFirst().url()).isEqualTo("/bookings");
   }
   @Test void publicApiRequiresCsrfAndValidLength() throws Exception {

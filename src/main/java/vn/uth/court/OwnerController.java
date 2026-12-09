@@ -64,6 +64,7 @@ public class OwnerController {
     if("courts".equals(view))return venueId==null?venuePages.list(p,false,m):venuePages.manage(venueId,parseId(courtId),scheduleDate,null,p,m);
     m.addAttribute("workspaceView",view);
     Account owner = accounts.current(p.getName());
+    m.addAttribute("openRefunds", service.openRefundsForOwner(owner.getId()));
     LocalDate start = from == null ? service.today().withDayOfMonth(1) : from;
     LocalDate end = to == null ? service.today() : to;
     if (end.isBefore(start)) {
@@ -234,7 +235,7 @@ public class OwnerController {
   String confirmDeposit(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try {
       service.confirmDeposit(id, accounts.current(p.getName()));
-      r.addFlashAttribute("success", "Đã xác nhận nhận cọc cho đơn #" + id + ".");
+      r.addFlashAttribute("success", "Đã xác nhận nhận tiền cho đơn #" + id + ".");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -246,7 +247,7 @@ public class OwnerController {
     try {
       service.rejectDeposit(id, accounts.current(p.getName()));
       r.addFlashAttribute(
-          "success", "Đã báo khách chưa nhận được cọc. Đơn quay lại bước chờ đặt cọc.");
+          "success", "Đã báo khách chưa nhận được tiền. Đơn quay lại bước chờ thanh toán.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -278,12 +279,26 @@ public class OwnerController {
       r.addFlashAttribute(
           "success",
           b.depositPaid()
-              ? "Đã hủy đơn. Khách đã chuyển cọc, hãy hoàn cọc cho khách."
+              ? "Đã hủy đơn. Khách đã thanh toán: khi khách nhập tài khoản nhận, hãy hoàn toàn bộ trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ."
               : "Đã hủy đơn.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
     return "redirect:/owner";
+  }
+
+  @PostMapping("/owner/bookings/{id}/refund/done")
+  String refunded(@PathVariable Long id, Principal p, RedirectAttributes r) {
+    try { service.markRefunded(id, accounts.current(p.getName())); r.addFlashAttribute("success", "Đã ghi nhận hoàn tiền, khách đã được thông báo."); }
+    catch (IllegalArgumentException e) { r.addFlashAttribute("error", e.getMessage()); }
+    return "redirect:/owner/bookings/" + id;
+  }
+
+  @PostMapping("/owner/bookings/{id}/refund/not-received")
+  String refundNotReceived(@PathVariable Long id, Principal p, RedirectAttributes r) {
+    try { service.markRefundNotReceived(id, accounts.current(p.getName())); r.addFlashAttribute("success", "Đã báo khách là bạn chưa nhận được tiền."); }
+    catch (IllegalArgumentException e) { r.addFlashAttribute("error", e.getMessage()); }
+    return "redirect:/owner/bookings/" + id;
   }
 
   @GetMapping("/owner/bookings/{id}")
@@ -302,6 +317,12 @@ public class OwnerController {
     m.addAttribute("holdEpoch",b.getHoldUntil()==null?null:b.getHoldUntil().atZone(AppConstants.ZONE).toInstant().toEpochMilli());
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", true);
+    m.addAttribute("groupRefund", members.stream().map(Booking::getRefundAmount).filter(java.util.Objects::nonNull).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
+    m.addAttribute("refundBankName", b.getRefundBankCode() == null ? null : AppConstants.BANKS.get(b.getRefundBankCode()));
+    m.addAttribute("refundQr", Booking.REFUND_REQUESTED.equals(b.getRefundStatus())
+        ? VietQr.url(b.getRefundBankCode(), b.getRefundAccountNo(), b.getRefundAccountName(),
+            members.stream().map(Booking::getRefundAmount).filter(java.util.Objects::nonNull).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add),
+            "HOAN " + b.transferNote()) : null);
     return "booking-detail";
   }
 

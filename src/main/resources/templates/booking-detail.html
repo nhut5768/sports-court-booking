@@ -17,14 +17,14 @@
   <section class="surface mb-4">
     <h2 th:text="${booking.groupKey==null?'Khung giờ đã đặt':'Nhóm giờ — thanh toán và xử lý cùng nhau'}"></h2>
     <p th:text="${booking.court.venueName()}+' · '+${booking.court.name}"></p>
-    <table class="group-lines"><thead><tr><th>Giờ chơi</th><th>Tiền thuê</th><th>Tiền cọc</th></tr></thead>
+    <table class="group-lines"><thead><tr><th>Giờ chơi</th><th>Tiền thuê</th><th>Trả trước</th></tr></thead>
       <tbody><tr th:each="line:${groupBookings}"><td th:text="|${line.startHour}:00 – ${line.startHour+1}:00|"></td><td th:text="${#numbers.formatInteger(line.amount,1,'POINT')}+' VNĐ'"></td><td th:text="${line.depositAmount==null?'Không áp dụng':#numbers.formatInteger(line.depositAmount,1,'POINT')+' VNĐ'}"></td></tr></tbody>
     </table>
-    <p>Tổng tiền và QR bên dưới áp dụng cho toàn bộ các giờ. Xác nhận cọc, hủy và hoàn tất xử lý cả nhóm.</p>
+    <p>Tổng tiền và QR bên dưới áp dụng cho toàn bộ các giờ. Xác nhận thanh toán, hủy, hoàn tiền và hoàn tất xử lý cả nhóm.</p>
     <p class="hold-countdown" th:if="${booking.status=='PENDING_DEPOSIT' and holdEpoch!=null}" th:attr="data-hold-until=${holdEpoch},data-server-now=${serverNow}" aria-live="polite">Đang tính thời gian còn lại…</p>
   </section>
 
-  <div class="reservation-intro"><span>01 · Chọn giờ</span><span>02 · Xác nhận</span><span>03 · Cọc &amp; theo dõi</span></div>
+  <div class="reservation-intro"><span>01 · Chọn giờ</span><span>02 · Xác nhận</span><span>03 · Thanh toán &amp; theo dõi</span></div>
 
   <!-- Tiêu đề và trạng thái -->
   <div class="order-detail-heading">
@@ -139,33 +139,35 @@
         <p class="eyebrow text-green">TÌNH TRẠNG ĐƠN</p>
 
         <th:block th:if="${booking.status == 'PENDING_DEPOSIT'}">
-          <h2>Khung giờ đang được giữ, chờ đặt cọc</h2>
+          <h2 th:text="${booking.paidInFull()?'Khung giờ đang được giữ, chờ thanh toán':'Khung giờ đang được giữ, chờ đặt cọc'}"></h2>
           <p class="deposit-warning"
              th:if="${booking.holdUntil != null}"
-             th:text="|Giữ chỗ đến ${#temporals.format(booking.holdUntil, 'HH:mm dd/MM/yyyy')}. Quá thời gian này mà chưa báo chuyển cọc, đơn sẽ tự hủy và trả lại khung giờ.|">
+             th:text="|Giữ chỗ đến ${#temporals.format(booking.holdUntil, 'HH:mm dd/MM/yyyy')}. Quá thời gian này mà chưa báo đã chuyển khoản, đơn sẽ tự hủy và trả lại khung giờ.|">
           </p>
           <p class="mb-0"
              th:text="${ownerView
-               ? 'Khách chưa báo chuyển cọc. Đơn chỉ được xác nhận sau khi bạn kiểm tra tiền cọc đã về tài khoản.'
-               : 'Xác nhận chắc chắn đến sân, sau đó chuyển cọc 50% theo mã QR bên dưới để hoàn tất đặt sân.'}">
+               ? 'Khách chưa báo đã chuyển khoản. Đơn chỉ được xác nhận sau khi bạn kiểm tra tiền đã về tài khoản.'
+               : 'Xác nhận chắc chắn đến sân, sau đó thanh toán toàn bộ tiền sân theo mã QR bên dưới để hoàn tất đặt sân.'}">
           </p>
         </th:block>
 
         <th:block th:if="${booking.status == 'DEPOSIT_SENT'}">
-          <h2 th:text="${ownerView ? 'Khách báo đã chuyển cọc' : 'Đang chờ chủ sân xác nhận cọc'}"></h2>
+          <h2 th:text="${ownerView ? 'Khách báo đã chuyển khoản' : 'Đang chờ chủ sân xác nhận thanh toán'}"></h2>
           <p class="mb-0"
              th:text="${ownerView
                ? 'Kiểm tra tài khoản ngân hàng với nội dung ' + booking.transferNote() + ', rồi xác nhận bên dưới.'
-               : 'Bạn đã báo chuyển cọc. Chủ sân sẽ kiểm tra tài khoản và xác nhận đơn.'}">
+               : 'Bạn đã báo chuyển khoản. Chủ sân sẽ kiểm tra tài khoản và xác nhận đơn.'}">
           </p>
         </th:block>
 
         <th:block th:if="${booking.status == 'CONFIRMED'}">
           <h2 th:text="${booking.depositAmount == null
             ? 'Khung giờ đã được giữ'
-            : 'Đã nhận cọc, lịch chơi được xác nhận'}"></h2>
+            : booking.paidInFull() ? 'Đã thanh toán, lịch chơi được xác nhận' : 'Đã nhận cọc, lịch chơi được xác nhận'}"></h2>
           <p th:if="${booking.depositAmount != null}"
-             th:text="|Chủ sân đã xác nhận nhận cọc ${#numbers.formatInteger(groupDeposit, 1, 'POINT')}đ. Phần còn lại thanh toán tại sân.|">
+             th:text="${booking.paidInFull()
+               ? 'Chủ sân đã xác nhận nhận đủ ' + #numbers.formatInteger(groupDeposit, 1, 'POINT') + 'đ. Không phải trả thêm tại sân.'
+               : 'Chủ sân đã xác nhận nhận cọc ' + #numbers.formatInteger(groupDeposit, 1, 'POINT') + 'đ. Phần còn lại thanh toán tại sân.'}">
           </p>
           <p th:if="${booking.depositAmount == null}">
             Đơn đang ở trạng thái đã xác nhận.
@@ -173,24 +175,20 @@
           </p>
 
           <p class="muted mb-0">
-            Chủ sân chỉ xác nhận hoàn tất sau khi lượt chơi
-            kết thúc và đã thu tiền.
+            Chủ sân xác nhận hoàn tất sau khi lượt chơi kết thúc.
           </p>
         </th:block>
 
         <th:block th:if="${booking.status == 'CANCELLED'}">
           <h2>Đơn đã được hủy</h2>
-          <p th:if="${booking.depositForfeited}"
+          <p th:if="${booking.depositForfeited and booking.refundStatus == null}"
              class="deposit-warning">
-            Khách hủy sau khi đã chuyển cọc nên tiền cọc
+            Khách hủy trong vòng <th:block th:text="${T(vn.uth.court.AppConstants).REFUND_CUTOFF_HOURS}"></th:block> tiếng trước giờ chơi nên số tiền đã trả
             <strong th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></strong>
             không được hoàn lại.
           </p>
-          <p th:if="${ownerView and booking.depositPaid() and !booking.depositForfeited}"
-             class="deposit-warning">
-            Chủ sân hủy đơn sau khi khách đã chuyển cọc.
-            Hãy hoàn lại tiền cọc cho khách.
-          </p>
+          <p th:if="${booking.refundStatus != null}" class="deposit-warning"
+             th:text="|${booking.refundLabel()}: ${#numbers.formatInteger(groupRefund, 1, 'POINT')}đ.|"></p>
           <p class="mb-0">
             Đơn này không còn giữ khung giờ.
             Bạn có thể xem lịch hiện tại để chọn một lượt chơi khác.
@@ -205,23 +203,69 @@
         </th:block>
       </section>
 
-      <!-- Đặt cọc 50%: khách cam kết đến sân rồi mới chuyển cọc -->
+      <!-- Hoàn tiền: khách nhập tài khoản, chủ sân chuyển trong 48 giờ -->
+      <section class="surface mt-4 deposit-panel" id="refund" th:if="${booking.refundStatus != null}">
+        <p class="eyebrow text-green">HOÀN TIỀN</p>
+        <h2 th:text="|${booking.refundLabel()} · ${#numbers.formatInteger(groupRefund, 1, 'POINT')}đ|"></h2>
+        <th:block th:if="${booking.refundStatus == 'WAITING_ACCOUNT'}">
+          <p th:if="${ownerView}" class="muted">Khách chưa nhập tài khoản nhận hoàn tiền. Hạn hoàn tiền tính từ khi khách gửi tài khoản.</p>
+          <form th:unless="${ownerView}" th:action="@{/bookings/{id}/refund-account(id=${booking.id})}" method="post">
+            <p>Chủ sân đã hủy đơn nên bạn được hoàn toàn bộ. Nhập tài khoản nhận tiền, chủ sân sẽ chuyển trong vòng <th:block th:text="${T(vn.uth.court.AppConstants).REFUND_DEADLINE_HOURS}"></th:block> giờ.</p>
+            <label class="form-label" for="refundBank">Ngân hàng nhận hoàn tiền</label>
+              <select class="form-select mb-2" id="refundBank" name="refundBank" required><option value="">Chọn ngân hàng</option><option th:each="bk:${banks}" th:value="${bk.key}" th:text="${bk.value}" th:selected="${viewerAccount.bankCode==bk.key}"></option></select>
+              <label class="form-label" for="refundAccountNo">Số tài khoản</label>
+              <input class="form-control mb-2" id="refundAccountNo" name="refundAccountNo" inputmode="numeric" pattern="[0-9 ]{6,40}" maxlength="40" required th:value="${viewerAccount.bankAccountNo}">
+              <label class="form-label" for="refundAccountName">Tên chủ tài khoản</label>
+              <input class="form-control mb-3" id="refundAccountName" name="refundAccountName" maxlength="100" required th:value="${viewerAccount.bankAccountName ?: viewerAccount.name}">
+            <button class="btn btn-primary" type="submit">Gửi tài khoản nhận hoàn tiền</button>
+          </form>
+        </th:block>
+        <th:block th:if="${booking.refundStatus == 'REQUESTED'}">
+          <p th:class="${booking.refundOverdue()?'deposit-warning':''}" th:text="|Hạn hoàn tiền: ${#temporals.format(booking.refundDueAt, 'HH:mm dd/MM/yyyy')}|"></p>
+          <div class="deposit-qr-layout">
+            <img th:if="${ownerView and refundQr != null}" class="deposit-qr" th:src="${refundQr}" width="220" height="220" alt="Mã QR chuyển khoản hoàn tiền cho khách">
+            <dl class="deposit-transfer-info">
+              <div><dt>Ngân hàng</dt><dd th:text="${T(vn.uth.court.AppConstants).BANKS.get(booking.refundBankCode)}"></dd></div>
+              <div><dt>Số tài khoản</dt><dd th:text="${booking.refundAccountNo}"></dd></div>
+              <div><dt>Chủ tài khoản</dt><dd th:text="${booking.refundAccountName}"></dd></div>
+              <div><dt>Số tiền hoàn</dt><dd class="deposit-amount" th:text="${#numbers.formatInteger(groupRefund, 1, 'POINT')} + 'đ'"></dd></div>
+              <div th:if="${ownerView}"><dt>Nội dung</dt><dd><code th:text="|HOAN ${booking.transferNote()}|"></code></dd></div>
+            </dl>
+          </div>
+          <p th:unless="${ownerView}" class="muted">Chủ sân sẽ chuyển khoản hoàn lại và bạn nhận được thông báo khi xong. Quá hạn mà chưa nhận, hãy liên hệ Sân Nhà.</p>
+          <div class="deposit-owner-actions" th:if="${ownerView}">
+            <form th:action="@{/owner/bookings/{id}/refund/done(id=${booking.id})}" method="post"
+                  onsubmit="return confirm('Xác nhận bạn đã chuyển khoản hoàn tiền cho khách?');">
+              <button class="btn btn-primary" type="submit">Đã hoàn tiền</button>
+            </form>
+            <form th:if="${booking.depositConfirmedAt == null}" th:action="@{/owner/bookings/{id}/refund/not-received(id=${booking.id})}" method="post"
+                  onsubmit="return confirm('Bạn kiểm tra và chắc chắn chưa nhận được tiền khách chuyển cho đơn này?');">
+              <button class="btn btn-outline-danger" type="submit">Chưa nhận được tiền khách chuyển</button>
+            </form>
+          </div>
+        </th:block>
+        <p th:if="${booking.refundStatus == 'REFUNDED'}" th:text="|Chủ sân đã hoàn tiền lúc ${#temporals.format(booking.refundDoneAt, 'HH:mm dd/MM/yyyy')} vào tài khoản ${booking.refundAccountNo}.|"></p>
+        <p th:if="${booking.refundStatus == 'NOT_RECEIVED'}">Chủ sân báo chưa nhận được tiền chuyển cho đơn này nên không có khoản hoàn. Nếu bạn đã chuyển khoản, hãy liên hệ chủ sân hoặc Sân Nhà kèm biên lai.</p>
+      </section>
+
+      <!-- Thanh toán 100%: khách cam kết đến sân rồi mới chuyển khoản -->
       <section class="surface mt-4 deposit-panel"
                th:if="${!ownerView and booking.status == 'PENDING_DEPOSIT'}">
-        <p class="eyebrow text-green">ĐẶT CỌC 50%</p>
+        <p class="eyebrow text-green" th:text="${booking.paidInFull()?'THANH TOÁN TIỀN SÂN':'ĐẶT CỌC'}"></p>
 
         <th:block th:if="${booking.committedAt == null}">
           <h2>Bước 1 · Xác nhận chắc chắn đến sân</h2>
           <p class="muted">
-            Mã QR chuyển cọc chỉ hiện sau khi bạn cam kết đến sân.
+            Mã QR thanh toán chỉ hiện sau khi bạn cam kết đến sân.
           </p>
 
           <div class="deposit-policy">
-            <strong>Chính sách cọc</strong>
+            <strong>Chính sách thanh toán và hủy</strong>
             <ul>
-              <li th:text="|Cọc ${#numbers.formatInteger(groupDeposit, 1, 'POINT')}đ (50% giá đơn), phần còn lại trả tại sân.|"></li>
-              <li>Sau khi đã chuyển cọc, nếu bạn hủy đơn thì <b>mất cọc và không được hoàn tiền</b>.</li>
-              <li>Nếu chủ sân hủy đơn, chủ sân hoàn lại tiền cọc cho bạn.</li>
+              <li th:text="|Thanh toán trước toàn bộ ${#numbers.formatInteger(groupDeposit, 1, 'POINT')}đ, không phải trả thêm tại sân.|"></li>
+              <li th:text="|Hủy trước giờ chơi từ ${T(vn.uth.court.AppConstants).REFUND_CUTOFF_HOURS} tiếng trở lên: được hoàn ${T(vn.uth.court.AppConstants).REFUND_PERCENT}% (chủ sân chuyển trong vòng ${T(vn.uth.court.AppConstants).REFUND_DEADLINE_HOURS} giờ).|"></li>
+              <li th:text="|Hủy trong vòng ${T(vn.uth.court.AppConstants).REFUND_CUTOFF_HOURS} tiếng trước giờ chơi: không được hoàn tiền.|"></li>
+              <li>Nếu chủ sân hủy đơn, bạn được hoàn toàn bộ.</li>
             </ul>
           </div>
 
@@ -229,8 +273,7 @@
             <div class="deposit-agreement">
               <input id="commit-agreement" type="checkbox" required>
               <label for="commit-agreement">
-                Tôi chắc chắn sẽ đến sân đúng giờ và đồng ý rằng
-                hủy đơn sau khi chuyển cọc sẽ mất cọc, không hoàn tiền.
+                Tôi chắc chắn sẽ đến sân đúng giờ và đồng ý chính sách hoàn tiền khi hủy ở trên.
               </label>
             </div>
             <button class="btn btn-primary" type="submit" data-hold-action>
@@ -240,7 +283,7 @@
         </th:block>
 
         <th:block th:if="${booking.committedAt != null}">
-          <h2>Bước 2 · Quét mã QR để chuyển cọc</h2>
+          <h2>Bước 2 · Quét mã QR để thanh toán</h2>
 
           <p class="deposit-warning" data-qr-error hidden>Không tải được mã QR. Bạn có thể dùng thông tin chuyển khoản bên dưới hoặc liên hệ chủ sân qua số <strong th:text="${booking.court.owner.phone}"></strong>. Chỉ báo đã chuyển sau khi chuyển khoản thực tế.</p>
           <div class="deposit-qr-layout" th:if="${qrUrl != null}">
@@ -248,7 +291,7 @@
                  th:src="@{${qrUrl}}"
                  width="260"
                  height="260"
-                 alt="Mã QR chuyển khoản tiền cọc">
+                 alt="Mã QR chuyển khoản tiền sân">
 
             <dl class="deposit-transfer-info">
               <th:block th:if="${booking.court.owner.hasBankAccount()}">
@@ -266,8 +309,8 @@
                 </div>
               </th:block>
               <div>
-                <dt>Số tiền cọc</dt>
-                <dd class="deposit-amount"><span id="transfer-amount" th:attr="data-copy-value=${#numbers.formatInteger(groupDeposit, 1, 'NONE')}" th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')}"></span>đ<button type="button" class="copy-button" data-copy-target="transfer-amount" aria-label="Sao chép số tiền cọc"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Sao chép</span></button></dd>
+                <dt>Số tiền</dt>
+                <dd class="deposit-amount"><span id="transfer-amount" th:attr="data-copy-value=${#numbers.formatInteger(groupDeposit, 1, 'NONE')}" th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')}"></span>đ<button type="button" class="copy-button" data-copy-target="transfer-amount" aria-label="Sao chép số tiền"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Sao chép</span></button></dd>
               </div>
               <div>
                 <dt>Nội dung chuyển khoản</dt>
@@ -278,12 +321,12 @@
 
           <p class="deposit-policy"
              th:if="${qrUrl != null and booking.court.owner.hasPaymentQr()}">
-            Đây là mã QR của chủ sân. Khi quét, hãy <b>tự nhập số tiền cọc</b>
+            Đây là mã QR của chủ sân. Khi quét, hãy <b>tự nhập số tiền</b>
             và <b>nội dung chuyển khoản</b> như trên để chủ sân đối chiếu.
           </p>
 
           <p class="deposit-warning" th:if="${qrUrl == null}">
-            Chủ sân chưa cập nhật tài khoản nhận cọc.
+            Chủ sân chưa cập nhật tài khoản nhận thanh toán.
             Vui lòng liên hệ chủ sân qua số
             <strong th:text="${booking.court.owner.phone}"></strong>.
           </p>
@@ -291,9 +334,9 @@
           <form th:if="${qrUrl != null}"
                 th:action="@{/bookings/{id}/deposit(id=${booking.id})}"
                 method="post"
-                onsubmit="return confirm('Bạn đã chuyển khoản tiền cọc với đúng nội dung? Sau bước này, hủy đơn sẽ mất cọc và không được hoàn tiền.');">
+                onsubmit="return confirm('Bạn đã chuyển khoản đủ số tiền với đúng nội dung?');">
             <button class="btn btn-primary" type="submit" data-hold-action>
-              Tôi đã chuyển khoản cọc
+              Tôi đã chuyển khoản
             </button>
           </form>
         </th:block>
@@ -302,22 +345,22 @@
       <!-- Chủ sân kiểm tra cọc -->
       <section class="surface mt-4 deposit-panel"
                th:if="${ownerView and booking.needsDepositCheck()}">
-        <p class="eyebrow text-green">XÁC NHẬN TIỀN CỌC</p>
-        <h2>Kiểm tra tiền cọc đã về tài khoản</h2>
+        <p class="eyebrow text-green">XÁC NHẬN THANH TOÁN</p>
+        <h2>Kiểm tra tiền khách chuyển đã về tài khoản</h2>
         <p class="muted"
            th:if="${booking.status == 'CANCELLED'}">
-          Khách đã hủy đơn sau khi báo chuyển cọc nên mất cọc.
-          Nếu tiền đã về, xác nhận để ghi nhận vào doanh thu.
+          Khách đã hủy đơn sau khi báo chuyển khoản.
+          Nếu tiền đã về, xác nhận để ghi nhận phần được giữ lại vào doanh thu.
         </p>
         <p class="muted"
            th:if="${booking.status == 'DEPOSIT_SENT'}">
           Khi bạn xác nhận, khách sẽ nhận được thông báo
-          và lịch chơi chuyển sang Đã cọc.
+          và lịch chơi được xác nhận.
         </p>
 
         <dl class="deposit-transfer-info">
           <div>
-            <dt>Số tiền cọc</dt>
+            <dt>Số tiền</dt>
             <dd class="deposit-amount"
                 th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></dd>
           </div>
@@ -334,14 +377,14 @@
         <div class="deposit-owner-actions">
           <form th:action="@{/owner/bookings/{id}/deposit/confirm(id=${booking.id})}"
                 method="post"
-                onsubmit="return confirm('Xác nhận bạn đã nhận đủ tiền cọc cho đơn này?');">
-            <button class="btn btn-primary" type="submit">Đã nhận cọc</button>
+                onsubmit="return confirm('Xác nhận bạn đã nhận đủ tiền cho đơn này?');">
+            <button class="btn btn-primary" type="submit">Đã nhận tiền</button>
           </form>
 
           <form th:if="${booking.status == 'DEPOSIT_SENT'}"
                 th:action="@{/owner/bookings/{id}/deposit/reject(id=${booking.id})}"
                 method="post"
-                onsubmit="return confirm('Báo khách chưa nhận được tiền cọc?');">
+                onsubmit="return confirm('Báo khách chưa nhận được tiền?');">
             <button class="btn btn-outline-danger" type="submit">Chưa nhận được</button>
           </form>
         </div>
@@ -430,9 +473,15 @@
           <span>Cho các giờ trong cùng nhóm đặt</span>
         </div>
 
-        <dl class="order-deposit-lines" th:if="${booking.depositAmount != null}">
+        <dl class="order-deposit-lines" th:if="${booking.depositAmount != null and booking.paidInFull()}">
           <div>
-            <dt>Tiền cọc 50%</dt>
+            <dt>Thanh toán trước</dt>
+            <dd th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ (100%)'"></dd>
+          </div>
+        </dl>
+        <dl class="order-deposit-lines" th:if="${booking.depositAmount != null and !booking.paidInFull()}">
+          <div>
+            <dt>Tiền cọc</dt>
             <dd th:text="${#numbers.formatInteger(groupDeposit, 1, 'POINT')} + 'đ'"></dd>
           </div>
           <div>
@@ -443,15 +492,15 @@
 
         <div class="order-payment-note">
           <strong th:text="${booking.status == 'COMPLETED'
-            ? 'Đã được chủ sân xác nhận thu tiền'
+            ? 'Lượt chơi đã hoàn tất'
             : booking.status == 'CANCELLED'
-            ? (booking.depositForfeited ? 'Đơn đã hủy · mất cọc' : 'Đơn đã hủy')
+            ? (booking.refundStatus != null ? 'Đơn đã hủy · ' + booking.refundLabel() : booking.depositForfeited ? 'Đơn đã hủy · không hoàn tiền' : 'Đơn đã hủy')
             : booking.status == 'PENDING_DEPOSIT'
-            ? 'Chờ chuyển cọc 50%'
+            ? (booking.paidInFull() ? 'Chờ thanh toán' : 'Chờ chuyển cọc')
             : booking.status == 'DEPOSIT_SENT'
-            ? 'Đã báo chuyển cọc · chờ chủ sân xác nhận'
+            ? 'Đã báo chuyển khoản · chờ chủ sân xác nhận'
             : booking.depositAmount != null
-            ? 'Đã cọc · phần còn lại trả tại sân'
+            ? (booking.paidInFull() ? 'Đã thanh toán đủ' : 'Đã cọc · phần còn lại trả tại sân')
             : 'Thanh toán trực tiếp tại sân'}">
           </strong>
         </div>
@@ -464,17 +513,33 @@
         <div class="order-actions"
              th:if="${booking.active}">
 
-          <!-- Khách hủy đơn: mất cọc nếu đã báo chuyển cọc -->
-          <form th:if="${!ownerView}"
+          <!-- Khách hủy đơn đã trả tiền sớm: nhập tài khoản để nhận hoàn 90% -->
+          <details class="refund-cancel" th:if="${!ownerView and refundableNow}">
+            <summary class="btn btn-outline-danger w-100" th:text="|Hủy đơn và nhận hoàn ${T(vn.uth.court.AppConstants).REFUND_PERCENT}%|"></summary>
+            <form th:action="@{/bookings/{id}/cancel(id=${booking.id})}" method="post" class="mt-3"
+                  th:attr="onsubmit=|return confirm('Hủy đơn và yêu cầu hoàn ${#numbers.formatInteger(refundPreview, 1, 'POINT')}đ?');|">
+              <p th:text="|Bạn được hoàn ${#numbers.formatInteger(refundPreview, 1, 'POINT')}đ (${T(vn.uth.court.AppConstants).REFUND_PERCENT}% số đã trả). Chủ sân chuyển trong vòng ${T(vn.uth.court.AppConstants).REFUND_DEADLINE_HOURS} giờ.|"></p>
+              <label class="form-label" for="refundBank">Ngân hàng nhận hoàn tiền</label>
+              <select class="form-select mb-2" id="refundBank" name="refundBank" required><option value="">Chọn ngân hàng</option><option th:each="bk:${banks}" th:value="${bk.key}" th:text="${bk.value}" th:selected="${viewerAccount.bankCode==bk.key}"></option></select>
+              <label class="form-label" for="refundAccountNo">Số tài khoản</label>
+              <input class="form-control mb-2" id="refundAccountNo" name="refundAccountNo" inputmode="numeric" pattern="[0-9 ]{6,40}" maxlength="40" required th:value="${viewerAccount.bankAccountNo}">
+              <label class="form-label" for="refundAccountName">Tên chủ tài khoản</label>
+              <input class="form-control mb-3" id="refundAccountName" name="refundAccountName" maxlength="100" required th:value="${viewerAccount.bankAccountName ?: viewerAccount.name}">
+              <button class="btn btn-danger w-100" type="submit">Xác nhận hủy và yêu cầu hoàn tiền</button>
+            </form>
+          </details>
+
+          <!-- Khách hủy đơn chưa trả tiền, hoặc hủy muộn (không hoàn) -->
+          <form th:if="${!ownerView and !refundableNow}"
                 th:action="@{/bookings/{id}/cancel(id=${booking.id})}"
                 method="post"
                 th:attr="onsubmit=${booking.depositPaid()
-                  ? 'return confirm(''Bạn đã chuyển cọc. Hủy đơn bây giờ sẽ MẤT CỌC và không được hoàn tiền. Vẫn hủy?'');'
+                  ? 'return confirm(''Còn dưới ' + refundCutoffHours + ' tiếng trước giờ chơi: hủy bây giờ sẽ KHÔNG được hoàn tiền. Vẫn hủy?'');'
                   : 'return confirm(''Bạn muốn hủy đơn và trả lại khung giờ này?'');'}">
 
             <button class="btn btn-outline-danger w-100"
                     type="submit"
-                    th:text="${booking.depositPaid() ? 'Hủy đơn (mất cọc)' : 'Hủy đơn đặt sân'}">
+                    th:text="${booking.depositPaid() ? 'Hủy đơn (không hoàn tiền)' : 'Hủy đơn đặt sân'}">
               Hủy đơn đặt sân
             </button>
           </form>
@@ -483,11 +548,11 @@
           <form th:if="${ownerView and booking.status == 'CONFIRMED'}"
                 th:action="@{/owner/bookings/{id}/complete(id=${booking.id})}"
                 method="post"
-                onsubmit="return confirm('Xác nhận lượt chơi đã kết thúc và bạn đã thu tiền tại sân?');">
+                onsubmit="return confirm('Xác nhận lượt chơi đã kết thúc?');">
 
             <button class="btn btn-primary w-100"
                     type="submit">
-              Hoàn tất và xác nhận đã thu
+              Xác nhận hoàn tất
             </button>
           </form>
 
@@ -496,7 +561,7 @@
                 th:action="@{/owner/bookings/{id}/cancel(id=${booking.id})}"
                 method="post"
                 th:attr="onsubmit=${booking.depositPaid()
-                  ? 'return confirm(''Khách đã chuyển cọc. Hủy đơn thì bạn cần hoàn cọc cho khách. Vẫn hủy?'');'
+                  ? 'return confirm(''Khách đã thanh toán. Hủy đơn thì bạn phải hoàn toàn bộ cho khách trong vòng 48 giờ. Vẫn hủy?'');'
                   : 'return confirm(''Bạn muốn hủy đơn này trước giờ chơi?'');'}">
 
             <button class="btn btn-outline-danger w-100"
@@ -507,14 +572,13 @@
 
           <p class="order-action-help"
              th:if="${!ownerView}">
-            Khách hàng chỉ được hủy trước giờ bắt đầu trên 2 tiếng.
-            Hủy sau khi đã chuyển cọc sẽ mất cọc, không hoàn tiền.
+            <th:block th:text="|Hủy trước giờ chơi từ ${T(vn.uth.court.AppConstants).REFUND_CUTOFF_HOURS} tiếng trở lên được hoàn ${T(vn.uth.court.AppConstants).REFUND_PERCENT}% số đã trả; muộn hơn thì không hoàn tiền.|"></th:block>
           </p>
 
           <p class="order-action-help"
              th:if="${ownerView}">
             Chỉ hủy trước giờ chơi bắt đầu.
-            Chỉ hoàn tất sau khi lượt chơi kết thúc và đã thu tiền.
+            Chủ sân hủy đơn đã thanh toán thì hoàn toàn bộ cho khách trong vòng 48 giờ.
           </p>
         </div>
 

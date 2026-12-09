@@ -187,7 +187,7 @@ class PlayMatchIntegrationTest {
   assertThat(page("/matches?sport=Tennis")).contains("Chưa có kèo đang mở");
   assertThat(page("/matches?date="+tomorrow.plusDays(1))).doesNotContain("Xem kèo");
   assertThat(page("/matches?sport=Không có&area="+"x".repeat(101)+"&level=XYZ")).contains("Sân 1");
-  booking.cancel(slot.getId(),host);
+  booking.cancel(slot.getId(),host,BookingService.RefundAccount.of("VCB","0123456789","Host"));
   assertThat(matches.view(matches.get(id)).state()).isEqualTo("BOOKING_CANCELLED");
   assertThat(page("/matches")).doesNotContain("Xem kèo");
   assertThatThrownBy(()->matches.request(id,p1,null)).hasMessageContaining("Đơn sân không còn hiệu lực");

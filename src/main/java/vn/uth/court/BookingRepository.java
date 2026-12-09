@@ -122,4 +122,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
   List<Booking> heldDepositsForOwner(@Param("ownerId") Long ownerId);
 
   long countByCourtOwnerIdAndStatusIn(Long ownerId, Collection<String> statuses);
+
+  @Query("select b from Booking b where b.court.owner.id=:ownerId and b.refundStatus in :states order by b.refundDueAt asc nulls last, b.id")
+  List<Booking> openRefundsForOwner(@Param("ownerId") Long ownerId, @Param("states") Collection<String> states);
+
+  @Query("select b from Booking b where b.refundStatus in :states order by b.refundDueAt asc nulls last, b.id")
+  org.springframework.data.domain.Page<Booking> openRefunds(@Param("states") Collection<String> states, org.springframework.data.domain.Pageable pageable);
+
+  @Query("select b from Booking b where b.refundStatus=:state and b.refundDueAt<:now order by b.refundDueAt, b.id")
+  org.springframework.data.domain.Page<Booking> overdueRefunds(@Param("state") String state, @Param("now") java.time.LocalDateTime now, org.springframework.data.domain.Pageable pageable);
 }

@@ -125,7 +125,7 @@ public class AuthController {
       RedirectAttributes r) {
     try {
       accounts.updateBank(p.getName(), bankCode, bankAccountNo, bankAccountName);
-      r.addFlashAttribute("success", "Đã lưu tài khoản nhận cọc.");
+      r.addFlashAttribute("success", "Đã lưu tài khoản nhận thanh toán.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -137,7 +137,7 @@ public class AuthController {
       @RequestParam("qr") MultipartFile qr, Principal p, RedirectAttributes r) {
     try {
       accounts.updatePaymentQr(p.getName(), qr);
-      r.addFlashAttribute("success", "Đã lưu ảnh QR nhận cọc.");
+      r.addFlashAttribute("success", "Đã lưu ảnh QR nhận thanh toán.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -147,7 +147,7 @@ public class AuthController {
   @PostMapping("/account/payment-qr/delete")
   String deletePaymentQr(Principal p, RedirectAttributes r) {
     accounts.removePaymentQr(p.getName());
-    r.addFlashAttribute("success", "Đã xóa ảnh QR nhận cọc.");
+    r.addFlashAttribute("success", "Đã xóa ảnh QR nhận thanh toán.");
     return "redirect:/account#bank";
   }
 }

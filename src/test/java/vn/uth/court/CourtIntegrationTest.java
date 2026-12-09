@@ -138,12 +138,13 @@ class CourtIntegrationTest {
   }
 
   @Test
-  void depositIsHalfRoundedUpToThousand() {
-    assertThat(BookingService.depositFor(new BigDecimal("120000"))).isEqualByComparingTo("60000");
-    assertThat(BookingService.depositFor(new BigDecimal("185000"))).isEqualByComparingTo("93000");
+  void customerPaysFullPrice() {
+    assertThat(BookingService.depositFor(new BigDecimal("120000"))).isEqualByComparingTo("120000");
+    assertThat(BookingService.depositFor(new BigDecimal("185000"))).isEqualByComparingTo("185000");
     Booking b = service.book(court.getId(), day, 18, guest);
     assertThat(b.getStatus()).isEqualTo("PENDING_DEPOSIT");
-    assertThat(b.getDepositAmount()).isEqualByComparingTo("60000");
+    assertThat(b.getDepositAmount()).isEqualByComparingTo("120000");
+    assertThat(b.paidInFull()).isTrue();
   }
 
   @Test
@@ -185,16 +186,33 @@ class CourtIntegrationTest {
   }
 
   @Test
-  void customerCancelAfterDepositForfeitsIt() {
+  void customerCancelEarlyGetsNinetyPercentBack() {
     giveOwnerBank();
     Booking b = service.book(court.getId(), day, 18, guest);
     service.commit(b.getId(), guest);
     service.reportDeposit(b.getId(), guest);
     service.confirmDeposit(b.getId(), owner);
-    Booking cancelled = service.cancel(b.getId(), guest);
+    assertThat(service.refundableNow(bookings.findById(b.getId()).orElseThrow())).isTrue();
+    assertThatThrownBy(() -> service.cancel(b.getId(), guest))
+        .isInstanceOf(IllegalArgumentException.class);
+    Booking cancelled =
+        service.cancel(b.getId(), guest, BookingService.RefundAccount.of("VCB", "0123 456 789", "nguyen van a"));
     assertThat(cancelled.getStatus()).isEqualTo("CANCELLED");
     assertThat(cancelled.getDepositForfeited()).isTrue();
+    assertThat(cancelled.getRefundAmount()).isEqualByComparingTo("108000");
+    assertThat(cancelled.getRefundStatus()).isEqualTo(Booking.REFUND_REQUESTED);
+    assertThat(cancelled.getRefundAccountNo()).isEqualTo("0123456789");
+    assertThat(cancelled.getRefundAccountName()).isEqualTo("NGUYEN VAN A");
+    assertThat(cancelled.getRefundDueAt()).isEqualTo(cancelled.getRefundRequestedAt().plusHours(48));
+    assertThat(service.recentNotifications(owner).get(0).getMessage()).contains("yêu cầu hoàn 108.000đ");
+    assertThat(service.openRefundsForOwner(owner.getId())).extracting(Booking::getId).containsExactly(b.getId());
     assertThat(service.book(court.getId(), day, 18, other)).isNotNull();
+    service.markRefunded(b.getId(), owner);
+    Booking done = bookings.findById(b.getId()).orElseThrow();
+    assertThat(done.getRefundStatus()).isEqualTo(Booking.REFUND_DONE);
+    assertThat(done.getRefundDoneAt()).isNotNull();
+    assertThat(service.recentNotifications(guest).get(0).getMessage()).contains("đã hoàn 108.000đ");
+    assertThat(service.openRefundsForOwner(owner.getId())).isEmpty();
   }
 
   @Test
@@ -237,16 +255,17 @@ class CourtIntegrationTest {
     preview("confirm", get("/bookings/confirm").param("courtId", court.getId().toString())
         .param("date", day.toString()).param("hour", "19").with(user(guest.getEmail()).roles("CUSTOMER")));
     String history = preview("bookings", get("/bookings").with(user(guest.getEmail()).roles("CUSTOMER")));
-    assertThat(history).contains("id=\"notifications\"", "Giữ đến", "Xem và đặt cọc");
+    assertThat(history).contains("id=\"notifications\"", "Giữ đến", "Xem và thanh toán");
     String pending = preview("pending", get("/bookings/" + b.getId()).with(user(guest.getEmail()).roles("CUSTOMER")));
-    assertThat(pending).doesNotContain("data-copy-target", "Đã nhận cọc</button>");
+    assertThat(pending).doesNotContain("data-copy-target", "Đã nhận tiền</button>");
     service.commit(b.getId(), guest);
     String transfer = preview("transfer", get("/bookings/" + b.getId()).with(user(guest.getEmail()).roles("CUSTOMER")));
     assertThat(transfer).contains("data-copy-target=\"transfer-account\"", "data-copy-target=\"transfer-note\"", "data-copy-target=\"transfer-amount\"");
-    assertThat(transfer).contains("name=\"_csrf\"", "Còn lại trả tại sân");
+    assertThat(transfer).contains("name=\"_csrf\"", "Thanh toán trước", "120.000đ (100%)");
+    assertThat(transfer).doesNotContain("Còn lại trả tại sân");
     service.reportDeposit(b.getId(), guest);
     String ownerPage = preview("owner", get("/owner").param("view","bookings").param("to", day.toString()).with(user(owner.getEmail()).roles("OWNER")));
-    assertThat(ownerPage).contains("needs-deposit-check", "Kiểm tra cọc", "1 đơn báo đã chuyển cọc");
+    assertThat(ownerPage).contains("needs-deposit-check", "Kiểm tra thanh toán", "1 đơn báo đã chuyển khoản");
     assertThat(ownerPage).doesNotContain("#notifications");
     preview("owner-order", get("/owner/bookings/" + b.getId()).with(user(owner.getEmail()).roles("OWNER")));
     preview("court-form", get("/owner/courts/" + court.getId() + "/edit").with(user(owner.getEmail()).roles("OWNER")));
@@ -282,10 +301,10 @@ class CourtIntegrationTest {
     service.reportDeposit(b.getId(), guest);
     mvc.perform(get("/owner/bookings/" + b.getId()).with(user(owner.getEmail()).roles("OWNER")))
         .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("Đã nhận cọc")));
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Đã nhận tiền")));
     mvc.perform(get("/owner").with(user(owner.getEmail()).roles("OWNER")))
         .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("1 đơn báo đã chuyển cọc")));
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("1 đơn báo đã chuyển khoản")));
     mvc.perform(
             post("/account/bank")
                 .with(user(owner.getEmail()).roles("OWNER"))
@@ -310,10 +329,10 @@ class CourtIntegrationTest {
     service.confirmDeposit(b.getId(), owner);
     assertThat(notifications.countByAccountIdAndReadAtIsNull(guest.getId())).isEqualTo(2);
     assertThat(service.recentNotifications(guest).get(0).getMessage())
-        .contains("đã nhận cọc 60.000đ", "#" + b.getId());
+        .contains("đã nhận đủ 120.000đ", "#" + b.getId());
     mvc.perform(get("/bookings").with(user(guest.getEmail()).roles("CUSTOMER")))
         .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("đã nhận cọc 60.000đ")));
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("đã nhận đủ 120.000đ")));
     mvc.perform(get("/bookings/" + b.getId()).with(user(guest.getEmail()).roles("CUSTOMER")))
         .andExpect(status().isOk());
     assertThat(notifications.countByAccountIdAndReadAtIsNull(guest.getId())).isZero();
@@ -329,7 +348,7 @@ class CourtIntegrationTest {
     Booking lost = service.book(court.getId(), day, 19, guest);
     service.commit(lost.getId(), guest);
     service.reportDeposit(lost.getId(), guest);
-    service.cancel(lost.getId(), guest);
+    service.cancel(lost.getId(), guest, BookingService.RefundAccount.of("VCB", "0123456789", "Khach"));
     // khách hủy trước khi chủ sân kịp xác nhận: chưa tính cho đến khi chủ sân xác nhận tiền về
     assertThat(service.revenueReport(owner.getId(), day, day, null).forfeited()).isZero();
     service.confirmDeposit(lost.getId(), owner);
@@ -339,10 +358,14 @@ class CourtIntegrationTest {
     service.confirmDeposit(refunded.getId(), owner);
     service.cancel(refunded.getId(), owner);
     BookingService.RevenueReport r = service.revenueReport(owner.getId(), day, day, null);
-    assertThat(r.forfeited()).isEqualByComparingTo("60000");
-    assertThat(r.revenue()).isEqualByComparingTo("60000");
-    assertThat(r.heldDeposits()).isEqualByComparingTo("60000");
-    assertThat(r.received()).isEqualByComparingTo("120000");
+    // khách hủy sớm: chủ sân giữ 10% sau khi hoàn 90%; chủ sân hủy: hoàn toàn bộ, không tính
+    assertThat(r.forfeited()).isEqualByComparingTo("12000");
+    assertThat(r.revenue()).isEqualByComparingTo("12000");
+    assertThat(r.heldDeposits()).isEqualByComparingTo("120000");
+    assertThat(r.received()).isEqualByComparingTo("132000");
+    Booking ownerCancelled = bookings.findById(refunded.getId()).orElseThrow();
+    assertThat(ownerCancelled.getRefundAmount()).isEqualByComparingTo("120000");
+    assertThat(ownerCancelled.getRefundStatus()).isEqualTo(Booking.REFUND_WAITING_ACCOUNT);
     mvc.perform(
             get("/owner")
                 .param("view","revenue")
@@ -350,7 +373,7 @@ class CourtIntegrationTest {
                 .param("from", day.toString())
                 .param("to", day.toString()))
         .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("Cọc giữ lại · 1 đơn khách hủy")));
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("Giữ lại khi khách hủy · 1 đơn")));
   }
 
   @Test

@@ -45,7 +45,7 @@
 
       <strong th:text="${pendingCount}"></strong>
 
-      <small>Chờ cọc, chờ xác nhận cọc và đã cọc</small>
+      <small>Chờ thanh toán, chờ xác nhận và đã thanh toán</small>
     </article>
 
     <article class="owner-stat-card">
@@ -63,7 +63,7 @@
         th:text="${#numbers.formatInteger(report.rentals, 1, 'POINT')} + 'đ'">
       </strong>
 
-      <small th:text="|Đang giữ thêm ${#numbers.formatInteger(report.heldDeposits, 1, 'POINT')}đ tiền cọc|">
+      <small th:text="|Đang giữ thêm ${#numbers.formatInteger(report.heldDeposits, 1, 'POINT')}đ khách trả trước|">
       </small>
     </article>
 
@@ -136,17 +136,17 @@
 
           <option value="PENDING_DEPOSIT"
                   th:selected="${filterStatus == 'PENDING_DEPOSIT'}">
-            Chờ đặt cọc
+            Chờ thanh toán
           </option>
 
           <option value="DEPOSIT_SENT"
                   th:selected="${filterStatus == 'DEPOSIT_SENT'}">
-            Chờ xác nhận cọc
+            Chờ xác nhận thanh toán
           </option>
 
           <option value="CONFIRMED"
                   th:selected="${filterStatus == 'CONFIRMED'}">
-            Đã cọc / đã xác nhận
+            Đã thanh toán / đã xác nhận
           </option>
 
           <option value="COMPLETED"
@@ -176,24 +176,34 @@
     <p class="owner-filter-note">
       Khoảng ngày tính theo ngày chơi.
       Các chỉ số và bảng đối chiếu áp dụng phạm vi đang chọn;
-      doanh thu tính đơn hoàn tất và tiền cọc giữ lại khi khách hủy.
+      doanh thu tính đơn hoàn tất và phần tiền được giữ lại khi khách hủy (sau khi hoàn tiền).
     </p>
   </details></section>
 
 
-  <!-- Thông báo khách đã chuyển cọc -->
+  <!-- Yêu cầu hoàn tiền: chủ sân phải chuyển trong 48 giờ -->
+  <section class="surface refund-queue mb-3" th:if="${openRefunds != null and !openRefunds.isEmpty()}" aria-labelledby="refund-queue-title">
+    <p class="eyebrow text-green">HOÀN TIỀN CHO KHÁCH</p>
+    <h2 id="refund-queue-title" th:text="|${openRefunds.size()} khoản cần xử lý|"></h2>
+    <a th:each="b:${openRefunds}" class="deposit-alert" th:classappend="${b.refundOverdue()?'':'deposit-alert-muted'}" th:href="@{/owner/bookings/{id}(id=${b.id})} + '#refund'">
+      <strong th:text="|#${b.id} · ${b.customer.name} · ${T(vn.uth.court.Vnd).format(b.refundAmount)}|"></strong>
+      <span th:text="${b.refundDueAt == null ? b.refundLabel() : b.refundLabel() + ' · hạn ' + #temporals.format(b.refundDueAt, 'HH:mm dd/MM/yyyy') + ' →'}"></span>
+    </a>
+  </section>
+
+  <!-- Thông báo khách đã chuyển khoản -->
   <a class="deposit-alert"
      th:if="${depositAlerts != null and depositAlerts > 0}"
      th:href="@{/owner(view='bookings',status='DEPOSIT_SENT', from=${depositFrom}, to=${depositTo})} + '#owner-bookings'">
-    <strong th:text="|${depositAlerts} đơn báo đã chuyển cọc|"></strong>
-    <span>Kiểm tra tài khoản ngân hàng và xác nhận nhận cọc →</span>
+    <strong th:text="|${depositAlerts} đơn báo đã chuyển khoản|"></strong>
+    <span>Kiểm tra tài khoản ngân hàng và xác nhận đã nhận tiền →</span>
   </a>
 
   <a class="deposit-alert deposit-alert-muted"
      th:if="${viewer != null and !viewer.canReceiveDeposit()}"
      th:href="@{/account} + '#bank'">
-    <strong>Chưa có tài khoản nhận cọc</strong>
-    <span>Khách không thể quét QR chuyển cọc 50% cho đến khi bạn cập nhật →</span>
+    <strong>Chưa có tài khoản nhận thanh toán</strong>
+    <span>Khách không thể quét QR thanh toán cho đến khi bạn cập nhật →</span>
   </a>
 
   <!-- Các chỉ số -->
@@ -201,11 +211,11 @@
 
 
 <section th:if="${workspaceView=='overview'}" class="workspace-columns">
- <article class="surface work-queue"><p class="eyebrow text-green">ƯU TIÊN XỬ LÝ</p><h2>Cọc chờ xác nhận</h2><p th:if="${#lists.isEmpty(insights.pending)}" class="muted">Không có đơn chờ xác nhận cọc.</p><a th:each="b:${insights.pending}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="|#${b.id} · ${b.customer.name}|"></strong><small th:text="|${b.court.name} · ${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00|"></small></span><b>Kiểm tra →</b></a><a class="btn btn-outline-success" th:href="@{/owner(view='bookings',status='DEPOSIT_SENT',from=${depositFrom},to=${depositTo})}">Xem tất cả đơn chờ cọc</a></article>
+ <article class="surface work-queue"><p class="eyebrow text-green">ƯU TIÊN XỬ LÝ</p><h2>Thanh toán chờ xác nhận</h2><p th:if="${#lists.isEmpty(insights.pending)}" class="muted">Không có đơn chờ xác nhận thanh toán.</p><a th:each="b:${insights.pending}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="|#${b.id} · ${b.customer.name}|"></strong><small th:text="|${b.court.name} · ${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00|"></small></span><b>Kiểm tra →</b></a><a class="btn btn-outline-success" th:href="@{/owner(view='bookings',status='DEPOSIT_SENT',from=${depositFrom},to=${depositTo})}">Xem tất cả đơn chờ xác nhận</a></article>
  <article class="surface work-queue"><p class="eyebrow text-green">SẮP DIỄN RA</p><h2>Lịch chơi tiếp theo</h2><p th:if="${#lists.isEmpty(insights.upcoming)}" class="muted">Chưa có lịch chơi sắp tới.</p><a th:each="b:${insights.upcoming}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="${b.court.name}"></strong><small th:text="|${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00 · ${b.statusLabel()}|"></small></span><b>→</b></a></article>
 </section>
 <section th:if="${workspaceView=='overview'}" class="surface workspace-profile"><h2>Trạng thái vận hành</h2><dl class="admin-facts"><dt>Hồ sơ chủ sân</dt><dd th:text="${viewer.ownerApprovalStatus=='APPROVED'?'Đã duyệt':viewer.ownerApprovalStatus=='REJECTED'?'Đã từ chối':'Chờ duyệt'}"></dd><dt>Phí mở tài khoản</dt><dd th:text="${viewer.openingFeeLabel()}"></dd></dl><a th:href="@{/owner/application}">Xem hồ sơ</a> · <a th:href="@{/owner/fees}">Theo dõi phí hệ thống</a></section>
-<th:block th:if="${workspaceView=='overview' or workspaceView=='revenue'}"><section th:replace="~{workspace-chart :: chart(${insights.chart},'Doanh thu hoàn tất theo ngày','Theo ngày chơi trong phạm vi đã chọn · Đã bao gồm cọc, không cộng cọc lần hai.')}" ></section></th:block>
+<th:block th:if="${workspaceView=='overview' or workspaceView=='revenue'}"><section th:replace="~{workspace-chart :: chart(${insights.chart},'Doanh thu hoàn tất theo ngày','Theo ngày chơi trong phạm vi đã chọn · Đã bao gồm tiền khách trả trước, không cộng hai lần.')}" ></section></th:block>
 <section th:if="${workspaceView=='revenue'}" class="surface"><h2>Phí và chiết khấu theo kỳ tháng</h2><p>Các kỳ phí nằm trong khoảng tháng đã chọn. Đây là khoản riêng, không cộng vào doanh thu hoặc tiền cọc.</p><div class="metric-grid"><article class="metric-card"><span>Phí đã thanh toán</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feePaid)}"></strong></article><article class="metric-card"><span>Phí còn phải trả (gồm chờ xác nhận)</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feeDue)}"></strong></article></div><a th:href="@{/owner/fees}">Xem bảng đối chiếu phí →</a></section>
   <!-- Doanh thu -->
   <section th:if="${workspaceView=='revenue'}" class="surface mt-4" id="owner-revenue">
@@ -236,11 +246,11 @@
               <dd th:text="${#numbers.formatInteger(report.rentals, 1, 'POINT')} + 'đ'"></dd>
             </div>
             <div>
-              <dt th:text="|Cọc giữ lại · ${report.forfeitedCount} đơn khách hủy|"></dt>
+              <dt th:text="|Giữ lại khi khách hủy · ${report.forfeitedCount} đơn|"></dt>
               <dd th:text="${#numbers.formatInteger(report.forfeited, 1, 'POINT')} + 'đ'"></dd>
             </div>
             <div class="revenue-held">
-              <dt th:text="|Cọc đang giữ · ${report.heldCount} đơn chưa chơi|"></dt>
+              <dt th:text="|Khách trả trước · ${report.heldCount} đơn chưa chơi|"></dt>
               <dd th:text="${#numbers.formatInteger(report.heldDeposits, 1, 'POINT')} + 'đ'"></dd>
             </div>
             <div class="revenue-total">
@@ -250,9 +260,9 @@
           </dl>
 
           <small>
-            Cọc đang giữ chưa tính vào doanh thu vì phải hoàn lại
-            nếu chủ sân hủy đơn; khi đơn hoàn tất, cọc nằm trong tiền thuê.
-            Cọc đang giữ được đối chiếu theo phạm vi ngày, sân và trạng thái đang chọn.
+            Tiền khách trả trước chưa tính vào doanh thu vì có thể phải hoàn
+            khi đơn bị hủy; khi đơn hoàn tất, khoản này nằm trong tiền thuê.
+            Được đối chiếu theo phạm vi ngày, sân và trạng thái đang chọn.
           </small>
         </div>
       </div>
@@ -278,7 +288,7 @@
           <strong>Chưa có doanh thu trong kỳ</strong>
           <p>
             Doanh thu xuất hiện khi lượt chơi hoàn tất
-            hoặc khách hủy đơn đã cọc.
+            hoặc khách hủy đơn đã thanh toán.
           </p>
         </div>
       </div>
@@ -312,8 +322,8 @@
 
     <p class="owner-booking-guidance">
       Chọn “Chi tiết” để xem và xử lý đơn.
-      Xác nhận cọc khi tiền đã về tài khoản;
-      chỉ hoàn tất sau khi lượt chơi kết thúc và đã thu phần còn lại.
+      Xác nhận thanh toán khi tiền đã về tài khoản; hoàn tiền cho khách trong vòng 48 giờ
+      khi đơn đã thanh toán bị hủy; hoàn tất sau khi lượt chơi kết thúc.
     </p>
 
     <div th:replace="~{booking-table :: table(true)}"></div>

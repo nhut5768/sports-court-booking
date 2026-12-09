@@ -106,7 +106,7 @@ class AssistantContextIntegrationTest {
   booking.book(court.getId(),LocalDate.parse(tomorrow),18,guest);
   intent.put("action","policy");
   send("Đơn gần nhất của mình thế nào",null,user(guest.getEmail()).roles("CUSTOMER"));
-  assertThat(sentContext).contains("\"signedIn\":true").contains("\"givenName\":\"An\"").contains("Sân con 1 · "+tomorrow+" · 18h · Chờ đặt cọc")
+  assertThat(sentContext).contains("\"signedIn\":true").contains("\"givenName\":\"An\"").contains("Sân con 1 · "+tomorrow+" · 18h · Chờ thanh toán")
    .doesNotContain(guest.getEmail(),guest.getPhone(),"Nguyễn Văn An","bookingId","100000");
   session=new MockHttpSession();send("Còn chính sách hủy",null);
   assertThat(sentContext).contains("\"signedIn\":false").doesNotContain("givenName");
@@ -114,8 +114,8 @@ class AssistantContextIntegrationTest {
  @Test void policyCoversBookingDepositHoldCancelOwnerAndSupport()throws Exception{
   intent.put("action","policy");
   var text=send("Đặt cọc bằng QR và hủy thì hoàn cọc ra sao",null).path("message").asText();
-  assertThat(text).contains("Cách đặt").contains("mã QR").contains("Tôi đã chuyển khoản cọc").contains(AppConstants.DEPOSIT_HOLD_MINUTES+" phút")
-   .contains("mất cọc").contains("Chủ sân hủy đơn thì chủ sân phải hoàn cọc").contains("Đăng ký chủ sân").contains("Nhắn chủ sân");
+  assertThat(text).contains("Cách đặt").contains("mã QR").contains("Thanh toán trước 100% tiền sân").contains("Tôi đã chuyển khoản").contains(AppConstants.DEPOSIT_HOLD_MINUTES+" phút")
+   .contains("trước giờ chơi từ 3 tiếng","hoàn 90%","trong 48 giờ","hủy muộn hơn thì không hoàn").contains("Chủ sân hủy đơn thì hoàn toàn bộ").contains("Đăng ký chủ sân").contains("Nhắn chủ sân");
  }
  @Test void wholeDayScheduleShowsFreeAndTakenHoursForOneCourtOrAll()throws Exception{
   booking.book(court.getId(),LocalDate.parse(tomorrow),18,other);

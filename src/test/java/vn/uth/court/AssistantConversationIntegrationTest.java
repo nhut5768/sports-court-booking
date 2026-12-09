@@ -103,6 +103,17 @@ class AssistantConversationIntegrationTest {
   String token=draft.at("/cancelQuote/token").asText();postJson("/cancel/confirm",Map.of("token",token,"accepted",true),guest).andExpect(jsonPath("$.cancelledBooking.bookingId").value(id));
   postJson("/cancel/confirm",Map.of("token",token,"accepted",true),guest).andExpect(status().isOk());assertThat(bookings.findById(id).orElseThrow().getStatus()).isEqualTo("CANCELLED");
  }
+ @Test void paidOrderStillRefundableMustBeCancelledOnTheOrderPage()throws Exception{
+  long id=booked();booking.commit(id,guest);booking.reportDeposit(id,guest);booking.confirmDeposit(id,owner);
+  var early=orders.preview(guest.getEmail(),id);
+  assertThat(early.allowed()).isFalse();assertThat(early.consequence()).contains("hoàn 90%","trang đơn");
+  assertThatThrownBy(()->orders.cancel(guest.getEmail(),id,early.snapshot())).isInstanceOf(IllegalArgumentException.class);
+  assertThat(bookings.findById(id).orElseThrow().getStatus()).isEqualTo("CONFIRMED");
+  var first=bookings.findById(id).orElseThrow();
+  clock.value=first.getPlayDate().atTime(first.getStartHour()-2,0).atZone(AppConstants.ZONE).toInstant();
+  var late=orders.preview(guest.getEmail(),id);
+  assertThat(late.allowed()).isTrue();assertThat(late.consequence()).contains("không được hoàn");
+ }
  @Test void otherCustomersCannotViewOrCancelAndCsrfIsRequired()throws Exception{
   long id=booked();postJson("/orders/select",Map.of("bookingId",id),other).andExpect(status().is4xxClientError());postJson("/cancel/preview",Map.of("bookingId",id),other).andExpect(status().is4xxClientError());
   mvc.perform(post("/api/assistant/messages").session(session).contentType("application/json").content("{\"message\":\"xin chào\"}")).andExpect(status().isForbidden());

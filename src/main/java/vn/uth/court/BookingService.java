@@ -265,7 +265,7 @@ public class BookingService {
       throw new IllegalArgumentException(
           "Đơn đã quá "
               + AppConstants.DEPOSIT_HOLD_MINUTES
-              + " phút giữ chỗ mà chưa chuyển cọc nên bị hủy. Vui lòng đặt lại.");
+              + " phút giữ chỗ mà chưa thanh toán nên bị hủy. Vui lòng đặt lại.");
     }
   }
 
@@ -281,7 +281,7 @@ public class BookingService {
             + describe(b)
             + ") đã tự hủy vì quá "
             + AppConstants.DEPOSIT_HOLD_MINUTES
-            + " phút chưa chuyển cọc. Khung giờ đã được trả lại, bạn có thể đặt lại.");
+            + " phút chưa thanh toán. Khung giờ đã được trả lại, bạn có thể đặt lại.");
   }
 
   /** Hủy các đơn chờ cọc quá hạn giữ chỗ; gọi định kỳ bởi DepositHoldJob. */
@@ -380,13 +380,13 @@ public class BookingService {
     requireCustomer(b, customer);
     if("DEPOSIT_SENT".equals(b.getStatus()) || "CONFIRMED".equals(b.getStatus()))return;
     if (!"PENDING_DEPOSIT".equals(b.getStatus())) {
-      throw new IllegalArgumentException("Đơn không ở bước chờ đặt cọc.");
+      throw new IllegalArgumentException("Đơn không ở bước chờ thanh toán.");
     }
     if (b.getCommittedAt() == null) {
-      throw new IllegalArgumentException("Hãy xác nhận chắc chắn đến sân trước khi chuyển cọc.");
+      throw new IllegalArgumentException("Hãy xác nhận chắc chắn đến sân trước khi thanh toán.");
     }
     if (!b.getCourt().getOwner().canReceiveDeposit()) {
-      throw new IllegalArgumentException("Chủ sân chưa cập nhật tài khoản nhận cọc.");
+      throw new IllegalArgumentException("Chủ sân chưa cập nhật tài khoản nhận thanh toán.");
     }
     requireHoldActive(b);
     requireNotStarted(b);
@@ -410,22 +410,21 @@ public class BookingService {
     requireOwner(b.getCourt(), owner);
     if(b.getDepositConfirmedAt()!=null)return;
     if (!b.needsDepositCheck()) {
-      throw new IllegalArgumentException("Đơn không có báo chuyển cọc cần xác nhận.");
+      throw new IllegalArgumentException("Đơn không có báo chuyển khoản cần xác nhận.");
     }
     b.setDepositConfirmedAt(now());
     if ("DEPOSIT_SENT".equals(b.getStatus())) {
       b.setStatus("CONFIRMED");
       notify(
           b,
-          "Chủ sân đã nhận cọc "
+          (b.paidInFull() ? "Chủ sân đã nhận đủ " : "Chủ sân đã nhận cọc ")
               + money(b.getDepositAmount())
               + " cho đơn #"
               + b.getId()
               + " ("
               + describe(b)
-              + "). Lịch chơi đã được xác nhận, còn "
-              + money(b.remainingAmount())
-              + " trả tại sân.");
+              + "). Lịch chơi đã được xác nhận"
+              + (b.paidInFull() ? ", không phải trả thêm tại sân." : ", còn " + money(b.remainingAmount()) + " trả tại sân."));
     }
     bookings.saveAndFlush(b);
   }
@@ -441,7 +440,7 @@ public class BookingService {
     Booking b = lockBooking(id);
     requireOwner(b.getCourt(), owner);
     if (!"DEPOSIT_SENT".equals(b.getStatus())) {
-      throw new IllegalArgumentException("Đơn không có báo chuyển cọc cần xác nhận.");
+      throw new IllegalArgumentException("Đơn không có báo chuyển khoản cần xác nhận.");
     }
     b.setStatus("PENDING_DEPOSIT");
     b.setDepositSentAt(null);
@@ -450,11 +449,11 @@ public class BookingService {
     bookings.saveAndFlush(b);
     notify(
         b,
-        "Chủ sân chưa nhận được tiền cọc cho đơn #"
+        "Chủ sân chưa nhận được tiền chuyển khoản cho đơn #"
             + b.getId()
             + " ("
             + describe(b)
-            + "). Vui lòng kiểm tra lại giao dịch rồi báo chuyển cọc lại.");
+            + "). Vui lòng kiểm tra lại giao dịch rồi báo đã chuyển khoản lại.");
   }
 
   private void notify(Booking b, String message) {
@@ -493,16 +492,133 @@ public class BookingService {
     notifications.markAllRead(account.getId(), now());
   }
 
-  /** Khách hủy sau khi đã báo chuyển cọc thì mất cọc, không hoàn tiền. */
+  /** Tài khoản khách nhận tiền hoàn. */
+  public record RefundAccount(String bankCode, String accountNo, String accountName) {
+    public static RefundAccount of(String bank, String number, String name) {
+      String b = bank == null ? "" : bank.trim(), n = number == null ? "" : number.replaceAll("\\s", ""), h = name == null ? "" : name.trim();
+      if (b.isEmpty() && n.isEmpty() && h.isEmpty()) return null;
+      if (!AppConstants.BANKS.containsKey(b)) throw new IllegalArgumentException("Chọn ngân hàng nhận hoàn tiền.");
+      if (!n.matches("[0-9]{6,30}")) throw new IllegalArgumentException("Số tài khoản nhận hoàn tiền gồm 6–30 chữ số.");
+      if (h.isEmpty() || h.length() > 100 || h.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("Nhập tên chủ tài khoản nhận hoàn tiền (tối đa 100 ký tự).");
+      return new RefundAccount(b, n, h.toUpperCase(java.util.Locale.ROOT));
+    }
+  }
+
+  /** Tiền hoàn khi khách hủy sớm: REFUND_PERCENT của số đã trả, làm tròn đến đồng. */
+  public static BigDecimal refundFor(BigDecimal paid) {
+    return paid.multiply(BigDecimal.valueOf(AppConstants.REFUND_PERCENT)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+  }
+
+  /** Khách đã trả tiền và hủy lúc này thì có được hoàn không; đơn nhiều giờ tính theo giờ bắt đầu sớm nhất. */
+  public boolean refundableNow(Booking b) {
+    return b.depositPaid() && refundableAt(group(b), now());
+  }
+
+  private static boolean refundableAt(List<Booking> members, LocalDateTime at) {
+    LocalDateTime start = members.stream().map(m -> m.getPlayDate().atTime(m.getStartHour(), 0)).min(LocalDateTime::compareTo).orElseThrow();
+    return !start.isBefore(at.plusHours(AppConstants.REFUND_CUTOFF_HOURS));
+  }
+
+  /** Khách hủy đơn đã trả tiền trước giờ chơi từ 3 tiếng được hoàn 90% (cần tài khoản nhận), muộn hơn thì không hoàn; chủ sân hủy thì hoàn toàn bộ. */
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public Booking cancel(Long id, Account actor) {
+    return cancel(id, actor, null);
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public Booking cancel(Long id, Account actor, RefundAccount refundTo) {
     List<Booking> members=lockedGroup(id);
     Booking result=null;
-    for(Booking member:members){Booking changed=cancelOne(member.getId(),actor);if(changed.getId().equals(id))result=changed;}
+    LocalDateTime at=now();
+    boolean refundable=refundableAt(members,at);
+    for(Booking member:members){Booking changed=cancelOne(member.getId(),actor,refundTo,refundable,at);if(changed.getId().equals(id))result=changed;}
+    BigDecimal refund=members.stream().map(m->bookings.findById(m.getId()).orElseThrow().getRefundAmount()).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO,BigDecimal::add);
+    if(result!=null&&Booking.REFUND_REQUESTED.equals(result.getRefundStatus()))
+      notifyOwner(result,"Khách hủy đơn #"+result.getId()+" ("+describe(result)+") và yêu cầu hoàn "+money(refund)
+          +". Hãy chuyển khoản hoàn lại trước "+result.getRefundDueAt().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"))+".");
     return result;
   }
 
-  private Booking cancelOne(Long id, Account actor) {
+  /** Chủ sân hủy đơn đã trả tiền: khách nhập tài khoản nhận hoàn, hạn 48 giờ tính từ lúc này. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void provideRefundAccount(Long id, Account customer, RefundAccount to) {
+    if (to == null) throw new IllegalArgumentException("Nhập tài khoản ngân hàng nhận hoàn tiền.");
+    List<Booking> members=lockedGroup(id);
+    Booking first=null;
+    LocalDateTime at = now();
+    for (Booking member : members) {
+      Booking b = lockBooking(member.getId());
+      requireCustomer(b, customer);
+      if (!Booking.REFUND_WAITING_ACCOUNT.equals(b.getRefundStatus())) continue;
+      b.setRefundAccount(to.bankCode(), to.accountNo(), to.accountName());
+      b.setRefundStatus(Booking.REFUND_REQUESTED);
+      b.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+      bookings.saveAndFlush(b);
+      if (first == null) first = b;
+    }
+    if (first == null) throw new IllegalArgumentException("Đơn không có khoản hoàn tiền đang chờ tài khoản.");
+    notifyOwner(first, "Khách đã nhập tài khoản nhận hoàn tiền cho đơn #" + first.getId() + " (" + describe(first) + "). Hãy hoàn tiền trước "
+        + first.getRefundDueAt().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")) + ".");
+  }
+
+  /** Chủ sân đã chuyển khoản hoàn lại cho khách. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void markRefunded(Long id, Account owner) {
+    settleRefund(id, owner, Booking.REFUND_DONE);
+  }
+
+  /** Chủ sân kiểm tra không thấy tiền khách chuyển nên không có gì để hoàn. */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void markRefundNotReceived(Long id, Account owner) {
+    settleRefund(id, owner, Booking.REFUND_NOT_RECEIVED);
+  }
+
+  private void settleRefund(Long id, Account owner, String outcome) {
+    List<Booking> members=lockedGroup(id);
+    Booking first=null;BigDecimal total=BigDecimal.ZERO;
+    for (Booking member : members) {
+      Booking b = lockBooking(member.getId());
+      requireOwner(b.getCourt(), owner);
+      if (outcome.equals(b.getRefundStatus())) { if (first == null) first = b; continue; }
+      if (Booking.REFUND_DONE.equals(outcome) && !Booking.REFUND_REQUESTED.equals(b.getRefundStatus()))
+        throw new IllegalArgumentException("Khách chưa nhập tài khoản nhận hoàn tiền hoặc đơn không có khoản cần hoàn.");
+      if (Booking.REFUND_NOT_RECEIVED.equals(outcome) && (!b.refundOpen() || b.getDepositConfirmedAt() != null))
+        throw new IllegalArgumentException("Bạn đã xác nhận nhận tiền của đơn này nên cần hoàn tiền cho khách.");
+      b.setRefundStatus(outcome);
+      b.setRefundDoneAt(now());
+      bookings.saveAndFlush(b);
+      total = total.add(b.getRefundAmount());
+      if (first == null) first = b;
+    }
+    if (first == null) throw new IllegalArgumentException("Đơn không có khoản hoàn tiền.");
+    if (total.signum() > 0) notify(first, Booking.REFUND_DONE.equals(outcome)
+        ? "Chủ sân đã hoàn " + money(total) + " cho đơn #" + first.getId() + " (" + describe(first) + ") vào tài khoản " + first.getRefundAccountNo() + ". Vui lòng kiểm tra tài khoản."
+        : "Chủ sân báo chưa nhận được tiền bạn chuyển cho đơn #" + first.getId() + " (" + describe(first) + ") nên không có khoản hoàn. Nếu bạn đã chuyển, hãy liên hệ chủ sân hoặc Sân Nhà.");
+  }
+
+  @Transactional(readOnly = true)
+  public List<Booking> openRefundsForOwner(Long ownerId) {
+    return bookings.openRefundsForOwner(ownerId, List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED));
+  }
+
+  @Transactional(readOnly = true)
+  public org.springframework.data.domain.Page<Booking> refundsForAdmin(boolean overdueOnly, int page) {
+    var pageable = org.springframework.data.domain.PageRequest.of(Math.max(0, page), 30);
+    return overdueOnly
+        ? bookings.overdueRefunds(Booking.REFUND_REQUESTED, now(), pageable)
+        : bookings.openRefunds(List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED), pageable);
+  }
+
+  private void notifyOwner(Booking b, String message) {
+    Notification n = new Notification();
+    n.setAccount(b.getCourt().getOwner());
+    n.setBooking(b);
+    n.setMessage(message.length() > 300 ? message.substring(0, 300) : message);
+    n.setCreatedAt(now());
+    notifications.save(n);
+  }
+
+  private Booking cancelOne(Long id, Account actor, RefundAccount refundTo, boolean refundable, LocalDateTime at) {
     Booking b = lockBooking(id);
     boolean owner = b.getCourt().getOwner().getId().equals(actor.getId());
     if(owner)requireOwner(b.getCourt(),actor);
@@ -514,12 +630,25 @@ public class BookingService {
       throw new IllegalArgumentException("Chỉ hủy đơn đang giữ khung giờ.");
     }
     LocalDateTime start = b.getPlayDate().atTime(b.getStartHour(), 0);
-    int hours = owner ? 0 : AppConstants.CUSTOMER_CANCEL_HOURS;
-    if (!start.isAfter(now().plusHours(hours))) {
-      throw new IllegalArgumentException(
-          owner
-              ? "Không thể hủy sau khi giờ chơi bắt đầu."
-              : "Khách hàng cần hủy trước giờ chơi trên 2 tiếng.");
+    if (!start.isAfter(at)) {
+      throw new IllegalArgumentException("Không thể hủy sau khi giờ chơi bắt đầu.");
+    }
+    if (b.depositPaid()) {
+      if (owner) {
+        // chủ sân hủy: hoàn toàn bộ số khách đã trả, chờ khách nhập tài khoản nhận
+        b.setRefundAmount(b.getDepositAmount());
+        b.setRefundStatus(Booking.REFUND_WAITING_ACCOUNT);
+        b.setRefundRequestedAt(at);
+      } else if (refundable) {
+        if (refundTo == null) {
+          throw new IllegalArgumentException("Nhập tài khoản ngân hàng để nhận hoàn " + AppConstants.REFUND_PERCENT + "% tiền sân.");
+        }
+        b.setRefundAmount(refundFor(b.getDepositAmount()));
+        b.setRefundAccount(refundTo.bankCode(), refundTo.accountNo(), refundTo.accountName());
+        b.setRefundStatus(Booking.REFUND_REQUESTED);
+        b.setRefundRequestedAt(at);
+        b.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+      }
     }
     b.setDepositForfeited(!owner && b.depositPaid());
     b.setStatus("CANCELLED");
@@ -534,7 +663,8 @@ public class BookingService {
               + describe(b)
               + ")."
               + (b.depositPaid()
-                  ? " Chủ sân sẽ hoàn lại tiền cọc " + money(b.getDepositAmount()) + " cho bạn."
+                  ? " Bạn được hoàn " + money(b.getDepositAmount()) + ": mở đơn và nhập tài khoản nhận hoàn tiền, chủ sân sẽ chuyển trong vòng "
+                      + AppConstants.REFUND_DEADLINE_HOURS + " giờ."
                   : ""));
     }
     return saved;
@@ -586,11 +716,13 @@ public class BookingService {
         rentals = rentals.add(earned);
         completed++;
       } else if ("CANCELLED".equals(b.getStatus())) {
-        // chủ sân hủy thì phải hoàn cọc, không tính
+        // chủ sân hủy thì phải hoàn toàn bộ, không tính
         if (!b.getDepositForfeited()) {
           continue;
         }
-        earned = b.getDepositAmount();
+        // khách hủy: chủ sân giữ phần không phải hoàn; báo không nhận được tiền thì không có gì
+        if (Booking.REFUND_NOT_RECEIVED.equals(b.getRefundStatus())) continue;
+        earned = b.getRefundAmount() == null ? b.getDepositAmount() : b.getDepositAmount().subtract(b.getRefundAmount());
         forfeited = forfeited.add(earned);
         forfeitedCount++;
       } else {
@@ -631,7 +763,7 @@ public class BookingService {
     requireOwner(b.getCourt(), owner);
     if("COMPLETED".equals(b.getStatus()))return;
     if (!"CONFIRMED".equals(b.getStatus())) {
-      throw new IllegalArgumentException("Chỉ hoàn tất đơn đã xác nhận cọc.");
+      throw new IllegalArgumentException("Chỉ hoàn tất đơn đã xác nhận thanh toán.");
     }
     if (now().isBefore(b.getPlayDate().atStartOfDay().plusHours(b.getStartHour() + 1))) {
       throw new IllegalArgumentException("Chỉ hoàn tất sau khi khung giờ kết thúc và đã thu tiền.");
@@ -778,7 +910,7 @@ public class BookingService {
     if(court.isDeleted())return;
     // The same court lock guards new single/group bookings. Re-read after locking.
     if(bookings.existsByCourtIdAndStatusIn(id,AppConstants.ACTIVE_STATUSES))
-      throw new IllegalArgumentException("Không thể xóa sân con đang có đơn còn hiệu lực (giữ chỗ, chờ cọc hoặc đã xác nhận). Hãy xử lý các đơn trước.");
+      throw new IllegalArgumentException("Không thể xóa sân con đang có đơn còn hiệu lực (giữ chỗ, chờ thanh toán hoặc đã xác nhận). Hãy xử lý các đơn trước.");
     court.softDelete(now(),owner.getId());
     courts.saveAndFlush(court);
   }
