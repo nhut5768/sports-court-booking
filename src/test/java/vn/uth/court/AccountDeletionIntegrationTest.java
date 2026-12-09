@@ -192,6 +192,30 @@ class AccountDeletionIntegrationTest {
   assertThat(db.queryForObject("select count(*) from reviews where booking_id=?",Long.class,b.getId())).isZero();
   assertThat(db.queryForObject("select count(*) from notifications where booking_id=?",Long.class,b.getId())).isZero();
  }
+ long match(Account host,Court on){
+  db.update("insert into play_matches(court_id,play_date,start_hour,end_hour,total_amount,host_id,level,slots_needed,accepted_count,cost_per_person,status,created_at,updated_at) values (?,CURRENT_DATE,18,20,200000,?,'ANY',4,1,50000,'CLOSED',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",on.getId(),host.getId());
+  return db.queryForObject("select max(id) from play_matches",Long.class);
+ }
+ @Test void deletionRemovesMatchesAndPlayerRowsInDependencyOrder(){
+  long id=match(owner,court);
+  db.update("insert into blocked_slots(court_id,play_date,start_hour,slot_key,match_id) values (?,CURRENT_DATE,18,?,?)",court.getId(),"match:"+id,id);
+  db.update("insert into play_match_members(match_id,account_id,status,created_at,forfeited) values (?,?,'ACCEPTED',CURRENT_TIMESTAMP,false)",id,customer.getId());
+  db.update("insert into play_match_messages(match_id,sender_id,content,sent_at) values (?,?,'hẹn 18h',CURRENT_TIMESTAMP)",id,customer.getId());
+  var preview=admin.deletionPreview(operator.getEmail(),owner.getId());
+  assertThat(preview.get("play_matches")).isEqualTo(1);assertThat(preview.get("play_match_members")).isEqualTo(1);assertThat(preview.get("play_match_messages")).isEqualTo(1);assertThat(preview.get("blocked_slots")).isEqualTo(1);
+  admin.deleteConfirmed(operator.getEmail(),owner.getId(),owner.getEmail(),preview);
+  assertThat(db.queryForObject("select count(*) from play_matches where id=?",Long.class,id)).isZero();
+  assertThat(db.queryForObject("select count(*) from play_match_members where match_id=?",Long.class,id)).isZero();
+  assertThat(db.queryForObject("select count(*) from blocked_slots where match_id=?",Long.class,id)).isZero();
+  assertThat(accounts.findById(customer.getId())).isPresent();
+  // A deleted player leaves another owner's match without touching it.
+  var other=account("OWNER");var otherCourt=new Court();otherCourt.setOwner(other);otherCourt.setName("Other "+UUID.randomUUID());otherCourt.setAddress("x");otherCourt.setArea("Thủ Đức");otherCourt.setSport("Cầu lông");otherCourt.setOpenHour(6);otherCourt.setCloseHour(23);otherCourt.setPrice(new BigDecimal("100000"));otherCourt.setMinPrice(new BigDecimal("100000"));otherCourt.setActive(true);otherCourt=courts.saveAndFlush(otherCourt);
+  long kept=match(other,otherCourt);
+  db.update("insert into play_match_members(match_id,account_id,status,created_at,forfeited) values (?,?,'LEFT',CURRENT_TIMESTAMP,false)",kept,customer.getId());
+  admin.delete(operator.getEmail(),customer.getId(),customer.getEmail());
+  assertThat(db.queryForObject("select count(*) from play_matches where id=?",Long.class,kept)).isEqualTo(1);
+  assertThat(db.queryForObject("select count(*) from play_match_members where match_id=?",Long.class,kept)).isZero();
+ }
  @Test void confirmationRequiresPreviewAndDetectsChangedCounts()throws Exception{
   String path="/admin/accounts/"+customer.getId();
   var actor=user(operator.getEmail()).roles("ADMIN");

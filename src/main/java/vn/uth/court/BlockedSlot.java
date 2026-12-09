@@ -24,6 +24,19 @@ public class BlockedSlot {
     this.court = value;
   }
 
+  /** Kèo giao lưu của chủ sân đang giữ giờ này; null khi chủ sân tự khóa lịch. */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "match_id")
+  private PlayMatch match;
+
+  public PlayMatch getMatch() {
+    return match;
+  }
+
+  public void setMatch(PlayMatch value) {
+    this.match = value;
+  }
+
   @Column(nullable = false)
   private java.time.LocalDate playDate;
 

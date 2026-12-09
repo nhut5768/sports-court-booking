@@ -30,6 +30,21 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
       @Param("bookingId") Long bookingId,
       @Param("now") LocalDateTime now);
 
+  /** Một thông báo cho mọi khách đang hoạt động (gợi ý kèo mới), ghi bằng một câu lệnh. */
+  @Modifying
+  @Query(
+      value =
+          """
+          insert into notifications(account_id, message, link, created_at)
+          select a.id, :message, :link, :now from accounts a
+          where a.role = 'CUSTOMER' and a.locked = false and a.deleted_at is null
+          """,
+      nativeQuery = true)
+  int broadcastToCustomers(
+      @Param("message") String message,
+      @Param("link") String link,
+      @Param("now") LocalDateTime now);
+
   @Modifying
   @Query(
       "update Notification n set n.readAt = :now where n.account.id = :accountId and n.readAt is null")

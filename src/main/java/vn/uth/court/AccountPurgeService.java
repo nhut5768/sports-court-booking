@@ -17,6 +17,7 @@ public class AccountPurgeService {
   Map.entry("court_images","Thông tin ảnh sân"),Map.entry("private_uploads","File ảnh riêng"),
   Map.entry("bookings","Đơn đặt và thông tin thanh toán/cọc"),Map.entry("fee_charges","Khoản phí của tài khoản"),
   Map.entry("fee_charge_items","Chi tiết đối soát phí liên quan"),Map.entry("fee_events","Sự kiện phí"),
+  Map.entry("play_matches","Kèo giao lưu"),Map.entry("play_match_members","Người chơi trong kèo"),Map.entry("play_match_messages","Tin nhắn nhóm kèo"),
   Map.entry("reviews","Đánh giá"),Map.entry("notifications","Thông báo của các bên liên quan"),
   Map.entry("court_conversations","Hội thoại của các bên liên quan"),Map.entry("court_chat_messages","Tin nhắn"),
   Map.entry("admin_audit","Nhật ký cũ liên quan"));
@@ -43,6 +44,7 @@ public class AccountPurgeService {
  private static final String BOOKINGS="select id from bookings where customer_id=:id or court_id in ("+COURTS+")";
  private static final String CONVERSATIONS="select id from court_conversations where customer_id=:id or owner_id=:id or court_id in ("+COURTS+")";
  private static final String CHARGES="select id from fee_charges where owner_id=:id";
+ private static final String MATCHES="select id from play_matches where host_id=:id or court_id in ("+COURTS+") or booking_id in ("+BOOKINGS+")";
  /** Explicit dependency order: children before the rows they reference. */
  private static final List<Scope> SCOPE=List.of(
   scope("assistant_booking_quotes","customer_id=:id or court_id in ("+COURTS+") or booking_id in ("+BOOKINGS+")"),
@@ -53,8 +55,11 @@ public class AccountPurgeService {
   scope("fee_charge_items","charge_id in ("+CHARGES+") or booking_id in ("+BOOKINGS+") or court_id in ("+COURTS+")"),
   scope("fee_events","charge_id in ("+CHARGES+") or actor_id=:id"),
   scope("fee_charges","owner_id=:id"),
+  scope("play_match_messages","match_id in ("+MATCHES+") or sender_id=:id"),
+  scope("play_match_members","match_id in ("+MATCHES+") or account_id=:id"),
+  scope("blocked_slots","court_id in ("+COURTS+") or match_id in ("+MATCHES+")"),
+  scope("play_matches","id in ("+MATCHES+")"),
   scope("bookings","id in ("+BOOKINGS+")"),
-  scope("blocked_slots","court_id in ("+COURTS+")"),
   scope("price_rules","court_id in ("+COURTS+")"),
   scope("court_images","court_id in ("+COURTS+")"),
   scope("courts","owner_id=:id"),

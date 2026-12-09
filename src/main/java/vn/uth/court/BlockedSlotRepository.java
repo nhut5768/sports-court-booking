@@ -10,4 +10,6 @@ public interface BlockedSlotRepository extends JpaRepository<BlockedSlot, Long> 
   Optional<BlockedSlot> findBySlotKey(String key);
 
   List<BlockedSlot> findByCourtIdAndPlayDate(Long courtId, LocalDate date);
+
+  List<BlockedSlot> findByMatchId(Long matchId);
 }

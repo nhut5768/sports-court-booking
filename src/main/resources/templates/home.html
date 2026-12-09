@@ -29,6 +29,18 @@
 </section>
 <p class="discovery-search-note">Chọn ngày để xem số khung giờ còn trống và mở đúng lịch của sân. Lịch được kiểm tra lại khi xác nhận đặt.</p>
 <div class="home-highlights" aria-label="Tiện ích đặt sân"><div><span class="home-highlight-icon"><svg th:replace="~{fragments :: icon('search')}"></svg></span><span><strong>Tìm đúng sân bạn thích</strong><small>Lọc theo môn, khu vực và mức giá</small></span></div><div><span class="home-highlight-icon"><svg th:replace="~{fragments :: icon('calendar')}"></svg></span><span><strong>Chủ động từng khung giờ</strong><small>Xem lịch trống trước khi đặt</small></span></div><div><span class="home-highlight-icon"><svg th:replace="~{fragments :: icon('wallet')}"></svg></span><span><strong>Thanh toán bằng mã QR</strong><small>Chuyển khoản và chờ chủ sân xác nhận</small></span></div></div>
+<section th:if="${!#lists.isEmpty(openMatches)}" class="home-matches section-space" aria-labelledby="home-matches-title">
+ <div class="section-heading"><div><p class="eyebrow text-green">KÈO GIAO LƯU ĐANG MỞ</p><h2 id="home-matches-title">Thiếu người chơi? Vào kèo của chủ sân</h2></div><a th:href="@{/matches}">Xem tất cả kèo →</a></div>
+ <div class="match-grid">
+  <article class="surface match-card" th:each="v : ${openMatches}">
+   <p class="eyebrow" th:text="|${v.court.sport} · ${v.court.area}|"></p>
+   <h3><a th:href="@{/matches/{id}(id=${v.match.id})}" th:text="${v.title()}"></a></h3>
+   <p class="mb-1" th:text="|${v.date} · ${v.time} · ${v.match.levelLabel()}|"></p>
+   <p class="mb-2"><strong th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ/người'"></strong> · <span th:text="${v.stateLabel}"></span></p>
+   <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${v.match.id})}">Vào kèo</a>
+  </article>
+ </div>
+</section>
 <section id="find" class="discovery-results section-space" aria-labelledby="results-title">
  <div class="section-heading"><div><p class="eyebrow text-green">KHÔNG GIAN CHO CUỘC HẸN TIẾP THEO</p><h2 id="results-title" th:text="${hasSearch ? 'Sân theo lựa chọn của bạn' : 'Tìm một sân, bắt đầu cuộc vui'}"></h2></div><span class="results-count" th:text="|${courts.totalElements} sân phù hợp|"></span></div>
  <section class="search-panel refined-filters" aria-label="Bộ lọc sân"><details class="search-disclosure" open><summary><svg th:replace="~{fragments :: icon('search')}"></svg>Tinh chỉnh lựa chọn<span>Thu gọn / Mở bộ lọc</span></summary>

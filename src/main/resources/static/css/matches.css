@@ -30,7 +30,18 @@
 .match-warning{color:#9a3412}
 @media (max-width:576px){.match-card dl div,.match-facts div{grid-template-columns:1fr}}
 .match-hint{flex-basis:100%;margin:0}
+.match-leave{flex-basis:100%}
+.match-leave summary{list-style:none;display:inline-block}
+.match-leave summary::-webkit-details-marker{display:none}
+.match-leave form{margin-top:.75rem;max-width:420px}
+.match-refund{border-color:#f0c48a;background:#fffaf2}
+.match-refund form{max-width:420px}
+.match-refund-row{flex-basis:100%;display:grid;gap:.35rem;margin-top:.35rem}
+.match-refund-qr{border-radius:.5rem;background:#fff;max-width:160px;height:auto}
 .sn-chat-section{margin:.4rem 0 0;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6e8475}
 .sn-chat-peer a{font-weight:600}
 .match-chat-cta{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
 .match-chat-cta h2{margin-bottom:.25rem}.match-chat-cta p{margin:0}
+.match-hours{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.home-matches .section-heading{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between;margin-bottom:1rem}
+.home-matches .match-card h3{font-size:1.1rem;margin:.25rem 0 .5rem}

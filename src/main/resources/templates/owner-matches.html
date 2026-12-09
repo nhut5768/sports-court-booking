@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kèo giao lưu của sân')}"></head>
+<body class="sn-app sn-account sn-matches">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p><h1>Kèo giao lưu</h1>
+<p th:text="|Mở kèo trên sân của bạn để khách lẻ ghép nhóm. Các giờ của kèo được giữ như lịch khóa nên khách khác không đặt trùng. Tiền sân của cả khung giờ chia đều cho số người chơi; người chơi giữ chỗ rồi chuyển phần của mình vào tài khoản nhận tiền của bạn trong ${payMinutes} phút, bạn xác nhận đã nhận tiền là họ vào kèo. Người rời kèo trước giờ chơi từ ${cutoffHours} tiếng được hoàn ${refundPercent}%; bạn đóng kèo thì hoàn toàn bộ cho người đã chuyển.|"></p>
+<p>Mở kèo xong, mọi khách trên Sân Nhà nhận thông báo gợi ý để vào tham gia.</p>
+<a th:href="@{/matches}">Xem trang kèo của khách</a> · <a th:href="@{/owner(view='calendar')}">Lịch đặt</a></section>
+
+<section class="admin-card" id="new-match"><h2>Mở kèo mới</h2>
+<p th:unless="${bankReady}" class="alert alert-warning">Bạn chưa có tài khoản nhận tiền. <a th:href="@{/account}">Cập nhật trong Cài đặt</a> trước khi mở kèo, vì người chơi chuyển phần tiền sân vào tài khoản này.</p>
+<p th:if="${#lists.isEmpty(courts)}" class="alert alert-warning">Bạn chưa có sân con nào đang nhận đặt. <a th:href="@{/owner/venues}">Thêm hoặc mở lại sân</a>.</p>
+<form th:if="${bankReady and !#lists.isEmpty(courts)}" class="match-form" method="post" th:action="@{/owner/matches}">
+  <label>Sân
+    <select name="court" required><option th:each="c : ${courts}" th:value="${c.id}" th:text="|${c.venueName()} · ${c.name} (${c.sport}, ${c.openHour}h–${c.closeHour}h)|"></option></select>
+  </label>
+  <label>Ngày chơi
+    <input type="date" name="date" required th:min="${today}" th:max="${lastDate}" th:value="${today.plusDays(1)}">
+  </label>
+  <div class="match-hours">
+    <label>Từ giờ
+      <select name="startHour" required><option th:each="h : ${#numbers.sequence(0,23)}" th:value="${h}" th:text="|${h}:00|" th:selected="${h == 18}"></option></select>
+    </label>
+    <label>Đến giờ
+      <select name="endHour" required><option th:each="h : ${#numbers.sequence(1,24)}" th:value="${h}" th:text="|${h}:00|" th:selected="${h == 20}"></option></select>
+    </label>
+  </div>
+  <small class="muted" th:text="|Khung giờ liền nhau, tối đa ${maxHours} tiếng, trong giờ mở cửa và còn trống.|"></small>
+  <label>Số người chơi
+    <input type="number" name="players" th:min="${minPlayers}" th:max="${maxPlayers}" value="4" required>
+    <small class="muted">Tiền sân chia đều cho số người này, làm tròn lên nghìn đồng. Chưa đủ người thì phần còn thiếu do bạn chịu.</small>
+  </label>
+  <label>Trình độ
+    <select name="level"><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}"></option></select>
+  </label>
+  <label>Ghi chú (không bắt buộc)
+    <textarea name="note" maxlength="500" rows="3" placeholder="Ví dụ: đánh đôi giao lưu, sân có sẵn cầu"></textarea>
+  </label>
+  <button class="btn btn-primary" type="submit">Mở kèo và gửi thông báo</button>
+</form></section>
+
+<section class="admin-card"><h2>Kèo của bạn</h2>
+<div class="table-responsive"><table class="table"><thead><tr><th>Sân</th><th>Thời gian</th><th>Người chơi</th><th>Mỗi người</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+<tr th:each="v : ${matches}"><td th:text="${v.title()}"></td><td th:text="|${v.date} · ${v.time}|"></td>
+<td th:text="|${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)}"></td>
+<td th:text="${v.stateLabel}"></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
+<tr th:if="${#lists.isEmpty(matches)}"><td colspan="6">Bạn chưa mở kèo nào.</td></tr></tbody></table></div></section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

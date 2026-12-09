@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class HomeController {
+  /** Kèo giao lưu sắp diễn ra, gợi ý cho mọi người ở trang chủ. */
+  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
 
   private final CourtRepository courts;
   private final CourtImageRepository images;
@@ -105,6 +107,7 @@ public class HomeController {
     model.addAttribute("sports", List.copyOf(counts.keySet()));
     model.addAttribute("sportCounts", counts);
 
+    model.addAttribute("openMatches", Boolean.TRUE.equals(model.getAttribute("hasSearch")) ? List.of() : matches.open(PlayMatchService.Filter.none()).stream().limit(3).toList());
     model.addAttribute("q", q);
     model.addAttribute("sport", sport);
     model.addAttribute("area", area);

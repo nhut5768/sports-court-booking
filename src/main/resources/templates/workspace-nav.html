@@ -10,6 +10,7 @@
   <a th:href="@{/owner(view='calendar')}" data-view="calendar" title="Lịch đặt"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Lịch đặt</span></a>
   <a th:href="@{/owner(view='bookings')}" data-view="bookings" title="Đơn đặt"><svg th:replace="~{fragments :: icon('copy')}"></svg><span>Đơn đặt</span></a>
   <a th:href="@{/owner/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('bell')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
+  <a th:href="@{/owner/matches}" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Kèo giao lưu</span></a>
   <a th:href="@{/owner/refunds}" title="Hoàn tiền cho khách"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Hoàn tiền cho khách</span></a>
   <a th:href="@{/owner(view='revenue')}" data-view="revenue" title="Doanh thu"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Doanh thu</span></a>
   <a th:href="@{/owner/fees}" title="Phí hệ thống"><svg th:replace="~{fragments :: icon('wallet')}"></svg><span>Phí hệ thống</span></a>
