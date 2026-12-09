@@ -149,6 +149,7 @@ public class AccountService {
     a.setRole(fixedRole);
     if("OWNER".equals(fixedRole)){
       a.setOwnerApprovalRequired(true);
+      // phí duy trì tháng đầu được lập khi admin duyệt hồ sơ
       a.setOpeningFeeStatus("ASSESSING");
       a.setOwnerApprovalStatus("PENDING");
       a.setOwnerTermsVersion(OwnerTerms.VERSION);
@@ -157,7 +158,6 @@ public class AccountService {
     a.setEmailVerificationRequired(true);
     a.setMustChangePassword(false);
     accounts.saveAndFlush(a);
-    if(a.isOwner())fees.assessNewOwner(a);
     return a;
   }
 

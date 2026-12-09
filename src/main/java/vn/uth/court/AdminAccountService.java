@@ -115,7 +115,7 @@ public class AdminAccountService {
     .map(f->"#"+f.id+" ("+f.kindLabel()+", "+f.statusLabel()+", "+f.amount+" VNĐ)").collect(java.util.stream.Collectors.joining(", "))+".");
    long unassessed=bookings.unassessedFeeBookings(id);
    if(unassessed>0)throw new IllegalArgumentException("Chưa thể xóa: còn "+unassessed+" đơn hoàn tất chưa chốt phí tháng. Cần đối soát phí trước.");
-   if(!a.openingFeeSettled()&&!"VOID".equals(a.getOpeningFeeStatus()))throw new IllegalArgumentException("Chưa thể xóa: phí mở tài khoản chưa xử lý ("+a.getOpeningFeeStatus()+").");
+   if(!a.openingFeeSettled()&&!"VOID".equals(a.getOpeningFeeStatus()))throw new IllegalArgumentException("Chưa thể xóa: phí duy trì tháng đầu chưa xử lý ("+a.getOpeningFeeStatus()+").");
   }
   purge.delete(a,by.getId());
   events.publishEvent(new Deleted(id));

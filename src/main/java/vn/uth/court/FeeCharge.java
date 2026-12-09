@@ -16,6 +16,8 @@ public class FeeCharge {
  @Column(nullable=false,length=20) String status;
  @Column(nullable=false,updatable=false) LocalDateTime createdAt;
  LocalDateTime reportedAt;LocalDateTime confirmedAt;Long confirmedBy;
+ /** Hạn nộp của phí duy trì; khoản cũ (mở tài khoản, chiết khấu) không có hạn. */
+ @Column(updatable=false) LocalDateTime dueAt;
  @Column(length=20,updatable=false) String bankCode;
  @Column(length=30,updatable=false) String bankAccountNo;
  @Column(length=100,updatable=false) String bankAccountName;
@@ -25,9 +27,11 @@ public class FeeCharge {
  public int getBookingCount(){return bookingCount;}public String getStatus(){return status;}
  public LocalDateTime getCreatedAt(){return createdAt;}public LocalDateTime getReportedAt(){return reportedAt;}
  public LocalDateTime getConfirmedAt(){return confirmedAt;}public Long getConfirmedBy(){return confirmedBy;}
+ public LocalDateTime getDueAt(){return dueAt;}
+ public boolean overdueAt(LocalDateTime now){return "DUE".equals(status)&&dueAt!=null&&now.isAfter(dueAt);}
  public String getBankCode(){return bankCode;}public String getBankAccountNo(){return bankAccountNo;}public String getBankAccountName(){return bankAccountName;}
  public String transferNote(){return "SN PHI "+id;}
  public String qrUrl(){return bankCode==null||amount.signum()==0||"VOID".equals(status)?null:VietQr.url(bankCode,bankAccountNo,bankAccountName,amount,transferNote());}
- public String kindLabel(){return "OPENING".equals(kind)?"Phí mở tài khoản":"Chiết khấu tháng";}
+ public String kindLabel(){return switch(kind){case FeeService.MAINTENANCE->"Phí duy trì tháng";case "OPENING"->"Phí mở tài khoản (cũ)";default->"Chiết khấu tháng (cũ)";};}
  public String statusLabel(){return switch(status){case "DUE"->"Còn phải thu";case "REPORTED"->"Chờ xác nhận";case "PAID"->"Đã xác nhận thanh toán";case "VOID"->"Đã hủy do hồ sơ bị từ chối";default->"Không phát sinh phí";};}
 }

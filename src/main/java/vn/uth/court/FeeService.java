@@ -6,82 +6,106 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.*;
+
+/**
+ * Phí duy trì tài khoản chủ sân theo tháng. Chủ sân mới trả tháng đầu ngay khi hồ sơ được duyệt
+ * rồi mới dùng được tài khoản; từ tháng sau, hệ thống lập phí vào đầu mỗi tháng với hạn nộp
+ * theo ngày admin cấu hình. Quá hạn thì admin xem danh sách và tự bấm khóa tài khoản.
+ * Trạng thái khoản phí: DUE → REPORTED (chủ sân báo đã chuyển) → PAID (admin xác nhận; sau này
+ * có thể do thanh toán QR tự động xác nhận), WAIVED khi số tiền bằng 0, VOID khi hồ sơ bị từ chối.
+ * Khoản OPENING (phí mở tài khoản) và MONTHLY (chiết khấu) chỉ còn để tra cứu lịch sử.
+ */
 @Service
 public class FeeService {
- public record Offer(BigDecimal openingAmount,BigDecimal commissionRate){}
+ public static final String MAINTENANCE="MAINTENANCE";
+ /** Khoản phí lập sau ngày hạn của tháng vẫn có ít nhất từng này ngày để nộp. */
+ static final int MIN_DAYS_TO_PAY=3;
+ public record Offer(BigDecimal monthlyAmount,int dueDay){}
  public record Row(FeeCharge charge,String ownerName){}
+ public record Overdue(FeeCharge charge,String ownerName,String ownerPhone,boolean ownerLocked){}
  public record Dashboard(Page<Row> rows,FeeChargeRepository.Totals totals){}
- public record Preview(long ownerId,String month,BigDecimal revenue,BigDecimal rate,BigDecimal amount,int bookingCount,Long chargeId){}
- public record Detail(FeeCharge charge,String ownerName,List<FeeChargeItem> items,List<FeeEvent> history,boolean canReport){}
- private final AccountRepository accounts;private final BookingRepository bookings;private final FeeSettingsRepository settings;
+ public record Detail(FeeCharge charge,String ownerName,boolean ownerLocked,List<FeeChargeItem> items,List<FeeEvent> history,boolean canReport,boolean overdue){}
+ private final AccountRepository accounts;private final FeeSettingsRepository settings;
  private final FeeChargeRepository charges;private final FeeChargeItemRepository items;private final FeeEventRepository events;
  private final AdminControlRepository control;private final AdminAuditRepository audit;private final Clock clock;
- public FeeService(AccountRepository accounts,BookingRepository bookings,FeeSettingsRepository settings,FeeChargeRepository charges,
+ public FeeService(AccountRepository accounts,FeeSettingsRepository settings,FeeChargeRepository charges,
    FeeChargeItemRepository items,FeeEventRepository events,AdminControlRepository control,AdminAuditRepository audit,Clock clock){
-  this.accounts=accounts;this.bookings=bookings;this.settings=settings;this.charges=charges;this.items=items;this.events=events;this.control=control;this.audit=audit;this.clock=clock;
+  this.accounts=accounts;this.settings=settings;this.charges=charges;this.items=items;this.events=events;this.control=control;this.audit=audit;this.clock=clock;
  }
  private void serialize(){control.lockControl().orElseThrow(()->new IllegalStateException("Chưa có schema quản trị."));}
  private Account actor(String email,boolean admin){var a=accounts.findByEmail(email).orElseThrow(()->new AccessDeniedException("Không có quyền."));
   if(a.isLocked()||(admin?!a.isAdmin():!a.isOwner()))throw new AccessDeniedException("Không có quyền.");return a;}
  private Account owner(long id){return accounts.findById(id).filter(Account::isOwner).orElseThrow(()->new NotFoundException("Không tìm thấy chủ sân."));}
  private FeeSettings config(){return settings.findById(1L).orElseThrow(()->new IllegalStateException("Chưa có cấu hình thu phí."));}
- private LocalDateTime now(){return LocalDateTime.now(clock);}
- private YearMonth month(String value){try{if(value==null||!value.matches("[0-9]{4}-(0[1-9]|1[0-2])"))throw new IllegalArgumentException();var result=YearMonth.parse(value);if(result.getYear()<1000)throw new IllegalArgumentException();return result;}catch(RuntimeException ex){throw new IllegalArgumentException("Tháng cần có dạng YYYY-MM, năm từ 1000 trở lên.");}}
- private void filter(Long ownerId,String month,String kind,String state){if(!month.isEmpty())month(month);
-  if(ownerId!=null&&ownerId<=0||!Set.of("","OPENING","MONTHLY").contains(kind)||!Set.of("","DUE","REPORTED","PAID","WAIVED","VOID").contains(state))throw new IllegalArgumentException("Bộ lọc phí không hợp lệ.");}
+ public LocalDateTime now(){return LocalDateTime.now(clock);}
+ private static void month(String value){try{if(value==null||!value.matches("[0-9]{4}-(0[1-9]|1[0-2])"))throw new IllegalArgumentException();if(YearMonth.parse(value).getYear()<1000)throw new IllegalArgumentException();}catch(RuntimeException ex){throw new IllegalArgumentException("Tháng cần có dạng YYYY-MM, năm từ 1000 trở lên.");}}
+ private static void filter(Long ownerId,String month,String kind,String state){if(!month.isEmpty())month(month);
+  if(ownerId!=null&&ownerId<=0||!Set.of("",MAINTENANCE,"OPENING","MONTHLY").contains(kind)||!Set.of("","DUE","REPORTED","PAID","WAIVED","VOID").contains(state))throw new IllegalArgumentException("Bộ lọc phí không hợp lệ.");}
  private Row row(FeeCharge c){return new Row(c,owner(c.ownerId).getName());}
- @Transactional(readOnly=true) public Offer offer(){var s=config();return new Offer(s.openingAmount,s.commissionRate);}
+ @Transactional(readOnly=true) public Offer offer(){var s=config();return new Offer(s.monthlyAmount,s.dueDay);}
  @Transactional(readOnly=true) public FeeSettings settings(String email){actor(email,true);return config();}
  @Transactional(readOnly=true) public boolean bankReady(String email,boolean admin){actor(email,admin);return config().isBankReady();}
- @Transactional public void configure(String email,BigDecimal opening,BigDecimal rate,String bank,String number,String name){
-  if(opening==null||opening.signum()<0||opening.stripTrailingZeros().scale()>0||opening.compareTo(new BigDecimal("999999999999"))>0)throw new IllegalArgumentException("Phí mở tài khoản phải là số VNĐ nguyên không âm, tối đa 999.999.999.999.");
-  if(rate==null||rate.compareTo(new BigDecimal("5"))<0||rate.compareTo(new BigDecimal("10"))>0||rate.stripTrailingZeros().scale()>2)throw new IllegalArgumentException("Chiết khấu phải từ 5 đến 10%, tối đa hai chữ số thập phân.");
+ @Transactional public void configure(String email,BigDecimal monthly,Integer dueDay,String bank,String number,String name){
+  if(monthly==null||monthly.signum()<0||monthly.stripTrailingZeros().scale()>0||monthly.compareTo(new BigDecimal("999999999999"))>0)throw new IllegalArgumentException("Phí duy trì tháng phải là số VNĐ nguyên không âm, tối đa 999.999.999.999.");
+  if(dueDay==null||dueDay<1||dueDay>28)throw new IllegalArgumentException("Hạn nộp phí là một ngày từ 1 đến 28 trong tháng.");
   bank=bank==null?"":bank.trim();number=number==null?"":number.trim();name=name==null?"":name.trim();
   boolean provided=!bank.isEmpty()||!number.isEmpty()||!name.isEmpty();
   if(provided&&(!AppConstants.BANKS.containsKey(bank)||!number.matches("[0-9]{6,30}")||name.isBlank()||name.length()>100||name.chars().anyMatch(Character::isISOControl)))throw new IllegalArgumentException("Thông tin ngân hàng hệ thống chưa hợp lệ.");
-  if(opening.signum()>0&&!provided)throw new IllegalArgumentException("Cần cấu hình tài khoản ngân hàng hệ thống trước khi bật phí mở tài khoản.");
-  serialize();var by=actor(email,true);var s=config();s.openingAmount=opening;s.commissionRate=rate;s.bankCode=provided?bank:null;s.bankAccountNo=provided?number:null;s.bankAccountName=provided?name:null;
-  settings.saveAndFlush(s);audit.save(new AdminAudit(by.getId(),by.getId(),"FEE_SETTINGS_UPDATED","Cập nhật cấu hình phí, tỷ lệ và ngân hàng hệ thống."));
+  if(monthly.signum()>0&&!provided)throw new IllegalArgumentException("Cần cấu hình tài khoản ngân hàng hệ thống trước khi bật phí duy trì.");
+  serialize();var by=actor(email,true);var s=config();s.monthlyAmount=monthly;s.dueDay=dueDay;s.bankCode=provided?bank:null;s.bankAccountNo=provided?number:null;s.bankAccountName=provided?name:null;
+  settings.saveAndFlush(s);audit.save(new AdminAudit(by.getId(),by.getId(),"FEE_SETTINGS_UPDATED","Cập nhật phí duy trì tháng, hạn nộp và ngân hàng hệ thống."));
  }
  private void event(FeeCharge c,long by,String action){var e=new FeeEvent();e.chargeId=c.id;e.actorId=by;e.action=action;e.createdAt=now();events.save(e);}
- private FeeCharge create(Account owner,String kind,String period,String month,BigDecimal amount,BigDecimal revenue,BigDecimal rate,int count,FeeSettings s,long by){
-  if(amount.signum()>0&&!s.isBankReady())throw new IllegalArgumentException("Chưa có tài khoản ngân hàng hệ thống để thu phí. Vui lòng cấu hình trước.");
-  var c=new FeeCharge();c.ownerId=owner.getId();c.kind=kind;c.periodKey=period;c.monthKey=month;c.amount=amount;c.revenue=revenue;c.rate=rate;c.bookingCount=count;
-  c.status=amount.signum()==0?"WAIVED":"DUE";c.createdAt=now();c.bankCode=s.bankCode;c.bankAccountNo=s.bankAccountNo;c.bankAccountName=s.bankAccountName;
+ /** Hạn nộp phí của tháng: cuối ngày hạn trong tháng, nhưng khoản lập muộn vẫn được ít nhất {@value #MIN_DAYS_TO_PAY} ngày. */
+ static LocalDateTime dueAt(YearMonth month,int dueDay,LocalDateTime now){
+  var due=month.atDay(dueDay).atTime(23,59,59);var earliest=now.plusDays(MIN_DAYS_TO_PAY);return due.isBefore(earliest)?earliest:due;
+ }
+ private FeeCharge charge(Account owner,YearMonth month,FeeSettings s,long by){
+  var existing=charges.findByOwnerIdAndKindAndPeriodKey(owner.getId(),MAINTENANCE,month.toString());if(existing.isPresent())return existing.get();
+  if(s.monthlyAmount.signum()>0&&!s.isBankReady())throw new IllegalArgumentException("Chưa có tài khoản ngân hàng hệ thống để thu phí. Vui lòng cấu hình trước.");
+  var c=new FeeCharge();c.ownerId=owner.getId();c.kind=MAINTENANCE;c.periodKey=month.toString();c.monthKey=month.toString();c.amount=s.monthlyAmount;c.bookingCount=0;
+  c.status=s.monthlyAmount.signum()==0?"WAIVED":"DUE";c.createdAt=now();c.dueAt=dueAt(month,s.dueDay,c.createdAt);
+  c.bankCode=s.bankCode;c.bankAccountNo=s.bankAccountNo;c.bankAccountName=s.bankAccountName;
   charges.saveAndFlush(c);event(c,by,"CREATED");return c;
  }
+ /** Hồ sơ chủ sân mới vừa được duyệt: lập phí duy trì tháng hiện tại, phải trả xong mới dùng được tài khoản. */
  @Transactional public void assessNewOwner(Account a){
   if(!a.isOwner()||!"ASSESSING".equals(a.getOpeningFeeStatus()))return;
-  serialize();var s=config();var c=create(a,"OPENING","ONCE",YearMonth.now(clock).toString(),s.openingAmount,BigDecimal.ZERO,BigDecimal.ZERO,0,s,a.getId());
-  a.setOpeningFeeStatus(c.amount.signum()==0?"NOT_REQUIRED":"DUE");accounts.saveAndFlush(a);
+  serialize();var c=charge(a,YearMonth.now(clock),config(),a.getId());
+  a.setOpeningFeeStatus(switch(c.status){case "WAIVED"->"NOT_REQUIRED";case "PAID"->"PAID";default->"DUE";});accounts.saveAndFlush(a);
  }
- public static BigDecimal commission(BigDecimal revenue,BigDecimal rate){return revenue.multiply(rate).divide(new BigDecimal("100"),0,RoundingMode.HALF_UP);}
- private Preview preview(long ownerId,String value){
-  owner(ownerId);var m=month(value);var closed=charges.findByOwnerIdAndKindAndPeriodKey(ownerId,"MONTHLY",value).orElse(null);
-  if(closed!=null)return new Preview(ownerId,value,closed.revenue,closed.rate,closed.amount,closed.bookingCount,closed.id);
-  var rows=bookings.completedForOwner(ownerId,m.atDay(1),m.atEndOfMonth());var total=rows.stream().map(Booking::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);var rate=config().commissionRate;
-  return new Preview(ownerId,value,total,rate,commission(total,rate),rows.size(),null);
+ /**
+  * Lập phí duy trì tháng hiện tại cho mọi chủ sân đang hoạt động chưa có khoản của tháng này.
+  * Gọi lại nhiều lần không lập trùng. Không lập khi phí bằng 0, cho chủ sân bị khóa, chưa được duyệt
+  * hoặc chưa trả xong tháng đầu.
+  */
+ @Transactional public int billCurrentMonth(Long by){
+  var s=config();if(s.monthlyAmount.signum()==0)return 0;
+  serialize();var month=YearMonth.now(clock);int created=0;
+  for(var a:accounts.ownersToBill(MAINTENANCE,month.toString())){
+   if(!a.openingFeeSettled()||a.isOwnerApprovalRequired()&&!"APPROVED".equals(a.getOwnerApprovalStatus()))continue;
+   charge(a,month,s,by==null?a.getId():by);created++;
+  }
+  return created;
  }
- @Transactional(readOnly=true) public Preview previewAdmin(String email,long ownerId,String value){actor(email,true);return preview(ownerId,value);}
- @Transactional(readOnly=true) public Preview previewOwner(String email,String value){return preview(actor(email,false).getId(),value);}
- @Transactional public long closeMonth(String email,long ownerId,String value){
-  var m=month(value);if(!m.isBefore(YearMonth.now(clock)))throw new IllegalArgumentException("Chỉ chốt kỳ tháng đã kết thúc.");
-  serialize();var by=actor(email,true);var a=accounts.lockForChat(ownerId).filter(Account::isOwner).orElseThrow(()->new NotFoundException("Không tìm thấy chủ sân."));
-  var existing=charges.findByOwnerIdAndKindAndPeriodKey(ownerId,"MONTHLY",value).orElse(null);if(existing!=null)return existing.id;
-  var rows=bookings.completedForOwner(ownerId,m.atDay(1),m.atEndOfMonth());var revenue=rows.stream().map(Booking::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
-  if(revenue.signum()<0)throw new IllegalArgumentException("Dữ liệu doanh thu không hợp lệ.");var s=config();
-  var c=create(a,"MONTHLY",value,value,commission(revenue,s.commissionRate),revenue,s.commissionRate,rows.size(),s,by.getId());
-  for(var b:rows){var line=new FeeChargeItem();line.chargeId=c.id;line.bookingId=b.getId();line.courtId=b.getCourt().getId();line.playDate=b.getPlayDate();line.amount=b.getAmount();items.save(line);}return c.id;
- }
+ @Transactional public int billCurrentMonth(String email){return billCurrentMonth(actor(email,true).getId());}
  @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ) public Dashboard dashboard(String email,Long ownerId,String month,String kind,String state,int page){
   actor(email,true);filter(ownerId,month,kind,state);return new Dashboard(charges.search(ownerId,month,kind,state,PageRequest.of(Math.max(0,page),15)).map(this::row),charges.totals(ownerId,month,kind,state));
  }
+ /** Phí duy trì quá hạn chưa trả (chủ sân báo đã chuyển thì không tính quá hạn, chờ admin đối soát). */
+ @Transactional(readOnly=true) public List<Overdue> overdue(String email){
+  actor(email,true);
+  return charges.overdue(MAINTENANCE,now(),PageRequest.of(0,100)).stream().map(c->{var o=owner(c.ownerId);return new Overdue(c,o.getName(),o.getPhone(),o.isLocked());}).toList();
+ }
  @Transactional(readOnly=true) public Page<Row> mine(String email,int page){var a=actor(email,false);return charges.search(a.getId(),"","","",PageRequest.of(Math.max(0,page),15)).map(this::row);}
+ /** Phí duy trì chủ sân còn phải trả hoặc đang chờ xác nhận, để nhắc trên trang quản lý. */
+ @Transactional(readOnly=true) public List<FeeCharge> open(long ownerId){return charges.findByOwnerIdAndKindAndStatusInOrderByIdAsc(ownerId,MAINTENANCE,List.of("DUE","REPORTED"));}
  @Transactional(readOnly=true) public Detail detail(String email,long id,boolean admin){
   var by=actor(email,admin);var c=charges.findById(id).orElseThrow(()->new NotFoundException("Không tìm thấy khoản phí."));
   if(!admin&&!by.getId().equals(c.ownerId))throw new AccessDeniedException("Không có quyền xem khoản phí này.");
-  boolean eligible=!by.isOwnerApprovalRequired()||"APPROVED".equals(by.getOwnerApprovalStatus());
-  return new Detail(c,owner(c.ownerId).getName(),items.findByChargeIdOrderByBookingIdAsc(id),events.findByChargeIdOrderByIdAsc(id),!admin&&eligible&&!by.requiresEmailOtp()&&by.hasAcceptedOwnerTerms()&&"DUE".equals(c.status));
+  boolean eligible=!by.isOwnerApprovalRequired()||"APPROVED".equals(by.getOwnerApprovalStatus());var o=owner(c.ownerId);
+  return new Detail(c,o.getName(),o.isLocked(),items.findByChargeIdOrderByBookingIdAsc(id),events.findByChargeIdOrderByIdAsc(id),
+    !admin&&eligible&&!by.requiresEmailOtp()&&by.hasAcceptedOwnerTerms()&&"DUE".equals(c.status),c.overdueAt(now()));
  }
  @Transactional public void report(String email,long id){
   serialize();var by=actor(email,false);var c=charges.lock(id).orElseThrow(()->new NotFoundException("Không tìm thấy khoản phí."));
@@ -96,12 +120,14 @@ public class FeeService {
   if("PAID".equals(c.status))return;
   if(!"REPORTED".equals(c.status))throw new IllegalArgumentException("Chủ sân chưa báo đã chuyển khoản hoặc khoản phí không cần thu.");
   c.status="PAID";c.confirmedAt=now();c.confirmedBy=by.getId();event(c,by.getId(),"PAID");
-  if("OPENING".equals(c.kind)){var a=accounts.lockForChat(c.ownerId).orElseThrow();a.setOpeningFeeStatus("PAID");accounts.saveAndFlush(a);}
+  // Khoản đầu tiên (phí tháng đầu, hoặc phí mở tài khoản cũ) mở quyền quản lý sân.
+  var a=accounts.lockForChat(c.ownerId).orElseThrow();
+  if("DUE".equals(a.getOpeningFeeStatus())){a.setOpeningFeeStatus("PAID");accounts.saveAndFlush(a);}
   charges.saveAndFlush(c);
  }
  @Transactional public void voidRejectedOpening(String email,long ownerId){
   serialize();var by=actor(email,true);var a=accounts.lockForChat(ownerId).filter(Account::isOwner).orElseThrow();
-  if(!"REJECTED".equals(a.getOwnerApprovalStatus()))throw new IllegalArgumentException("Chỉ hủy phí mở khi hồ sơ đã bị từ chối.");
+  if(!"REJECTED".equals(a.getOwnerApprovalStatus()))throw new IllegalArgumentException("Chỉ hủy phí khi hồ sơ đã bị từ chối.");
   var c=charges.findByOwnerIdAndKindAndPeriodKey(ownerId,"OPENING","ONCE").orElse(null);
   if(c==null||Set.of("WAIVED","VOID").contains(c.status))return;
   if(!"DUE".equals(c.status))throw new IllegalArgumentException("Khoản phí đã có giao dịch, cần đối soát riêng trước khi từ chối hồ sơ.");

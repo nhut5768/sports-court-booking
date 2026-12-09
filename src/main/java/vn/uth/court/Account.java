@@ -130,7 +130,8 @@ public class Account {
   public String getOpeningFeeStatus(){return openingFeeStatus;}
   public void setOpeningFeeStatus(String value){openingFeeStatus=value;}
   public boolean openingFeeSettled(){return java.util.Set.of("EXEMPT_LEGACY","NOT_REQUIRED","PAID").contains(openingFeeStatus);}
-  public String openingFeeLabel(){return switch(openingFeeStatus){case "EXEMPT_LEGACY"->"Miễn phí — tài khoản hiện có";case "NOT_REQUIRED"->"Không thu phí khi đăng ký";case "PAID"->"Đã xác nhận hoàn tất phí";case "VOID"->"Không thu phí — hồ sơ bị từ chối";default->"Chưa hoàn tất phí mở tài khoản";};}
+  /** Trạng thái phí duy trì tháng đầu (cột cũ opening_fee_status): chủ sân mới phải trả trước khi dùng tài khoản. */
+  public String openingFeeLabel(){return switch(openingFeeStatus){case "EXEMPT_LEGACY"->"Tài khoản có từ trước — không cần đóng phí tháng đầu";case "ASSESSING"->"Lập phí duy trì tháng đầu khi hồ sơ được duyệt";case "NOT_REQUIRED"->"Không thu phí duy trì tháng đầu";case "PAID"->"Đã thanh toán phí duy trì tháng đầu";case "VOID"->"Không thu phí — hồ sơ bị từ chối";default->"Chưa thanh toán phí duy trì tháng đầu";};}
 
   @PrePersist
   void onCreate() {

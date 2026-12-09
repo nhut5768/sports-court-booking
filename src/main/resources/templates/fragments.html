@@ -82,7 +82,7 @@
       <a sec:authorize="hasAnyRole('CUSTOMER','OWNER')" th:href="@{${viewer != null and viewer.owner ? '/owner/messages' : '/messages'}}" data-open-chat>Tin nhắn<span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
       <details sec:authorize="isAuthenticated()" class="account-menu"><summary><svg th:replace="~{fragments :: icon('user')}"></svg>Tài khoản</summary><div class="account-menu-panel">
         <span class="account-menu-name" th:text="${viewer?.name}"></span>
-        <a th:href="@{/account}">Hồ sơ của tôi</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner/fees}">Phí và chiết khấu</a><a th:href="@{/account/password}">Đổi mật khẩu</a>
+        <a th:href="@{/account}">Hồ sơ của tôi</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner/fees}">Phí duy trì</a><a th:href="@{/account/password}">Đổi mật khẩu</a>
         <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary w-100" type="submit">Đăng xuất</button></form>
       </div></details>
       <a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a>

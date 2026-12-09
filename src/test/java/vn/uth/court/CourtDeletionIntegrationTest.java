@@ -24,7 +24,6 @@ class CourtDeletionIntegrationTest {
   @Autowired BookingRepository bookings; @Autowired BookingService service; @Autowired MockMvc mvc;
   @Autowired ReviewRepository reviews; @Autowired ReviewService reviewService; @Autowired NotificationRepository notifications;
   @Autowired BlockedSlotRepository blocks; @Autowired CourtImageRepository images; @Autowired PriceRuleRepository prices;
-  @Autowired FeeService fees;
   Account owner,foreignOwner,customer; Court first,second;LocalDate day;
   @BeforeEach void setup(){
     reviews.deleteAll();notifications.deleteAll();blocks.deleteAll();images.deleteAll();prices.deleteAll();bookings.deleteAll();courts.deleteAll();venues.deleteAll();accounts.deleteAll();
@@ -67,13 +66,12 @@ class CourtDeletionIntegrationTest {
     assertThatThrownBy(()->service.deleteCourt(first.getId(),owner)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     assertThat(read(first).isDeleted()).isFalse();
   }
-  @Test void historyPaymentsReviewsRevenueAndCommissionRemainReadable()throws Exception{
+  @Test void historyPaymentsReviewsAndRevenueRemainReadable()throws Exception{
     Booking completed=historic("COMPLETED");Review review=reviewService.save(completed.getId(),customer,5,"Giữ nguyên lịch sử");
-    String month=YearMonth.from(completed.getPlayDate()).toString();var before=fees.previewOwner(owner.getEmail(),month);
     service.deleteCourt(first.getId(),owner);
     Booking after=bookings.findById(completed.getId()).orElseThrow();assertThat(after.getCourt().getId()).isEqualTo(first.getId());
     assertThat(after.getAmount()).isEqualByComparingTo("180000");assertThat(after.getDepositAmount()).isEqualByComparingTo("90000");assertThat(after.getDepositConfirmedAt()).isNotNull();
-    assertThat(reviews.findById(review.getId())).isPresent();assertThat(fees.previewOwner(owner.getEmail(),month)).isEqualTo(before);
+    assertThat(reviews.findById(review.getId())).isPresent();
     assertThat(service.revenueReport(owner.getId(),completed.getPlayDate(),completed.getPlayDate(),first.getId()).revenue()).isEqualByComparingTo("180000");
     mvc.perform(get("/bookings/"+completed.getId()).with(user(customer.getEmail()).roles("CUSTOMER"))).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Sân con đã xóa")));
     mvc.perform(get("/owner/bookings/"+completed.getId()).with(user(owner.getEmail()).roles("OWNER"))).andExpect(status().isOk());
