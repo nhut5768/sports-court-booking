@@ -8,7 +8,7 @@
 <div th:switch="${entry.state}">
 <div th:case="'PENDING'" class="alert alert-info"><strong>Đang chờ admin duyệt</strong><p>Bạn đã hoàn tất bước xác thực email. Trong thời gian xét duyệt, bạn chưa thể tạo hoặc đăng sân.</p></div>
 <div th:case="'REJECTED'" class="alert alert-warning"><strong>Hồ sơ chưa được chấp thuận</strong><p th:text="${entry.reason}"></p><p th:if="${entry.documentsRequired}">Cập nhật lại giấy tờ theo lý do trên rồi bấm <b>Gửi lại hồ sơ</b>.</p><p th:unless="${entry.documentsRequired}">Vui lòng liên hệ quản trị viên để được hướng dẫn về hồ sơ.</p></div>
-<div th:case="'APPROVED'" class="alert alert-success"><strong>Hồ sơ đã được duyệt</strong><p>Hoàn tất phí mở tài khoản nếu có để bắt đầu quản lý và đăng sân.</p><a class="btn btn-primary" th:href="@{/owner}">Tiếp tục</a></div>
+<div th:case="'APPROVED'" class="alert alert-success"><strong>Hồ sơ đã được duyệt</strong><p>Thanh toán phí duy trì tháng đầu (nếu có) để bắt đầu quản lý và đăng sân.</p><a class="btn btn-primary" th:href="@{/owner}">Tiếp tục</a></div>
 </div>
 <div th:if="${entry.documentsRequired}" class="owner-documents-status"><h3>Giấy tờ xác minh</h3>
 <ul class="list-unstyled"><li th:each="k:${documentKinds}" class="mb-3"><strong th:text="${k.value}"></strong>:
@@ -17,5 +17,5 @@
  <form th:if="${entry.state!='APPROVED'}" class="d-flex gap-2 mt-1" method="post" enctype="multipart/form-data" th:action="@{/owner/application/documents}"><input type="hidden" name="kind" th:value="${k.key}"><input class="form-control form-control-sm" type="file" name="file" required th:attr="aria-label=|Chọn tệp ${k.value}|,accept=${k.key=='BUSINESS_LICENSE'?'image/jpeg,image/png,image/webp,application/pdf':'image/jpeg,image/png,image/webp'}"><button class="btn btn-sm btn-outline-success" type="submit" th:text="${documents[k.key]==null?'Tải lên':'Thay tệp'}"></button></form></li></ul>
 <form th:if="${entry.state=='REJECTED'}" method="post" th:action="@{/owner/application/resubmit}"><button class="btn btn-primary" type="submit">Gửi lại hồ sơ</button></form></div>
 <p th:if="${entry.reviewedAt}" th:text="|Xử lý lúc: ${entry.reviewedAt} · Quản trị viên #${entry.reviewerId}|"></p>
-<a th:href="@{/owner/fees}">Phí mở tài khoản và chiết khấu</a> · <a th:href="@{/account}">Xem tài khoản</a></section>
+<a th:href="@{/owner/fees}">Phí duy trì tài khoản</a> · <a th:href="@{/account}">Xem tài khoản</a></section>
 </main><footer th:replace="~{fragments :: footer}"></footer></body></html>

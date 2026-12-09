@@ -70,7 +70,9 @@ class RegistrationFlowsTest {
   }
   var one=accounts.findByEmail("first@signup.test").orElseThrow();
   var two=accounts.findByEmail("second@signup.test").orElseThrow();
-  one.setEmailVerified(true);two.setEmailVerified(true);one.setOwnerApprovalStatus("APPROVED");two.setOwnerApprovalStatus("APPROVED");accounts.saveAllAndFlush(List.of(one,two));
+  one.setEmailVerified(true);two.setEmailVerified(true);one.setOwnerApprovalStatus("APPROVED");two.setOwnerApprovalStatus("APPROVED");
+  // như admin duyệt khi phí duy trì bằng 0: tháng đầu không phải trả
+  one.setOpeningFeeStatus("NOT_REQUIRED");two.setOpeningFeeStatus("NOT_REQUIRED");accounts.saveAllAndFlush(List.of(one,two));
   org.springframework.mock.web.MockHttpSession firstSession=null;
   for(var owner:List.of(one,two)){
    var login=mvc.perform(post("/login").with(csrf()).param("username",owner.getEmail()).param("password",PASS)).andReturn();

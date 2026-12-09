@@ -19,6 +19,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
   Optional<Account> lockForChat(@org.springframework.data.repository.query.Param("id") Long id);
   @org.springframework.data.jpa.repository.Query("select a from Account a where a.role='OWNER' and a.locked=false and a.deletedAt is null and exists (select c.id from Court c where c.owner.id=a.id and c.active=true) and (:q='' or lower(a.name) like lower(concat('%',:q,'%'))) order by a.name,a.id")
   org.springframework.data.domain.Page<Account> chatOwners(@org.springframework.data.repository.query.Param("q") String q,org.springframework.data.domain.Pageable page);
+  /** Chủ sân đang hoạt động chưa có khoản phí loại này cho kỳ đã cho. */
+  @org.springframework.data.jpa.repository.Query("select a from Account a where a.role='OWNER' and a.locked=false and a.deletedAt is null and not exists (select c.id from FeeCharge c where c.ownerId=a.id and c.kind=:kind and c.periodKey=:period) order by a.id")
+  java.util.List<Account> ownersToBill(@org.springframework.data.repository.query.Param("kind") String kind,@org.springframework.data.repository.query.Param("period") String period);
   long countByRole(String role);
   long countByLockedTrue();
   long countByRoleAndLockedFalse(String role);

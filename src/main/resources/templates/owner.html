@@ -182,6 +182,12 @@
 
 
   <!-- Yêu cầu hoàn tiền: chủ sân phải chuyển trong 48 giờ -->
+  <!-- Phí duy trì tài khoản chưa thanh toán -->
+  <a th:each="f:${openFees}" class="deposit-alert" th:classappend="${f.overdueAt(feeNow)?'':'deposit-alert-muted'}" th:href="@{/owner/fees/{id}(id=${f.id})}">
+    <strong th:text="|Phí duy trì tháng ${f.monthKey}: ${T(vn.uth.court.Vnd).format(f.amount)}|"></strong>
+    <span th:text="${f.status=='REPORTED'?'Đã báo chuyển khoản, chờ Sân Nhà xác nhận':(f.overdueAt(feeNow)?'Quá hạn ':'Hạn nộp ')+#temporals.format(f.dueAt,'dd/MM/yyyy')+' · thanh toán để tránh bị khóa tài khoản →'}"></span>
+  </a>
+
   <section class="surface refund-queue mb-3" th:if="${openRefunds != null and !openRefunds.isEmpty()}" aria-labelledby="refund-queue-title">
     <p class="eyebrow text-green">HOÀN TIỀN CHO KHÁCH</p>
     <h2 id="refund-queue-title" th:text="|${openRefunds.size()} khoản cần xử lý|"></h2>
@@ -214,9 +220,9 @@
  <article class="surface work-queue"><p class="eyebrow text-green">ƯU TIÊN XỬ LÝ</p><h2>Thanh toán chờ xác nhận</h2><p th:if="${#lists.isEmpty(insights.pending)}" class="muted">Không có đơn chờ xác nhận thanh toán.</p><a th:each="b:${insights.pending}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="|#${b.id} · ${b.customer.name}|"></strong><small th:text="|${b.court.name} · ${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00|"></small></span><b>Kiểm tra →</b></a><a class="btn btn-outline-success" th:href="@{/owner(view='bookings',status='DEPOSIT_SENT',from=${depositFrom},to=${depositTo})}">Xem tất cả đơn chờ xác nhận</a></article>
  <article class="surface work-queue"><p class="eyebrow text-green">SẮP DIỄN RA</p><h2>Lịch chơi tiếp theo</h2><p th:if="${#lists.isEmpty(insights.upcoming)}" class="muted">Chưa có lịch chơi sắp tới.</p><a th:each="b:${insights.upcoming}" th:href="@{/owner/bookings/{id}(id=${b.id})}"><span><strong th:text="${b.court.name}"></strong><small th:text="|${#temporals.format(b.playDate,'dd/MM/yyyy')} · ${b.startHour}:00 · ${b.statusLabel()}|"></small></span><b>→</b></a></article>
 </section>
-<section th:if="${workspaceView=='overview'}" class="surface workspace-profile"><h2>Trạng thái vận hành</h2><dl class="admin-facts"><dt>Hồ sơ chủ sân</dt><dd th:text="${viewer.ownerApprovalStatus=='APPROVED'?'Đã duyệt':viewer.ownerApprovalStatus=='REJECTED'?'Đã từ chối':'Chờ duyệt'}"></dd><dt>Phí mở tài khoản</dt><dd th:text="${viewer.openingFeeLabel()}"></dd></dl><a th:href="@{/owner/application}">Xem hồ sơ</a> · <a th:href="@{/owner/fees}">Theo dõi phí hệ thống</a></section>
+<section th:if="${workspaceView=='overview'}" class="surface workspace-profile"><h2>Trạng thái vận hành</h2><dl class="admin-facts"><dt>Hồ sơ chủ sân</dt><dd th:text="${viewer.ownerApprovalStatus=='APPROVED'?'Đã duyệt':viewer.ownerApprovalStatus=='REJECTED'?'Đã từ chối':'Chờ duyệt'}"></dd><dt>Phí duy trì tháng đầu</dt><dd th:text="${viewer.openingFeeLabel()}"></dd></dl><a th:href="@{/owner/application}">Xem hồ sơ</a> · <a th:href="@{/owner/fees}">Theo dõi phí hệ thống</a></section>
 <th:block th:if="${workspaceView=='overview' or workspaceView=='revenue'}"><section th:replace="~{workspace-chart :: chart(${insights.chart},'Doanh thu hoàn tất theo ngày','Theo ngày chơi trong phạm vi đã chọn · Đã bao gồm tiền khách trả trước, không cộng hai lần.')}" ></section></th:block>
-<section th:if="${workspaceView=='revenue'}" class="surface"><h2>Phí và chiết khấu theo kỳ tháng</h2><p>Các kỳ phí nằm trong khoảng tháng đã chọn. Đây là khoản riêng, không cộng vào doanh thu hoặc tiền cọc.</p><div class="metric-grid"><article class="metric-card"><span>Phí đã thanh toán</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feePaid)}"></strong></article><article class="metric-card"><span>Phí còn phải trả (gồm chờ xác nhận)</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feeDue)}"></strong></article></div><a th:href="@{/owner/fees}">Xem bảng đối chiếu phí →</a></section>
+<section th:if="${workspaceView=='revenue'}" class="surface"><h2>Phí duy trì tài khoản theo tháng</h2><p>Các kỳ phí nằm trong khoảng tháng đã chọn. Đây là khoản bạn trả cho Sân Nhà, không trừ vào doanh thu sân.</p><div class="metric-grid"><article class="metric-card"><span>Phí đã thanh toán</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feePaid)}"></strong></article><article class="metric-card"><span>Phí còn phải trả (gồm chờ xác nhận)</span><strong th:text="${T(vn.uth.court.Vnd).format(insights.feeDue)}"></strong></article></div><a th:href="@{/owner/fees}">Xem bảng đối chiếu phí →</a></section>
   <!-- Doanh thu -->
   <section th:if="${workspaceView=='revenue'}" class="surface mt-4" id="owner-revenue">
     <div class="owner-panel-heading">

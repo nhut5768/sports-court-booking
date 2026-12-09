@@ -17,20 +17,22 @@ public class FeeController {
   m.addAttribute("chart",workspace.feeChart(p.getName(),first,last));m.addAttribute("fromMonth",first);m.addAttribute("toMonth",last);
   var d=fees.dashboard(p.getName(),ownerId,month,kind,state,page);m.addAttribute("rows",d.rows());m.addAttribute("totals",d.totals());
   m.addAttribute("ownerId",ownerId);m.addAttribute("month",month);m.addAttribute("kind",kind);m.addAttribute("state",state);
-  m.addAttribute("bankReady",fees.bankReady(p.getName(),true));m.addAttribute("previousMonth",YearMonth.now(clock).minusMonths(1).toString());return "admin-revenue";
+  m.addAttribute("bankReady",fees.bankReady(p.getName(),true));m.addAttribute("offer",fees.offer());m.addAttribute("overdue",fees.overdue(p.getName()));
+  m.addAttribute("currentMonth",YearMonth.now(clock).toString());return "admin-revenue";
  }
  @GetMapping("/admin/revenue/settings") String settings(Principal p,Model m){m.addAttribute("settings",fees.settings(p.getName()));m.addAttribute("banks",AppConstants.BANKS);return "fee-settings";}
- @PostMapping("/admin/revenue/settings") String settingsPost(Principal p,@RequestParam BigDecimal openingAmount,@RequestParam BigDecimal commissionRate,
+ @PostMapping("/admin/revenue/settings") String settingsPost(Principal p,@RequestParam BigDecimal monthlyAmount,@RequestParam Integer dueDay,
    @RequestParam(defaultValue="")String bankCode,@RequestParam(defaultValue="")String bankAccountNo,@RequestParam(defaultValue="")String bankAccountName,RedirectAttributes r){
-  return act(()->fees.configure(p.getName(),openingAmount,commissionRate,bankCode,bankAccountNo,bankAccountName),"/admin/revenue/settings",r);
+  return act(()->fees.configure(p.getName(),monthlyAmount,dueDay,bankCode,bankAccountNo,bankAccountName),"/admin/revenue/settings",r);
  }
- @GetMapping("/admin/revenue/preview") String preview(Principal p,@RequestParam long ownerId,@RequestParam String month,Model m){m.addAttribute("preview",fees.previewAdmin(p.getName(),ownerId,month));return "fee-preview";}
- @PostMapping("/admin/revenue/close") String close(Principal p,@RequestParam long ownerId,@RequestParam String month,RedirectAttributes r){
-  try{return "redirect:/admin/revenue/charges/"+fees.closeMonth(p.getName(),ownerId,month);}catch(IllegalArgumentException ex){r.addFlashAttribute("error",ex.getMessage());return "redirect:/admin/revenue";}
+ @PostMapping("/admin/revenue/bill") String bill(Principal p,RedirectAttributes r){
+  try{int created=fees.billCurrentMonth(p.getName());r.addFlashAttribute("success",created==0?"Không có chủ sân nào cần lập thêm phí tháng này.":"Đã lập phí duy trì tháng này cho "+created+" chủ sân.");}
+  catch(IllegalArgumentException ex){r.addFlashAttribute("error",ex.getMessage());}
+  return "redirect:/admin/revenue";
  }
- @GetMapping("/owner/fees") String mine(Principal p,@RequestParam(defaultValue="0")int page,@RequestParam(required=false)String month,Model m){
+ @GetMapping("/owner/fees") String mine(Principal p,@RequestParam(defaultValue="0")int page,Model m){
   m.addAttribute("account",accounts.current(p.getName()));m.addAttribute("rows",fees.mine(p.getName(),page));
-  m.addAttribute("bankReady",fees.bankReady(p.getName(),false));m.addAttribute("preview",fees.previewOwner(p.getName(),month==null?YearMonth.now(clock).minusMonths(1).toString():month));return "owner-fees";
+  m.addAttribute("bankReady",fees.bankReady(p.getName(),false));m.addAttribute("offer",fees.offer());m.addAttribute("now",fees.now());return "owner-fees";
  }
  @GetMapping("/admin/revenue/charges/{id}") String adminDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,true,m);}
  @GetMapping("/owner/fees/{id}") String ownerDetail(Principal p,@PathVariable long id,Model m){return detail(p,id,false,m);}

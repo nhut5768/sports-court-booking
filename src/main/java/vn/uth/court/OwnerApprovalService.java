@@ -78,5 +78,6 @@ public class OwnerApprovalService {
   if("REJECTED".equals(decision))fees.voidRejectedOpening(actor,id);
   audit.save(new AdminAudit(by.getId(),a.getId(),"OWNER_"+decision,text.isBlank()?"Đã duyệt hồ sơ chủ sân.":text));
   accounts.saveAndFlush(a);
+  if("APPROVED".equals(decision))fees.assessNewOwner(a);
  }
 }

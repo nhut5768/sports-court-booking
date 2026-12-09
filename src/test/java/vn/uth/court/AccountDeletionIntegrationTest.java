@@ -117,7 +117,7 @@ class AccountDeletionIntegrationTest {
   var oldCode=new EmailOtp();oldCode.accountId=owner.getId();oldCode.email=owner.getEmail();oldCode.purpose="VERIFY";oldCode.codeHash=passwords.encode("123456");oldCode.sentAt=Instant.now();oldCode.expiresAt=Instant.now().plusSeconds(300);codes.saveAndFlush(oldCode);
   admin.delete(operator.getEmail(),owner.getId(),owner.getEmail());
   assertThat(codes.findById(oldCode.id)).isEmpty();
-  db.update("update fee_settings set opening_amount=120000,bank_code='VCB',bank_account_no='0123456789',bank_account_name='SAN NHA TEST' where id=1");
+  db.update("update fee_settings set monthly_amount=120000,bank_code='VCB',bank_account_no='0123456789',bank_account_name='SAN NHA TEST' where id=1");
   try{
    var form=new RegistrationForm();form.setName("Fresh owner");form.setEmail(owner.getEmail());form.setPhone(owner.getPhone());form.setPassword(PASSWORD);
    assertThatThrownBy(()->accountService.registerOwner(form,TestOwnerDocuments.files())).isInstanceOf(IllegalArgumentException.class);
@@ -125,10 +125,10 @@ class AccountDeletionIntegrationTest {
    var fresh=accountService.registerOwner(form,TestOwnerDocuments.files());
    assertThat(fresh.getId()).isNotEqualTo(owner.getId());assertThat(fresh.requiresEmailOtp()).isTrue();
    assertThat(fresh.getOwnerApprovalStatus()).isEqualTo("PENDING");assertThat(fresh.canManageCourts()).isFalse();
-   assertThat(fresh.getOpeningFeeStatus()).isEqualTo("DUE");assertThat(courts.countByOwnerId(fresh.getId())).isZero();
+   assertThat(fresh.getOpeningFeeStatus()).isEqualTo("ASSESSING");assertThat(courts.countByOwnerId(fresh.getId())).isZero();
    assertThat(fresh.getGoogleSub()).isNull();
    assertThatThrownBy(()->otp.confirm(fresh.getEmail(),"VERIFY","123456",null,null)).isInstanceOf(IllegalArgumentException.class);
-  }finally{db.update("update fee_settings set opening_amount=0,bank_code=null,bank_account_no=null,bank_account_name=null where id=1");}
+  }finally{db.update("update fee_settings set monthly_amount=0,bank_code=null,bank_account_no=null,bank_account_name=null where id=1");}
  }
  @Test void deletesLegacySoftDeletedOwnerWithoutTouchingOtherOwner(){
   var another=account("OWNER");

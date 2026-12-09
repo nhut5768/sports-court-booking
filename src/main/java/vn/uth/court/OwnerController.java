@@ -27,13 +27,14 @@ public class OwnerController {
   private final WorkspaceService workspace;
   private final CourtImageRepository images;
   private final OwnerVenueController venuePages;
+  private final FeeService fees;
 
   public OwnerController(
       CourtRepository courts,
       BookingRepository bookings,
       AccountService accounts,
       BookingService service,
-      ReviewService reviews, VenueRepository venues,WorkspaceService workspace,CourtImageRepository images,OwnerVenueController venuePages) {
+      ReviewService reviews, VenueRepository venues,WorkspaceService workspace,CourtImageRepository images,OwnerVenueController venuePages,FeeService fees) {
     this.courts = courts;
     this.bookings = bookings;
     this.accounts = accounts;
@@ -43,6 +44,7 @@ public class OwnerController {
     this.workspace=workspace;
     this.images=images;
     this.venuePages=venuePages;
+    this.fees=fees;
   }
 
   @ModelAttribute("venues")
@@ -65,6 +67,8 @@ public class OwnerController {
     m.addAttribute("workspaceView",view);
     Account owner = accounts.current(p.getName());
     m.addAttribute("openRefunds", service.openRefundsForOwner(owner.getId()));
+    m.addAttribute("openFees", fees.open(owner.getId()));
+    m.addAttribute("feeNow", fees.now());
     LocalDate start = from == null ? service.today().withDayOfMonth(1) : from;
     LocalDate end = to == null ? service.today() : to;
     if (end.isBefore(start)) {
