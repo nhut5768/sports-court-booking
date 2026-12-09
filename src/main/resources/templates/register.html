@@ -65,10 +65,13 @@
         </p>
       </div>
 
+      <th:block th:if="${verifyEmail != null}"><div th:replace="~{register-otp :: step}"></div></th:block>
       <form method="post"
+            th:if="${verifyEmail == null}"
             th:action="@{/register}"
             th:object="${form}"
             class="login-form">
+        <ol th:replace="~{register-otp :: steps(1)}"></ol>
 
         <div th:if="${#fields.hasAnyErrors()}"
              class="alert alert-danger"

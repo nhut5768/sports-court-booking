@@ -52,6 +52,9 @@
         Không thể đăng nhập. Kiểm tra thông tin hoặc liên hệ quản trị viên nếu tài khoản bị khóa.
       </div>
 
+      <div th:if="${param.verified != null}" class="alert alert-success" role="status">Email đã được xác thực. Đăng nhập để bắt đầu đặt sân.</div>
+      <div th:if="${param.owner_verified != null}" class="alert alert-success" role="status">Email đã được xác thực. Đăng nhập để xem hồ sơ chủ sân; admin sẽ xét duyệt và báo cho bạn.</div>
+
       <div th:if="${param.registered != null}"
            class="alert alert-success"
            role="status">

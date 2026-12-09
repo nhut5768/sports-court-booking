@@ -126,3 +126,14 @@ h1,h2,h3 { font-weight:700; letter-spacing:-.045em; }h1 { line-height:1.14; }h2 
 @media(max-width:767px) { .court-photo-thumbs a { height:95px; min-height:95px; }.court-photo-thumbs img { height:95px; min-height:95px; } }
 
 .sn-home .sport-photo-card > img[hidden] { display:none; }
+
+/* Đăng ký hai bước trên cùng một trang: thông tin tài khoản rồi mã OTP */
+.register-steps { display:flex; gap:8px; list-style:none; padding:0; margin:0 0 18px; counter-reset:none; }
+.register-steps li { flex:1; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; background:var(--soft); color:var(--muted); font-size:.82rem; font-weight:600; }
+.register-steps li span { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#fff; border:1px solid var(--line); font-size:.75rem; }
+.register-steps li.current { background:var(--green); color:#fff; }
+.register-steps li.current span { color:var(--green); border-color:#fff; }
+.register-steps li.done span { background:var(--lime); border-color:var(--lime-deep); color:var(--ink); }
+.register-otp-lead { margin-bottom:14px; }
+.register-otp-code { font-size:1.6rem; letter-spacing:.5em; text-align:center; font-variant-numeric:tabular-nums; padding-left:.5em; }
+.register-otp-resend { margin-top:12px; text-align:center; font-size:.9rem; }

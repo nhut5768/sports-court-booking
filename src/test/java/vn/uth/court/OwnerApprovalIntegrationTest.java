@@ -49,7 +49,7 @@ class OwnerApprovalIntegrationTest {
  @Test void completeRegistrationOtpPendingApprovalChain()throws Exception{
   mvc.perform(TestOwnerDocuments.signup().param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION).with(csrf()).param("name","Full Chain").param("email","full-chain@test.vn").param("phone","0901122334").param("password","TestPassword123")
     .param("ownerApprovalStatus","APPROVED").param("ownerApprovalRequired","false").param("emailVerified","true"))
-    .andExpect(redirectedUrl("/login?owner_registered"));
+    .andExpect(redirectedUrl("/register/verify"));
   var registered=accounts.findByEmail("full-chain@test.vn").orElseThrow();
   assertThat(registered.getOwnerTermsVersion()).isEqualTo(OwnerTerms.VERSION);assertThat(registered.getOwnerTermsAcceptedAt()).isNotNull();
   assertThat(registered.getOwnerApprovalStatus()).isEqualTo("PENDING");assertThat(registered.isEmailVerified()).isFalse();

@@ -242,7 +242,7 @@ class FeeIntegrationTest {
   mvc.perform(TestOwnerDocuments.signup().with(csrf()).param("name","Fee Registration").param("email","forged-fee@test.vn")
     .param("phone","0902233445").param("password","Password123!").param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION)
     .param("openingFeeStatus","EXEMPT_LEGACY").param("monthlyAmount","0"))
-    .andExpect(redirectedUrl("/login?owner_registered"));
+    .andExpect(redirectedUrl("/register/verify"));
   var a=approve(accounts.findByEmail("forged-fee@test.vn").orElseThrow());assertThat(a.getOpeningFeeStatus()).isEqualTo("DUE");
   assertThat(fee(a,DEC).orElseThrow().amount).isEqualByComparingTo("120000");
   mvc.perform(get("/register/owner")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("120.000 VNĐ/tháng")));

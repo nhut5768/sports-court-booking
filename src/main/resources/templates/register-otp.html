@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Hai bước đăng ký trên cùng một trang: điền thông tin, rồi nhập mã OTP gửi về email -->
+<ol th:fragment="steps(current)" class="register-steps" aria-label="Các bước đăng ký">
+  <li th:classappend="${current == 1} ? 'current' : 'done'" th:attr="aria-current=${current == 1} ? 'step' : null"><span>1</span>Thông tin tài khoản</li>
+  <li th:classappend="${current == 2} ? 'current'" th:attr="aria-current=${current == 2} ? 'step' : null"><span>2</span>Xác thực email</li>
+</ol>
+
+<div th:fragment="step" class="register-otp" id="register-otp">
+  <ol th:replace="~{register-otp :: steps(2)}"></ol>
+  <div th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></div>
+  <div th:if="${notice}" th:text="${notice}" class="alert alert-info" role="status"></div>
+  <p class="register-otp-lead">Đã gửi mã 6 số tới <strong th:text="${verifyEmail}"></strong>. Nhập mã để hoàn tất đăng ký.</p>
+  <form method="post" th:action="@{/register/verify}" class="login-form">
+    <label for="code" class="form-label">Mã OTP</label>
+    <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code"
+           required autofocus class="form-control register-otp-code mb-2" placeholder="000000" aria-describedby="register-otp-help">
+    <small id="register-otp-help" class="register-field-help mb-3 d-block">Mã có hiệu lực 5 phút. Không thấy thư? Xem cả mục Spam/Quảng cáo.</small>
+    <button type="submit" class="btn btn-primary w-100">Xác thực và hoàn tất</button>
+  </form>
+  <form method="post" th:action="@{/register/resend}" class="register-otp-resend">
+    <span class="muted">Chưa nhận được mã?</span>
+    <button type="submit" class="btn btn-link p-0 align-baseline">Gửi lại mã</button>
+  </form>
+</div>
+</body>
+</html>
