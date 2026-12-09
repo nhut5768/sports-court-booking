@@ -35,6 +35,13 @@ class AssistantPrivacyScrubTest {
   }
 
   @org.junit.jupiter.api.Test
+  void adversarialLongInputIsScrubbedQuickly() {
+    for (String bad : java.util.List.of("a".repeat(999), "a ".repeat(499), "0 ".repeat(499), "x@".repeat(499), "a at b dot ".repeat(90))) {
+      org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofMillis(500), () -> AssistantSearchService.safeMessage(bad));
+    }
+  }
+
+  @org.junit.jupiter.api.Test
   void theSentenceAfterAnEmailIsKept() {
     assertThat(AssistantSearchService.safeMessage("email minh@gmail.com. Mai tôi đá 18h"))
         .isEqualTo("email [ẩn email]. Mai tôi đá 18h");
