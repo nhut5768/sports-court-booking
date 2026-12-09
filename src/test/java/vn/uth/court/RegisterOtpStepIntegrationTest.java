@@ -56,6 +56,7 @@ class RegisterOtpStepIntegrationTest {
  }
 
  @Test void anOwnerSeesTheCodeStepOnTheOwnerPageAndGoesOnToApproval()throws Exception{
+  assertThat(body(mvc.perform(get("/register/owner")))).contains("register-steps").contains("Thông tin tài khoản").contains("Xác thực email");
   var session=new MockHttpSession();
   mvc.perform(TestOwnerDocuments.signup().session(session).with(csrf()).param("ownerTermsAccepted","true").param("ownerTermsVersion",OwnerTerms.VERSION)
     .param("name","Chủ Sân Mới").param("email","chu.san@signup.test").param("phone","0907778899").param("password",PASS))

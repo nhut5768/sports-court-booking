@@ -73,6 +73,7 @@
             th:action="@{/register/owner}"
             th:object="${form}"
             class="login-form">
+        <ol th:replace="~{register-otp :: steps(1)}"></ol>
 
         <div th:if="${#fields.hasAnyErrors()}"
              class="alert alert-danger"
