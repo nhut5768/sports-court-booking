@@ -34,6 +34,7 @@ class MysqlBookingIT {
   static final MySQLContainer<?> MYSQL =
       new MySQLContainer<>(org.testcontainers.utility.DockerImageName.parse(System.getProperty("sannha.mysql.image", "mysql:8.4"))
               .asCompatibleSubstituteFor("mysql"))
+          .withConfigurationOverride("mysql-ci-conf")
           .withDatabaseName("sports_court_booking")
           .withUsername("court_app")
           .withPassword("test-pass");

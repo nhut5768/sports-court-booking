@@ -1,0 +1,4 @@
+# Cấu hình MySQL cho test Testcontainers. Mặc định của Testcontainers đặt innodb_log_file_size,
+# tham số mà MySQL bản mới (bản production trong deploy/compose.yaml) đã bỏ nên server không khởi động.
+[mysqld]
+skip-name-resolve
