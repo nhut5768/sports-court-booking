@@ -115,10 +115,11 @@ public class FeeService {
   if(!"DUE".equals(c.status)||c.bankCode==null)throw new IllegalArgumentException("Khoản phí không cần thanh toán hoặc chưa có ngân hàng hệ thống.");
   c.status="REPORTED";c.reportedAt=now();event(c,by.getId(),"REPORTED");charges.saveAndFlush(c);
  }
+ /** Admin xác nhận đã thu đủ tiền: ngay khi nhận được, không cần chờ chủ sân báo chuyển khoản hay tới hạn nộp. */
  @Transactional public void confirm(String email,long id){
   serialize();var by=actor(email,true);var c=charges.lock(id).orElseThrow(()->new NotFoundException("Không tìm thấy khoản phí."));
   if("PAID".equals(c.status))return;
-  if(!"REPORTED".equals(c.status))throw new IllegalArgumentException("Chủ sân chưa báo đã chuyển khoản hoặc khoản phí không cần thu.");
+  if(!Set.of("DUE","REPORTED").contains(c.status))throw new IllegalArgumentException("Khoản phí không cần thu.");
   c.status="PAID";c.confirmedAt=now();c.confirmedBy=by.getId();event(c,by.getId(),"PAID");
   // Khoản đầu tiên (phí tháng đầu, hoặc phí mở tài khoản cũ) mở quyền quản lý sân.
   var a=accounts.lockForChat(c.ownerId).orElseThrow();
