@@ -20,7 +20,13 @@ public final class AppConstants {
       "Nhà Bè", "Khác");
   public static final int MAX_BOOKING_DAYS = 30;
   public static final int CUSTOMER_CANCEL_HOURS = 2;
-  public static final int DEPOSIT_PERCENT = 50;
+  // Khách thanh toán 100% tiền sân khi đặt (tên hằng giữ từ thời đặt cọc)
+  public static final int DEPOSIT_PERCENT = 100;
+  // Khách hủy đơn đã thanh toán trước giờ chơi từ chừng này tiếng trở lên được hoàn REFUND_PERCENT; muộn hơn thì không hoàn
+  public static final int REFUND_CUTOFF_HOURS = 3;
+  public static final int REFUND_PERCENT = 90;
+  // Chủ sân phải hoàn tiền trong chừng này giờ kể từ khi có tài khoản nhận hoàn
+  public static final int REFUND_DEADLINE_HOURS = 48;
   // Đơn chờ cọc chỉ giữ khung giờ trong khoảng này
   public static final int DEPOSIT_HOLD_MINUTES = 10;
   public static final List<String> ACTIVE_STATUSES =

@@ -57,7 +57,7 @@ public class AssistantBookingService {
   return new Details(c.getId(),c.getVenue()==null?c.getName():c.venueName()+" · "+c.getName(),c.getAddress(),date.toString(),lines,
       lines.stream().map(Line::amount).reduce(BigDecimal.ZERO,BigDecimal::add),
       lines.stream().map(Line::deposit).reduce(BigDecimal.ZERO,BigDecimal::add),
-      "Khách chỉ được hủy trước giờ chơi trên "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng. Hủy đơn đã cọc sẽ mất cọc. Cọc "+AppConstants.DEPOSIT_PERCENT+"%, làm tròn từng giờ; giữ chỗ "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút. Chủ sân xác nhận tiền sau khi nhận thực tế.");
+      "Thanh toán 100% tiền sân qua QR; giữ chỗ "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút. "+"Khách hủy trước giờ chơi từ "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng trở lên được hoàn "+AppConstants.REFUND_PERCENT+"% số đã trả, chủ sân chuyển hoàn trong "+AppConstants.REFUND_DEADLINE_HOURS+" giờ; hủy muộn hơn thì không hoàn. Chủ sân hủy thì hoàn toàn bộ."+" Chủ sân xác nhận tiền sau khi nhận thực tế.");
  }
  private String encode(Details details){try{return json.writeValueAsString(details);}catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new IllegalStateException("Không lập được phiếu.");}}
  private Details decode(AssistantBookingQuote q){try{return json.readValue(q.snapshot,Details.class);}catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new IllegalStateException("Phiếu không hợp lệ.");}}

@@ -28,7 +28,7 @@
       <b>2</b> Xác nhận đặt sân
     </span>
     <span class="cf-step">
-      <b>3</b> Chuyển cọc và chờ xác nhận
+      <b>3</b> Thanh toán và chờ xác nhận
     </span>
   </div>
 
@@ -79,11 +79,11 @@
         <div class="cf-policy">
           <span class="cf-policy-number">01</span>
           <div>
-            <h3>Đặt cọc 50% qua mã QR</h3>
+            <h3>Thanh toán 100% qua mã QR</h3>
             <p>
               Sau khi giữ khung giờ, bạn xác nhận chắc chắn đến sân
-              rồi chuyển cọc 50% bằng mã QR. Phần còn lại trả tại sân.
-              Khung giờ chỉ được giữ 10 phút nếu bạn chưa báo chuyển cọc.
+              rồi chuyển khoản toàn bộ tiền sân bằng mã QR, không phải trả thêm tại sân.
+              Khung giờ chỉ được giữ 10 phút nếu bạn chưa báo đã chuyển khoản.
             </p>
           </div>
         </div>
@@ -104,9 +104,9 @@
           <div>
             <h3>Chính sách hủy</h3>
             <p>
-              Khách hàng chỉ được hủy khi còn hơn 2 tiếng
-              trước giờ bắt đầu. Hủy sau khi đã chuyển cọc
-              sẽ mất cọc, không được hoàn tiền.
+              Hủy trước giờ chơi từ 3 tiếng trở lên được hoàn 90% số đã trả,
+              chủ sân chuyển hoàn trong vòng 48 giờ. Hủy trong vòng 3 tiếng
+              trước giờ chơi thì không được hoàn tiền.
             </p>
           </div>
         </div>
@@ -130,12 +130,12 @@
         </div>
 
         <div class="cf-payment-row mt-3">
-          <span>Cọc 50% qua QR</span>
+          <span>Thanh toán qua QR</span>
           <strong th:text="${#numbers.formatInteger(deposit,1,'POINT')} + 'đ'"></strong>
         </div>
 
-        <div class="cf-payment-row mt-3"><span>Còn lại trả tại sân</span><strong th:text="${#numbers.formatInteger(price.subtract(deposit),1,'POINT')} + 'đ'"></strong></div><div class="cf-payment-method">
-          Cọc 50% chuyển khoản, phần còn lại trả tại sân
+        <div class="cf-payment-method">
+          Chuyển khoản 100% khi đặt, không trả thêm tại sân
         </div>
 
         <form method="post" th:action="@{/bookings}">
@@ -149,13 +149,13 @@
                    required>
             <label for="confirm-agreement">
               Tôi đã kiểm tra sân, ngày, giờ, giá và đồng ý
-              chính sách đặt cọc 50%.
+              chính sách thanh toán và hoàn tiền khi hủy.
             </label>
           </div>
 
           <button type="submit"
                   class="btn btn-primary w-100 cf-submit">
-            Giữ khung giờ và đặt cọc
+            Giữ khung giờ và thanh toán
           </button>
         </form>
 

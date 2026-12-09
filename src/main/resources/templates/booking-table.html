@@ -77,7 +77,7 @@
 
             <small th:if="${booking.depositAmount == null}">Giá lưu khi đặt</small>
             <small th:if="${booking.depositAmount != null}"
-                   th:text="|Cọc ${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')}đ${booking.depositForfeited ? ' · mất cọc' : ''}|">
+                   th:text="|${booking.paidInFull() ? 'Trả trước' : 'Cọc'} ${#numbers.formatInteger(booking.depositAmount, 1, 'POINT')}đ${booking.refundStatus != null ? ' · ' + booking.refundLabel() : booking.depositForfeited ? ' · không hoàn' : ''}|">
             </small>
           </div>
         </td>
@@ -105,7 +105,7 @@
                ? @{/owner/bookings/{id}(id=${booking.id})}
                : @{/bookings/{id}(id=${booking.id})}"
              th:aria-label="'Xem chi tiết đơn #' + ${booking.id}">
-            <span th:text="${!owner and booking.status == 'PENDING_DEPOSIT' ? 'Xem và đặt cọc' : owner and booking.status == 'DEPOSIT_SENT' ? 'Kiểm tra cọc' : 'Chi tiết'}">Chi tiết</span><svg th:replace="~{fragments :: icon('arrow')}"></svg>
+            <span th:text="${!owner and booking.status == 'PENDING_DEPOSIT' ? 'Xem và thanh toán' : owner and booking.status == 'DEPOSIT_SENT' ? 'Kiểm tra thanh toán' : owner and booking.refundStatus == 'REQUESTED' ? 'Hoàn tiền' : 'Chi tiết'}">Chi tiết</span><svg th:replace="~{fragments :: icon('arrow')}"></svg>
           </a>
         </td>
 

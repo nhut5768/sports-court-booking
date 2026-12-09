@@ -53,8 +53,8 @@ class WorkspaceIntegrationTest {
   var future=booking(mine,"DEPOSIT_SENT",10,90000);future.setPlayDate(today.plusDays(60));bookings.saveAndFlush(future);
   long reported=bookings.countByCourtOwnerIdAndStatus(owner.getId(),"DEPOSIT_SENT");
   String overview=mvc.perform(get("/owner").with(user(owner.getEmail()).roles("OWNER"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-  assertThat(overview).contains(reported+" đơn báo đã chuyển cọc");
-  var links=java.util.regex.Pattern.compile("<a class=\"deposit-alert\"\\s+href=\"([^\"]+)\"|href=\"([^\"]+)\">Xem tất cả đơn chờ cọc").matcher(overview).results().map(m->(m.group(1)!=null?m.group(1):m.group(2)).replace("&amp;","&").replaceFirst("#.*$","")).toList();
+  assertThat(overview).contains(reported+" đơn báo đã chuyển khoản");
+  var links=java.util.regex.Pattern.compile("<a class=\"deposit-alert\"\\s+href=\"([^\"]+)\"|href=\"([^\"]+)\">Xem tất cả đơn chờ xác nhận").matcher(overview).results().map(m->(m.group(1)!=null?m.group(1):m.group(2)).replace("&amp;","&").replaceFirst("#.*$","")).toList();
   assertThat(links).hasSize(2);
   for(String link:links){
    var uri=org.springframework.web.util.UriComponentsBuilder.fromUriString(link).build();

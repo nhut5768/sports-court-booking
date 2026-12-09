@@ -19,14 +19,14 @@ public class AssistantLookupService {
   this.courts=courts;this.accounts=accounts;this.bookings=bookings;this.booking=booking;
  }
  private CourtAssistantService.Reply reply(String message,List<CourtAssistantService.Link> links){return new CourtAssistantService.Reply(message,links);}
- public static String policyText(){return "Cọc "+AppConstants.DEPOSIT_PERCENT+"%; giữ chỗ "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút; chỉ đặt trong "+AppConstants.MAX_BOOKING_DAYS+" ngày tới, theo khung 60 phút tròn giờ. Khách hủy trước giờ chơi trên "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng; hủy sau khi cọc sẽ mất cọc. Chủ sân xác nhận tiền thực nhận.";}
+ public static String policyText(){return "Thanh toán trước 100% tiền sân; giữ chỗ "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút; chỉ đặt trong "+AppConstants.MAX_BOOKING_DAYS+" ngày tới, theo khung 60 phút tròn giờ. "+"Khách hủy trước giờ chơi từ "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng trở lên được hoàn "+AppConstants.REFUND_PERCENT+"% số đã trả, chủ sân chuyển hoàn trong "+AppConstants.REFUND_DEADLINE_HOURS+" giờ; hủy muộn hơn thì không hoàn. Chủ sân hủy thì hoàn toàn bộ."+" Chủ sân xác nhận tiền thực nhận.";}
  /** Sân Nhà how-to the assistant may quote: every rule here mirrors BookingService/AppConstants, not marketing copy. */
  public static String knowledgeText(){
   return "Chính sách: "+policyText()
    +"\nCách đặt: chọn sân, ngày và giờ trên trang sân (hoặc nhờ trợ lý lập phiếu), kiểm tra phiếu rồi bấm Xác nhận đặt sân. Cần tài khoản khách hàng đã xác thực email và có số điện thoại."
-   +"\nĐặt cọc: sau khi đặt, đơn ở trạng thái Chờ đặt cọc; trang đơn hiện mã QR chuyển khoản tới tài khoản của chủ sân với số tiền cọc và nội dung chuyển khoản. Chuyển xong thì bấm Tôi đã chuyển khoản cọc; đơn chuyển sang Chờ xác nhận cọc cho tới khi chủ sân xác nhận đã nhận."
-   +"\nGiữ chỗ: quá "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút chưa báo chuyển cọc thì đơn tự hủy và giờ được trả lại cho người khác."
-   +"\nHủy và hoàn cọc: khách tự hủy trên trang đơn khi còn hơn "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng trước giờ chơi; nếu đã cọc thì khách hủy sẽ mất cọc. Chủ sân hủy đơn thì chủ sân phải hoàn cọc cho khách. Sân Nhà không giữ tiền cọc."
+   +"\nThanh toán: sau khi đặt, đơn ở trạng thái Chờ thanh toán; trang đơn hiện mã QR chuyển khoản tới tài khoản của chủ sân với toàn bộ tiền sân và nội dung chuyển khoản. Chuyển xong thì bấm Tôi đã chuyển khoản; đơn chuyển sang Chờ xác nhận thanh toán cho tới khi chủ sân xác nhận đã nhận. Không phải trả thêm tại sân."
+   +"\nGiữ chỗ: quá "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút chưa báo đã chuyển khoản thì đơn tự hủy và giờ được trả lại cho người khác."
+   +"\nHủy và hoàn tiền: khách tự hủy trên trang đơn trước khi giờ chơi bắt đầu. Đơn đã thanh toán hủy trước giờ chơi từ "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng thì khách nhập tài khoản nhận hoàn tiền trên trang đơn và được hoàn "+AppConstants.REFUND_PERCENT+"%, chủ sân chuyển trong "+AppConstants.REFUND_DEADLINE_HOURS+" giờ; hủy muộn hơn thì không hoàn. Chủ sân hủy đơn thì hoàn toàn bộ. Sân Nhà không giữ tiền khách trả."
    +"\nĐăng ký chủ sân: dùng mục Dành cho chủ sân, đăng ký bằng email riêng, xác thực email, đồng ý điều khoản, chờ quản trị viên duyệt hồ sơ và đóng phí mở tài khoản nếu có; sau đó tự thêm địa điểm, sân và ghim vị trí Google Maps."
    +"\nHỗ trợ: hỏi chủ sân qua mục Nhắn chủ sân trong khung chat hoặc số điện thoại chủ sân trên trang đơn; vấn đề tài khoản/hồ sơ chủ sân liên hệ quản trị viên.";
  }

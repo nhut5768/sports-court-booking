@@ -183,7 +183,7 @@ class PlayMatchPaymentIntegrationTest {
   assertThat(page("/matches/new?booking="+slot.getId(),as(host))).contains("value=\"0123456789\"").contains("value=\"NGUYEN VAN AN\"").contains("<option value=\"MB\" selected=\"selected\">");
   matches.create(slot.getId(),host,"ANY",2,new BigDecimal("100000"),null,PlayMatchService.bank("MB","0123456789","NGUYEN VAN AN"));
   assertThat(matches.refundDue(matches.view(matches.get(id)),member(id,p1))).isFalse();
-  booking.cancel(slot.getId(),host);
+  booking.cancel(slot.getId(),host,BookingService.RefundAccount.of("MB","0123456789","NGUYEN VAN AN"));
   assertThat(matches.view(matches.get(id)).state()).isEqualTo("BOOKING_CANCELLED");
   matches.markRefunded(id,seat.getId(),host);
   assertThat(member(id,p1).getRefundedAt()).isNotNull();

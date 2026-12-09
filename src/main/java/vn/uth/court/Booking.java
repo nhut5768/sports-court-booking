@@ -58,6 +58,46 @@ public class Booking {
 
   // Đơn chờ cọc giữ khung giờ đến thời điểm này, quá hạn thì tự hủy
   private LocalDateTime holdUntil;
+  // Hoàn tiền khi đơn đã thanh toán bị hủy (xem V30)
+  @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
+  @Column(length = 20) private String refundStatus;
+  @Column(length = 20) private String refundBankCode;
+  @Column(length = 30) private String refundAccountNo;
+  @Column(length = 100) private String refundAccountName;
+  private LocalDateTime refundRequestedAt;
+  private LocalDateTime refundDueAt;
+  private LocalDateTime refundDoneAt;
+  public static final String REFUND_WAITING_ACCOUNT = "WAITING_ACCOUNT", REFUND_REQUESTED = "REQUESTED",
+      REFUND_DONE = "REFUNDED", REFUND_NOT_RECEIVED = "NOT_RECEIVED";
+  public BigDecimal getRefundAmount() { return refundAmount; }
+  public void setRefundAmount(BigDecimal v) { refundAmount = v; }
+  public String getRefundStatus() { return refundStatus; }
+  public void setRefundStatus(String v) { refundStatus = v; }
+  public String getRefundBankCode() { return refundBankCode; }
+  public String getRefundAccountNo() { return refundAccountNo; }
+  public String getRefundAccountName() { return refundAccountName; }
+  public void setRefundAccount(String bank, String number, String name) { refundBankCode = bank; refundAccountNo = number; refundAccountName = name; }
+  public LocalDateTime getRefundRequestedAt() { return refundRequestedAt; }
+  public void setRefundRequestedAt(LocalDateTime v) { refundRequestedAt = v; }
+  public LocalDateTime getRefundDueAt() { return refundDueAt; }
+  public void setRefundDueAt(LocalDateTime v) { refundDueAt = v; }
+  public LocalDateTime getRefundDoneAt() { return refundDoneAt; }
+  public void setRefundDoneAt(LocalDateTime v) { refundDoneAt = v; }
+  /** Chủ sân còn phải chuyển hoàn (hoặc khách còn phải nhập tài khoản nhận). */
+  public boolean refundOpen() { return REFUND_REQUESTED.equals(refundStatus) || REFUND_WAITING_ACCOUNT.equals(refundStatus); }
+  public boolean refundOverdue() { return REFUND_REQUESTED.equals(refundStatus) && refundDueAt != null && LocalDateTime.now(AppConstants.ZONE).isAfter(refundDueAt); }
+  /** Đơn trả trước toàn bộ tiền sân; đơn cũ chỉ cọc một phần. */
+  public boolean paidInFull() { return depositAmount != null && depositAmount.compareTo(amount) >= 0; }
+  public String refundLabel() {
+    if (refundStatus == null) return "";
+    return switch (refundStatus) {
+      case REFUND_WAITING_ACCOUNT -> "Chờ khách nhập tài khoản nhận hoàn tiền";
+      case REFUND_REQUESTED -> refundOverdue() ? "Quá hạn hoàn tiền" : "Chờ chủ sân hoàn tiền";
+      case REFUND_DONE -> "Đã hoàn tiền";
+      case REFUND_NOT_RECEIVED -> "Chủ sân báo chưa nhận được thanh toán";
+      default -> refundStatus;
+    };
+  }
 
   public Long getId() {
     return id;
@@ -202,9 +242,9 @@ public class Booking {
 
   public String statusLabel() {
     return switch (status) {
-      case "PENDING_DEPOSIT" -> "Chờ đặt cọc";
-      case "DEPOSIT_SENT" -> "Chờ xác nhận cọc";
-      case "CONFIRMED" -> depositAmount == null ? "Đã xác nhận" : "Đã cọc";
+      case "PENDING_DEPOSIT" -> paidInFull() ? "Chờ thanh toán" : "Chờ đặt cọc";
+      case "DEPOSIT_SENT" -> paidInFull() ? "Chờ xác nhận thanh toán" : "Chờ xác nhận cọc";
+      case "CONFIRMED" -> depositAmount == null ? "Đã xác nhận" : paidInFull() ? "Đã thanh toán" : "Đã cọc";
       case "CANCELLED" -> "Đã hủy";
       case "COMPLETED" -> "Hoàn tất / đã thu";
       default -> status;

@@ -21,12 +21,12 @@ public class CourtAssistantService {
   public Reply answer(JsonNode intent,Long ownerId) {
     String action = text(intent,"action");
     if ("cancel_help".equals(action)) return new Reply(
-        "Để hủy: đăng nhập → Lịch của tôi → mở đơn → chọn Hủy và xác nhận. Khách chỉ được hủy trước giờ chơi trên "
-        + AppConstants.CUSTOMER_CANCEL_HOURS + " tiếng. Nếu khách hủy đơn đã trả cọc, tiền cọc bị giữ lại. "
+        "Để hủy: đăng nhập → Lịch của tôi → mở đơn → chọn Hủy, nhập tài khoản nhận hoàn tiền nếu đã thanh toán. "
+        + "Khách hủy trước giờ chơi từ "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng trở lên được hoàn "+AppConstants.REFUND_PERCENT+"% số đã trả, chủ sân chuyển hoàn trong "+AppConstants.REFUND_DEADLINE_HOURS+" giờ; hủy muộn hơn thì không hoàn. Chủ sân hủy thì hoàn toàn bộ." + " "
         + "Trợ lý không tự hủy đơn hoặc xử lý hoàn tiền.", List.of(new Link("Mở lịch của tôi","/bookings")));
     if ("booking_help".equals(action)) return new Reply(
         "Chọn sân → chọn ngày và khung giờ còn trống → kiểm tra giá → xác nhận trên trang đặt sân. "
-        + "Đặt cọc " + AppConstants.DEPOSIT_PERCENT + "% theo hướng dẫn, chủ sân xác nhận thanh toán. "
+        + "Thanh toán 100% tiền sân qua mã QR, chủ sân xác nhận đã nhận tiền. "
         + "Trợ lý chỉ hướng dẫn, không tự đặt sân hay thanh toán.", List.of(new Link("Tìm sân","/")));
     if (!"search".equals(action)) return new Reply(
         "Tôi hỗ trợ tìm sân, xem giá và lịch trống, hướng dẫn đặt hoặc hủy sân. Bạn muốn chơi môn gì, ở khu vực nào, ngày nào và lúc mấy giờ?",List.of());

@@ -38,10 +38,13 @@ public class AssistantOrderService {
  @Transactional(readOnly=true) public Orders details(String actor,long id){var a=customer(actor,false);return new Orders("Thông tin đơn của bạn từ hệ thống.",List.of(view(own(id,a))));}
  private Cancellation preview(List<Booking> group,Account a){
   for(var b:group)if(!b.getCustomer().getId().equals(a.getId()))throw new AccessDeniedException("Đơn không thuộc khách đang đăng nhập.");
-  var first=group.getFirst();boolean allowed=group.stream().allMatch(b->b.isActive()&&b.getPlayDate().atTime(b.getStartHour(),0).isAfter(booking.now().plusHours(AppConstants.CUSTOMER_CANCEL_HOURS)));
+  var first=group.getFirst();boolean started=!group.stream().allMatch(b->b.isActive()&&b.getPlayDate().atTime(b.getStartHour(),0).isAfter(booking.now()));
+  // Hủy đơn đã thanh toán mà còn được hoàn cần tài khoản ngân hàng: làm trên trang đơn, không qua trợ lý.
+  boolean needsAccount=!started&&group.stream().anyMatch(booking::refundableNow);boolean allowed=!started&&!needsAccount;
   BigDecimal atRisk=group.stream().filter(Booking::depositPaid).map(b->b.getDepositAmount()==null?BigDecimal.ZERO:b.getDepositAmount()).reduce(BigDecimal.ZERO,BigDecimal::add);
-  String consequence=!allowed?"Đơn không còn được khách hủy: phải đang hoạt động và trước từng giờ chơi trên "+AppConstants.CUSTOMER_CANCEL_HOURS+" tiếng.":
-      "Hủy toàn bộ "+group.size()+" khung giờ, giải phóng chỗ. "+(atRisk.signum()>0?"Bạn đã báo chuyển cọc; theo chính sách tiền cọc bị giữ lại: "+atRisk.toPlainString()+"đ. Không có hoàn tiền tự động.":"Hệ thống chưa ghi nhận bạn báo chuyển cọc; tiền cọc bị giữ lại theo dữ liệu hiện tại là 0đ. Đây không phải xác nhận tình trạng chuyển khoản ngoài hệ thống.");
+  String consequence=started?"Đơn không còn được khách hủy: phải đang hoạt động và trước giờ chơi."
+      :needsAccount?"Đơn đã thanh toán và còn được hoàn "+AppConstants.REFUND_PERCENT+"% ("+BookingService.refundFor(atRisk).toPlainString()+"đ). Hãy mở trang đơn để hủy và nhập tài khoản nhận hoàn tiền."
+      :"Hủy toàn bộ "+group.size()+" khung giờ, giải phóng chỗ. "+(atRisk.signum()>0?"Bạn đã báo chuyển khoản và còn dưới "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng trước giờ chơi; theo chính sách không được hoàn: "+atRisk.toPlainString()+"đ.":"Hệ thống chưa ghi nhận bạn báo chuyển khoản nên không có khoản hoàn. Đây không phải xác nhận tình trạng chuyển khoản ngoài hệ thống.");
   String snapshot=group.stream().map(b->b.getId()+":"+b.getStatus()+":"+b.getPlayDate()+":"+b.getStartHour()+":"+b.getAmount()+":"+b.getDepositAmount()+":"+b.getDepositSentAt()+":"+b.getDepositConfirmedAt()).collect(java.util.stream.Collectors.joining("|"));
   return new Cancellation(first.getId(),group.stream().map(Booking::getId).toList(),first.getCourt().getName(),first.getPlayDate().toString(),group.stream().map(Booking::getStartHour).toList(),booking.groupAmount(group),atRisk,allowed,consequence,snapshot);
  }

@@ -101,7 +101,7 @@ class MultiCourtIntegrationTest {
     PriceRule r=new PriceRule();r.setCourt(first);r.setStartHour(18);r.setEndHour(20);r.setPrice(new BigDecimal("185000"));prices.saveAndFlush(r);
     String key=token();var rows=service.bookHours(first.getId(),day,List.of(18,10),guest,key);
     assertThat(rows).extracting(Booking::getStartHour).containsExactly(10,18);
-    assertThat(service.groupAmount(rows)).isEqualByComparingTo("286000");assertThat(service.groupDeposit(rows)).isEqualByComparingTo("144000");
+    assertThat(service.groupAmount(rows)).isEqualByComparingTo("286000");assertThat(service.groupDeposit(rows)).isEqualByComparingTo("286000");
     assertThat(rows.get(0).getHoldUntil()).isEqualTo(service.now().plusMinutes(10));assertThat(rows.get(1).getHoldUntil()).isEqualTo(rows.get(0).getHoldUntil());
     assertThat(service.bookHours(first.getId(),day,List.of(10,18),guest,key)).extracting(Booking::getId).containsExactlyElementsOf(rows.stream().map(Booking::getId).toList());
     assertThat(bookings.count()).isEqualTo(2);
@@ -126,7 +126,7 @@ class MultiCourtIntegrationTest {
     service.confirmDeposit(id,owner);var confirmed=read(rows.get(0)).getDepositConfirmedAt();service.confirmDeposit(id,owner);
     assertThat(read(rows.get(0)).getDepositConfirmedAt()).isEqualTo(confirmed);
     assertThat(service.group(read(rows.get(0)))).allMatch(b -> b.getStatus().equals("CONFIRMED"));
-    assertThat(service.groupQr(read(rows.get(0)),rows)).contains("amount=102000");
+    assertThat(service.groupQr(read(rows.get(0)),rows)).contains("amount=202000");
   }
   @Test void expiryReleasesWholeGroupWithoutPageVisitAndRetryDoesNotRenew(){
     var rows=book(List.of(10,11,12));service.commit(rows.get(0).getId(),guest);
@@ -203,7 +203,7 @@ class MultiCourtIntegrationTest {
   }
   @Test void dashboardFiltersDoNotCombineVenuesOrAddHeldDepositTwice()throws Exception{
     bank();var rows=book(List.of(10,11));service.commit(rows.get(0).getId(),guest);service.reportDeposit(rows.get(0).getId(),guest);service.confirmDeposit(rows.get(0).getId(),owner);
-    var report=service.revenueReport(owner.getId(),day,day,null,first.getVenue().getId(),"CONFIRMED");assertThat(report.revenue()).isZero();assertThat(report.heldDeposits()).isEqualByComparingTo("102000");
+    var report=service.revenueReport(owner.getId(),day,day,null,first.getVenue().getId(),"CONFIRMED");assertThat(report.revenue()).isZero();assertThat(report.heldDeposits()).isEqualByComparingTo("202000");
     Court elsewhere=service.saveCourt(null,form("Sân khác",1),owner,List.of());
     assertThat(service.revenueReport(owner.getId(),day,day,null,elsewhere.getVenue().getId(),"").received()).isZero();
     mvc.perform(get("/owner").with(user(owner.getEmail()).roles("OWNER")).param("venueId",elsewhere.getVenue().getId().toString()).param("courtId",first.getId().toString())).andExpect(status().isBadRequest());

@@ -72,7 +72,7 @@ public class BookingController {
           "success",
           "Đã giữ khung giờ cho đơn #"
               + b.getId()
-              + ". Xác nhận chắc chắn đến sân rồi chuyển cọc 50% để hoàn tất đặt sân.");
+              + ". Xác nhận chắc chắn đến sân rồi thanh toán toàn bộ tiền sân để hoàn tất đặt sân.");
       return "redirect:/bookings/" + b.getId();
     } catch (IllegalArgumentException | org.springframework.dao.DataIntegrityViolationException e) {
       r.addFlashAttribute("selectedHours",hours==null?(hour==null?java.util.List.of():java.util.List.of(hour)):hours);
@@ -118,6 +118,12 @@ public class BookingController {
     m.addAttribute("bankName", AppConstants.BANKS.get(b.getCourt().getOwner().getBankCode()));
     m.addAttribute("review", reviews.forBooking(id).orElse(null));
     m.addAttribute("ownerView", false);
+    m.addAttribute("banks", AppConstants.BANKS);
+    m.addAttribute("refundableNow", service.refundableNow(b));
+    m.addAttribute("refundCutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
+    m.addAttribute("refundPreview", BookingService.refundFor(service.groupDeposit(members)));
+    m.addAttribute("groupRefund", members.stream().map(Booking::getRefundAmount).filter(java.util.Objects::nonNull).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
+    m.addAttribute("viewerAccount", viewer);
     // Kèo giao lưu: the existing match of this booking group, or whether the customer may open one.
     m.addAttribute("playMatch", matches.forBooking(b).orElse(null));
     m.addAttribute("matchProblem", matches.hostProblem(b, viewer));
@@ -144,7 +150,7 @@ public class BookingController {
   String commit(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try {
       service.commit(id, accounts.current(p.getName()));
-      r.addFlashAttribute("success", "Đã xác nhận đến sân. Quét mã QR để chuyển cọc 50%.");
+      r.addFlashAttribute("success", "Đã xác nhận đến sân. Quét mã QR để thanh toán.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -155,7 +161,7 @@ public class BookingController {
   String reportDeposit(@PathVariable Long id, Principal p, RedirectAttributes r) {
     try {
       service.reportDeposit(id, accounts.current(p.getName()));
-      r.addFlashAttribute("success", "Đã báo chuyển cọc. Chủ sân sẽ kiểm tra và xác nhận.");
+      r.addFlashAttribute("success", "Đã báo chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
@@ -163,14 +169,31 @@ public class BookingController {
   }
 
   @PostMapping("/bookings/{id}/cancel")
-  String cancel(@PathVariable Long id, Principal p, RedirectAttributes r) {
+  String cancel(@PathVariable Long id, Principal p, RedirectAttributes r,
+      @RequestParam(required = false) String refundBank, @RequestParam(required = false) String refundAccountNo,
+      @RequestParam(required = false) String refundAccountName) {
     try {
-      Booking b = service.cancel(id, accounts.current(p.getName()));
+      var to = BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName);
+      Booking b = service.cancel(id, accounts.current(p.getName()), to);
       r.addFlashAttribute(
           "success",
-          b.getDepositForfeited()
-              ? "Đã hủy đơn. Tiền cọc không được hoàn lại theo chính sách."
+          Booking.REFUND_REQUESTED.equals(b.getRefundStatus())
+              ? "Đã hủy đơn. Yêu cầu hoàn tiền đã gửi tới chủ sân, chủ sân hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ."
+              : b.getDepositForfeited()
+              ? "Đã hủy đơn. Hủy trong vòng " + AppConstants.REFUND_CUTOFF_HOURS + " tiếng trước giờ chơi nên không được hoàn tiền."
               : "Đã hủy đơn và trả lại khung giờ.");
+    } catch (IllegalArgumentException e) {
+      r.addFlashAttribute("error", e.getMessage());
+    }
+    return "redirect:/bookings/" + id;
+  }
+
+  @PostMapping("/bookings/{id}/refund-account")
+  String refundAccount(@PathVariable Long id, Principal p, RedirectAttributes r, @RequestParam(required = false) String refundBank,
+      @RequestParam(required = false) String refundAccountNo, @RequestParam(required = false) String refundAccountName) {
+    try {
+      service.provideRefundAccount(id, accounts.current(p.getName()), BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName));
+      r.addFlashAttribute("success", "Đã gửi tài khoản nhận hoàn tiền. Chủ sân hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ.");
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }

@@ -2,7 +2,7 @@
   const choices=[...document.querySelectorAll('input[form="multi-hours"][name="hours"]')];
   const summary=document.getElementById('multi-summary'),submit=document.getElementById('multi-submit');
   const money=n=>new Intl.NumberFormat('vi-VN').format(n)+' VNĐ';
-  function update(){const selected=choices.filter(c=>c.checked);const total=selected.reduce((s,c)=>s+Number(c.dataset.price),0);const deposit=selected.reduce((s,c)=>s+Math.min(Number(c.dataset.price),Math.ceil(Number(c.dataset.price)*.5/1000)*1000),0);if(summary)summary.textContent=selected.length?`${selected.length} giờ · Tổng ${money(total)} · Cọc ${money(deposit)}`:'Chưa chọn giờ';if(submit)submit.disabled=!selected.length;}
+  function update(){const selected=choices.filter(c=>c.checked);const total=selected.reduce((s,c)=>s+Number(c.dataset.price),0);const deposit=selected.reduce((s,c)=>s+Math.min(Number(c.dataset.price),Number(c.dataset.price)),0);if(summary)summary.textContent=selected.length?`${selected.length} giờ · Tổng ${money(total)} · Thanh toán ${money(deposit)}`:'Chưa chọn giờ';if(submit)submit.disabled=!selected.length;}
   choices.forEach(c=>c.addEventListener('change',update));
   const date=document.getElementById('date');
   const key='san-nha-hours:'+location.pathname+':'+(date?.value||'');

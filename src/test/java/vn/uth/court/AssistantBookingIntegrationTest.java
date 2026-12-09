@@ -259,7 +259,7 @@ class AssistantBookingIntegrationTest {
  @Test void explicitConfirmationCreatesGroupQrAndRetryReturnsSameIds()throws Exception{
   String token=quote();assertThat(bookings.count()).isZero();
   var first=body(confirm(token,guest).andExpect(status().isOk()).andExpect(jsonPath("$.code").value("BOOKED")));
-  assertThat(first.at("/receipt/total").asInt()).isEqualTo(300000);assertThat(first.at("/receipt/deposit").asInt()).isEqualTo(150000);
+  assertThat(first.at("/receipt/total").asInt()).isEqualTo(300000);assertThat(first.at("/receipt/deposit").asInt()).isEqualTo(300000);
   assertThat(first.at("/receipt/qrUrl").asText()).startsWith("https://img.vietqr.io/image/");
   var again=body(confirm(token,guest).andExpect(status().isOk()));assertThat(again.path("receipt")).isEqualTo(first.path("receipt"));
   assertThat(bookings.count()).isEqualTo(2);assertThat(bookings.findAll()).allSatisfy(b->{assertThat(b.getStatus()).isEqualTo("PENDING_DEPOSIT");assertThat(b.getCommittedAt()).isNotNull();assertThat(b.getDepositSentAt()).isNull();});
@@ -289,10 +289,10 @@ class AssistantBookingIntegrationTest {
   var rule=prices.findByCourtIdOrderByStartHourAsc(court.getId()).getFirst();rule.setPrice(new BigDecimal("100000"));prices.saveAndFlush(rule);
   confirm(token,guest).andExpect(jsonPath("$.code").value("RECONFIRM")).andExpect(jsonPath("$.quote.details.total").value(300000));assertThat(bookings.count()).isZero();
  }
- @Test void depositIsRoundedPerHourUsingTheExistingBookingRule()throws Exception{
+ @Test void paymentIsTheFullPriceUsingTheExistingBookingRule()throws Exception{
   court.setPrice(new BigDecimal("113000"));courts.saveAndFlush(court);var rule=prices.findByCourtIdOrderByStartHourAsc(court.getId()).getFirst();rule.setPrice(new BigDecimal("173000"));prices.saveAndFlush(rule);
-  String token=quote();var stored=quotes.findById(token).orElseThrow();assertThat(json.readTree(stored.snapshot).path("deposit").asInt()).isEqualTo(144000);
-  confirm(token,guest).andExpect(jsonPath("$.receipt.total").value(286000)).andExpect(jsonPath("$.receipt.deposit").value(144000));
+  String token=quote();var stored=quotes.findById(token).orElseThrow();assertThat(json.readTree(stored.snapshot).path("deposit").asInt()).isEqualTo(286000);
+  confirm(token,guest).andExpect(jsonPath("$.receipt.total").value(286000)).andExpect(jsonPath("$.receipt.deposit").value(286000));
  }
  @Test void failedSecondInsertRollsBackWholeGroupAndInvalidatesQuote()throws Exception{
   String token=quote();var writes=new java.util.concurrent.atomic.AtomicInteger();

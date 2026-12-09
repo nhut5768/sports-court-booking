@@ -157,19 +157,19 @@
         </form>
       </section>
 
-      <!-- Tài khoản nhận cọc của chủ sân -->
+      <!-- Tài khoản nhận thanh toán của chủ sân -->
       <section class="surface mt-4"
                id="bank"
                th:if="${account.role == 'OWNER'}">
-        <p class="eyebrow text-green">NHẬN CỌC 50%</p>
-        <h2>Tài khoản nhận cọc</h2>
+        <p class="eyebrow text-green">NHẬN THANH TOÁN</p>
+        <h2>Tài khoản nhận thanh toán</h2>
         <p class="muted">
           Chọn một trong hai cách. Nếu có ảnh QR tải lên, khách sẽ thấy ảnh đó.
         </p>
 
         <h3 class="h6 mt-4">Cách 1 · Tải ảnh QR có sẵn (MoMo, ngân hàng…)</h3>
         <p class="muted small">
-          Khách quét ảnh này và tự nhập số tiền cọc, nội dung
+          Khách quét ảnh này và tự nhập số tiền, nội dung
           <code>SANNHA &lt;mã đơn&gt;</code> được hiển thị bên cạnh.
         </p>
 
@@ -177,10 +177,10 @@
           <img th:src="@{/payment-qr/{id}/{name}(id=${account.id},name=${account.paymentQr})}"
                width="160"
                height="160"
-               alt="Ảnh QR nhận cọc hiện tại">
+               alt="Ảnh QR nhận thanh toán hiện tại">
           <form th:action="@{/account/payment-qr/delete}"
                 method="post"
-                onsubmit="return confirm('Xóa ảnh QR nhận cọc?');">
+                onsubmit="return confirm('Xóa ảnh QR nhận thanh toán?');">
             <button class="btn btn-outline-danger btn-sm" type="submit">Xóa ảnh QR</button>
           </form>
         </div>
@@ -208,7 +208,7 @@
 
         <h3 class="h6 mt-4">Cách 2 · Tạo VietQR từ tài khoản ngân hàng</h3>
         <p class="muted small">
-          Mã QR tự điền sẵn số tiền cọc và nội dung chuyển khoản.
+          Mã QR tự điền sẵn số tiền và nội dung chuyển khoản.
         </p>
 
         <form class="row g-3"
@@ -258,15 +258,15 @@
           </div>
           <div class="col-12">
             <button class="btn btn-primary" type="submit">
-              Lưu tài khoản nhận cọc
+              Lưu tài khoản nhận thanh toán
             </button>
           </div>
         </form>
 
         <p class="account-readonly-note"
            th:if="${!account.canReceiveDeposit()}">
-          Bạn chưa có tài khoản nhận cọc.
-          Khách sẽ không thấy mã QR chuyển cọc cho đến khi bạn cập nhật.
+          Bạn chưa có tài khoản nhận thanh toán.
+          Khách sẽ không thấy mã QR thanh toán cho đến khi bạn cập nhật.
         </p>
       </section>
 

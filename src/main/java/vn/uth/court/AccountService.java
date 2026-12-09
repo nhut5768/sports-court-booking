@@ -87,7 +87,7 @@ public class AccountService {
   public void updatePaymentQr(String email, MultipartFile file) {
     Account a = lockedCurrent(email);
     if (!a.isOwner()) {
-      throw new IllegalArgumentException("Chỉ chủ sân cần mã QR nhận cọc.");
+      throw new IllegalArgumentException("Chỉ chủ sân cần mã QR nhận thanh toán.");
     }
     ImageStorageService.StoredImage stored = storage.save(file);
     storage.writePaymentQr(a.getId(), stored.storedName(), file);
@@ -165,7 +165,7 @@ public class AccountService {
   public void updateBank(String email, String bankCode, String accountNo, String accountName) {
     Account a = lockedCurrent(email);
     if (!a.isOwner()) {
-      throw new IllegalArgumentException("Chỉ chủ sân cần tài khoản nhận cọc.");
+      throw new IllegalArgumentException("Chỉ chủ sân cần tài khoản nhận thanh toán.");
     }
     String code = bankCode == null ? "" : bankCode.trim();
     String no = accountNo == null ? "" : accountNo.replaceAll("\\s", "");
