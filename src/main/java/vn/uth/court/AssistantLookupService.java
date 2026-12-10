@@ -24,10 +24,13 @@ public class AssistantLookupService {
  public static String knowledgeText(){
   return "Chính sách: "+policyText()
    +"\nCách đặt: chọn sân, ngày và giờ trên trang sân (hoặc nhờ trợ lý lập phiếu), kiểm tra phiếu rồi bấm Xác nhận đặt sân. Cần tài khoản khách hàng đã xác thực email và có số điện thoại."
-   +"\nThanh toán: sau khi đặt, đơn ở trạng thái Chờ thanh toán; trang đơn hiện mã QR chuyển khoản tới tài khoản của chủ sân với toàn bộ tiền sân và nội dung chuyển khoản. Chuyển xong thì bấm Tôi đã chuyển khoản; đơn chuyển sang Chờ xác nhận thanh toán cho tới khi chủ sân xác nhận đã nhận. Không phải trả thêm tại sân."
+   +"\nThanh toán: sau khi đặt, đơn ở trạng thái Chờ thanh toán; trang đơn hiện mã QR chuyển khoản tới tài khoản của chủ sân với toàn bộ tiền sân và nội dung chuyển khoản. Nếu chủ sân bật xác nhận tự động, chuyển đúng số tiền và nội dung thì đơn được xác nhận sau vài giây, trang đơn tự cập nhật, không cần bấm nút. Nếu chưa bật, chuyển xong thì bấm Tôi đã chuyển khoản; đơn chuyển sang Chờ xác nhận thanh toán cho tới khi chủ sân xác nhận đã nhận. Chuyển thiếu hoặc sai nội dung thì không tự xác nhận, liên hệ chủ sân. Không phải trả thêm tại sân."
    +"\nGiữ chỗ: quá "+AppConstants.DEPOSIT_HOLD_MINUTES+" phút chưa báo đã chuyển khoản thì đơn tự hủy và giờ được trả lại cho người khác."
    +"\nHủy và hoàn tiền: khách tự hủy trên trang đơn trước khi giờ chơi bắt đầu. Đơn đã thanh toán hủy trước giờ chơi từ "+AppConstants.REFUND_CUTOFF_HOURS+" tiếng thì khách nhập tài khoản nhận hoàn tiền trên trang đơn và được hoàn "+AppConstants.REFUND_PERCENT+"%, chủ sân chuyển trong "+AppConstants.REFUND_DEADLINE_HOURS+" giờ; hủy muộn hơn thì không hoàn. Chủ sân hủy đơn thì hoàn toàn bộ. Sân Nhà không giữ tiền khách trả."
    +"\nĐăng ký chủ sân: dùng mục Dành cho chủ sân, đăng ký bằng email riêng, xác thực email, đồng ý điều khoản, nộp ảnh hai mặt căn cước và giấy phép kinh doanh, chờ quản trị viên duyệt hồ sơ rồi thanh toán phí duy trì tài khoản tháng đầu (phí duy trì thu hằng tháng); sau đó tự thêm địa điểm, sân và ghim vị trí Google Maps."
+   +"\nTài khoản: bấm Đăng ký, điền thông tin rồi nhập mã OTP 6 số gửi qua email ngay trên trang đăng ký; hoặc bấm Đăng nhập bằng Google (tạo tài khoản khách hàng). Nếu quên mật khẩu, bấm Quên mật khẩu ở trang đăng nhập, nhận mã qua email để đặt mật khẩu mới. Đặt sân cần thêm số điện thoại trong hồ sơ."
+   +"\nỨng dụng điện thoại: bản Android tải tại trang sannha.site/app; chưa có bản iOS, người dùng iPhone dùng website trên trình duyệt."
+   +"\nKèo giao lưu: chủ sân mở kèo; khách giữ chỗ trong kèo rồi chuyển phần tiền sân của mình cho chủ kèo; khách không tự mở kèo."
    +"\nHỗ trợ: hỏi chủ sân qua mục Nhắn chủ sân trong khung chat hoặc số điện thoại chủ sân trên trang đơn; vấn đề tài khoản/hồ sơ chủ sân liên hệ quản trị viên.";
  }
  /** Personalisation that may reach the model: given name and the latest order summary. Never email, phone, IDs or money. */

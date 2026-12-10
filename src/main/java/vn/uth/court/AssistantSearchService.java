@@ -38,11 +38,20 @@ public class AssistantSearchService {
   s.codePoints().forEach(c->{if(Character.isDigit(c)&&(c<'0'||c>'9'))out.append((char)('0'+Character.digit(c,10)));else out.appendCodePoint(c);});
   return out.toString();
  }
+ private static final String SECRET_WORD="(?:\\botp\\b|ma xac thuc|ma bao mat|mat khau|password|api.?key|\\bsecret\\b|\\btoken\\b|\\bbearer\\b)";
+ private static final java.util.regex.Pattern SECRET_TOPIC=java.util.regex.Pattern.compile(SECRET_WORD);
+ /** Câu hỏi về OTP/mật khẩu (quên, không nhận được mã, đổi mật khẩu...) được gửi cho trợ lý; chính mã hay mật khẩu thì không. */
+ private static final java.util.regex.Pattern HELP_CUE=java.util.regex.Pattern.compile("\\?|\\b(?:quen|lay lai|dat lai|doi|khong nhan|chua nhan|khong thay|khong toi|lam sao|the nao|o dau|bao lau|het han|gui lai|nhap|la gi|can|phai)\\b");
+ /** Giá trị bí mật: "là/:/= ..." ngay sau từ khóa, dãy 4–8 chữ số, hoặc chuỗi lẫn chữ và số từ 6 ký tự. */
+ private static final java.util.regex.Pattern SECRET_VALUE=java.util.regex.Pattern.compile(SECRET_WORD+"(?:\\s++(?:cua|moi|cu)(?:\\s++\\w++){0,2})?\\s*+(?:\\bla\\b|[=:])\\s*+(?!gi\\b)\\S|(?<!\\d)\\d{4,8}(?!\\d)|\\b(?=[a-z]*+\\d)(?=\\d*+[a-z])[a-z0-9]{6,}+\\b");
+ static boolean sharesSecret(String normalized){
+  return SECRET_TOPIC.matcher(normalized).find()&&(SECRET_VALUE.matcher(normalized).find()||!HELP_CUE.matcher(normalized).find());
+ }
  public static String safeMessage(String raw){
   String n=normalized(asciiDigits(raw));
   if(n.matches("(?s).*(so tai khoan|ngan hang|bank account|iban|swift|so the|chu tai khoan).*"))
    throw new IllegalArgumentException("Không gửi thông tin ngân hàng trong chat tư vấn. Hãy xem hướng dẫn thanh toán trên đơn của bạn.");
-  if(n.matches("(?s).*(\\botp\\b|ma xac thuc|ma bao mat|mat khau|password|api.?key|\\bsecret\\b|\\btoken\\b|\\bbearer\\b).*")||(n.matches("\\d{4,8}")&&!n.matches("[1-9]\\d*000")))
+  if(sharesSecret(n)||(n.matches("\\d{4,8}")&&!n.matches("[1-9]\\d*000")))
    throw new IllegalArgumentException("Đừng gửi OTP, mật khẩu hoặc khóa API. Bạn chỉ cần cho biết môn, khu vực, ngày và giờ chơi.");
   return asciiDigits(raw)
       .replaceAll("(?i)https?://\\S+","[ẩn liên kết]")

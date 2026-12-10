@@ -67,6 +67,8 @@ class AiIntentClientTest {
     var result=new AiIntentClient(json,"test-key","gemini-test",endpoint).converse(List.of(json.valueToTree(Map.of("role","user","parts",List.of(Map.of("text","Mình muốn tìm hiểu sân"))))),"2026-11-30",true,false,10000);
     assertThat(result.calls()).hasSize(1);assertThat(result.content().toString()).contains("opaque-signature");assertThat(captured.get().at("/toolConfig/functionCallingConfig/mode").asText()).isEqualTo("ANY");assertThat(captured.get().at("/tools/0/functionDeclarations").size()).isEqualTo(3);
     assertThat(captured.get().toString()).doesNotContain("test-key","execute_sql");
+    var system=captured.get().at("/systemInstruction/parts/0/text").asText();
+    assertThat(system).contains("Thời gian tại Việt Nam: 2026-11-30","Thủ Đức","Gò Vấp","theo bảng ngày ở trên","Kiến thức chung về các môn thể thao","đăng nhập Google");
   }
   @Test void productionEndpointOnlyTargetsGemini() {
     assertThat(AiIntentClient.geminiEndpoint("gemini-3.5-flash-lite").toString())

@@ -35,6 +35,16 @@ class AssistantPrivacyScrubTest {
   }
 
   @org.junit.jupiter.api.Test
+  void questionsAboutOtpOrPasswordsReachTheAssistantButTheSecretsDoNot() {
+    for (String ask : java.util.List.of("Quên mật khẩu thì làm sao?", "Tôi không nhận được mã OTP", "Mã OTP có hiệu lực bao lâu", "Đổi mật khẩu ở đâu", "mật khẩu mới là gì?", "Đăng nhập Google có cần mật khẩu không")) {
+      org.junit.jupiter.api.Assertions.assertEquals(ask, AssistantSearchService.safeMessage(ask));
+    }
+    for (String secret : java.util.List.of("OTP 123456", "mã otp của tôi là 482913", "mật khẩu của tôi là hoa", "mật khẩu: sunflower", "password=abc", "Quên mật khẩu, mật khẩu cũ là Abc12345?", "mật khẩu private-fixture", "api key là sk-abc", "token xyz")) {
+      org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> AssistantSearchService.safeMessage(secret), secret);
+    }
+  }
+
+  @org.junit.jupiter.api.Test
   void adversarialLongInputIsScrubbedQuickly() {
     for (String bad : java.util.List.of("a".repeat(999), "a ".repeat(499), "0 ".repeat(499), "x@".repeat(499), "a at b dot ".repeat(90))) {
       org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofMillis(500), () -> AssistantSearchService.safeMessage(bad));

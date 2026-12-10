@@ -200,4 +200,10 @@ class AssistantConversationIntegrationTest {
   doReturn(new AiIntentClient.ChatTurn(json.valueToTree(Map.of("role","model","parts",List.of(Map.of("functionCall",call)))),List.of(call),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
   say("Tìm giúp mình vài nơi").andExpect(status().isBadGateway());verify(ai,times(3)).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());assertThat(bookings.count()).isEqualTo(7);
  }
+ @Test void theModelSeesTodaysWeekdayTheTimeAndTheNextSevenDays()throws Exception{
+  say("Tối mai 19h còn sân cầu lông không?").andExpect(status().isOk());
+  var when=org.mockito.ArgumentCaptor.forClass(String.class);
+  verify(ai,atLeastOnce()).converse(anyList(),when.capture(),anyBoolean(),anyBoolean(),anyLong());
+  assertThat(when.getValue()).startsWith("thứ Ba 2026-11-24, bây giờ 00:30.").contains("mai thứ Tư 2026-11-25","mốt thứ Năm 2026-11-26","thứ Bảy 2026-11-28","thứ Ba 2026-12-01.");
+ }
 }

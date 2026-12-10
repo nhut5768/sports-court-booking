@@ -17,6 +17,23 @@ public class CourtAssistantService {
     this.courts = courts; this.booking = booking;
   }
   public String today() { return booking.today().toString(); }
+  /** Thứ, ngày, giờ hiện tại và bảng 7 ngày tới kèm thứ: để mô hình quy "mai", "thứ 7 này", "tối nay" về đúng ngày mà không hỏi lại. */
+  public String timeContext() {
+    var now = booking.now(); var day = now.toLocalDate();
+    var out = new StringBuilder(weekday(day)).append(' ').append(day)
+        .append(String.format(Locale.ROOT, ", bây giờ %02d:%02d. Các ngày tới: ", now.getHour(), now.getMinute()));
+    for (int i = 1; i <= 7; i++) {
+      var next = day.plusDays(i);
+      out.append(i == 1 ? "mai " : i == 2 ? "mốt " : "").append(weekday(next)).append(' ').append(next).append(i < 7 ? "; " : ".");
+    }
+    return out.toString();
+  }
+  static String weekday(LocalDate day) {
+    return switch (day.getDayOfWeek()) {
+      case MONDAY -> "thứ Hai"; case TUESDAY -> "thứ Ba"; case WEDNESDAY -> "thứ Tư"; case THURSDAY -> "thứ Năm";
+      case FRIDAY -> "thứ Sáu"; case SATURDAY -> "thứ Bảy"; case SUNDAY -> "Chủ nhật";
+    };
+  }
   public Reply answer(JsonNode intent) { return answer(intent,null); }
   public Reply answer(JsonNode intent,Long ownerId) {
     String action = text(intent,"action");

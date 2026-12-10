@@ -196,6 +196,10 @@ class AssistantBookingIntegrationTest {
   message("Chính sách của hệ thống là gì").andExpect(jsonPath("$.links[0].url").value("/policies/booking"));
   mvc.perform(get("/policies/booking")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString(AssistantLookupService.policyText())));
  }
+ @Test void policyKnowledgeCoversAccountsTheAppAndAutomaticPaymentConfirmation(){
+  assertThat(AssistantLookupService.knowledgeText()).contains("mã OTP 6 số","Đăng nhập bằng Google","Quên mật khẩu","sannha.site/app","chưa có bản iOS","xác nhận tự động","Tôi đã chuyển khoản","chủ sân mở kèo"); // Kiến thức này đi qua bộ lọc riêng tư trước khi tới AI: không được bị ẩn vì nhắc tới OTP/mật khẩu.
+  assertThat(AssistantSearchService.safeMessage(AssistantLookupService.knowledgeText())).contains("Quên mật khẩu","mã OTP 6 số","xác nhận tự động");
+ }
  @Test void relativeDateUsesVietnamMidnightAndRejectsPastHours()throws Exception{
   assertThat(booking.today()).isEqualTo(LocalDate.of(2026,11,24));intent.put("date",booking.today().plusDays(1).toString());
   message("Tìm giúp tôi ngày mai").andExpect(jsonPath("$.options[0].date").value("2026-11-25"));
