@@ -397,6 +397,10 @@
             <button class="btn btn-outline-danger" type="submit">Chưa nhận được</button>
           </form>
         </div>
+        <p class="auto-pay-hint" th:if="${ownerTasks != null and ownerTasks.autoPayOff}">
+          Không muốn đối chiếu và bấm tay? <a th:href="@{/owner/payments}">Bật xác nhận tiền tự động (SePay)</a>:
+          khách chuyển đúng số tiền và nội dung là đơn tự xác nhận sau vài giây.
+        </p>
       </section>
 
       <!-- Đánh giá sau khi hoàn tất -->
