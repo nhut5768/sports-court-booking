@@ -37,7 +37,7 @@ class AssistantIntegrationTest {
   @BeforeEach void setup() throws Exception {
     when(ai.available()).thenReturn(true);
     intent=json.readTree("{\"action\":\"search\",\"sport\":\"Cầu lông\",\"area\":\"Thủ Đức\",\"date\":\""+booking.today().plusDays(1)+"\",\"hour\":19,\"minPrice\":null,\"maxPrice\":null}");
-    doReturn(clarification()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    doReturn(clarification()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     Account owner=new Account();owner.setName("Private Owner");owner.setEmail("assistant-owner@test.vn");owner.setPassword("unused");owner.setRole("OWNER");TestOwnerTerms.accept(owner);accounts.saveAndFlush(owner);
     court=new Court();court.setName("Sân dữ liệu thật");court.setSport("Cầu lông");court.setArea("Thủ Đức");court.setAddress("Địa chỉ công khai");court.setPrice(new BigDecimal("120000"));court.setMinPrice(new BigDecimal("120000"));court.setOpenHour(6);court.setCloseHour(23);court.setActive(true);court.setOwner(owner);courts.saveAndFlush(court);
   }
@@ -82,13 +82,13 @@ class AssistantIntegrationTest {
   @Test void missingKeyAndProviderFailureHaveSafeMessages() throws Exception {
     when(ai.available()).thenReturn(false);
     mvc.perform(post("/api/assistant/messages").with(csrf()).contentType("application/json").content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("chưa cấu hình")));
-    when(ai.available()).thenReturn(true);doThrow(new AiUnavailableException()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    when(ai.available()).thenReturn(true);doThrow(new AiUnavailableException()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     mvc.perform(post("/api/assistant/messages").with(csrf()).contentType("application/json").content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}")).andExpect(status().isServiceUnavailable());
   }
   @Test void boundedServerHistoryAndRateLimitSurviveReset() throws Exception {
     var session=new MockHttpSession();
     for(int i=0;i<8;i++) mvc.perform(post("/api/assistant/messages").session(session).with(csrf()).contentType("application/json").content(json.writeValueAsString(Map.of("message","Yêu cầu lần "+i+": tìm giúp tôi sân","requestId",UUID.randomUUID().toString())))).andExpect(status().isOk());
-    var captor=org.mockito.ArgumentCaptor.forClass(List.class);verify(ai,times(8)).converse(captor.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    var captor=org.mockito.ArgumentCaptor.forClass(List.class);verify(ai,times(8)).converse(captor.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     assertThat(captor.getAllValues()).allSatisfy(value->assertThat(value.size()).isLessThanOrEqualTo(9));
     mvc.perform(delete("/api/assistant/history").session(session).with(csrf())).andExpect(status().isNoContent());
     mvc.perform(post("/api/assistant/messages").session(session).with(csrf()).contentType("application/json").content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}")).andExpect(status().isTooManyRequests());
@@ -97,18 +97,18 @@ class AssistantIntegrationTest {
   @org.junit.jupiter.params.provider.CsvSource({"AUTHENTICATION,503","PERMISSION,503","MODEL,503","REQUEST,502",
       "QUOTA,429","TIMEOUT,504","CONNECTION,503","UPSTREAM,502"})
   void exposesDistinctSafeProviderCodes(AiUnavailableException.Reason reason,int status)throws Exception {
-    doThrow(new AiUnavailableException(reason)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    doThrow(new AiUnavailableException(reason)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     var response=mvc.perform(post("/api/assistant/messages").with(csrf()).contentType("application/json")
         .content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}"))
         .andExpect(status().is(status)).andExpect(jsonPath("$.code").value(reason.name()));
     if(status==429)response.andExpect(header().string("Retry-After","60"));
   }
   @Test void backendFailureIsSeparateAndDoesNotExposePrivateExceptionMessage()throws Exception {
-    doThrow(new IllegalStateException("private-fixture-key-and-data")).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    doThrow(new IllegalStateException("private-fixture-key-and-data")).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     mvc.perform(post("/api/assistant/messages").with(csrf()).contentType("application/json").content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}"))
         .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("BACKEND"))
         .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("private-fixture-key-and-data"))));
-    doReturn(clarification()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+    doReturn(clarification()).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
     mvc.perform(post("/api/assistant/messages").with(csrf()).contentType("application/json").content("{\"message\":\"Giúp tôi tìm sân phù hợp\"}"))
         .andExpect(status().isOk());
   }

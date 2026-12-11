@@ -61,7 +61,7 @@ class AssistantContextIntegrationTest {
   court=court("Sân con 1",6,23);second=court("Sân con 2",6,23);
   tomorrow=booking.today().plusDays(1).toString();intent=json.createObjectNode();
   when(ai.available()).thenReturn(true);
-  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong())).thenAnswer(inv->{
+  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean())).thenAnswer(inv->{
    List<JsonNode> content=inv.getArgument(0);
    if((boolean)inv.getArgument(2)){
     sentContext=content.getLast().at("/parts/0/text").asText();

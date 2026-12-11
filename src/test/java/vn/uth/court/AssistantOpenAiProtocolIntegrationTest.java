@@ -30,7 +30,7 @@ class AssistantOpenAiProtocolIntegrationTest extends AssistantConversationIntegr
    });wire.start();
    var realClient=new AiIntentClient(json,new OpenAiCompatibleChatProvider("fixture-key","mock-model","http://127.0.0.1:"+wire.getAddress().getPort()+"/v1","json_object","max_tokens"));
    doAnswer(inv->{List<JsonNode> contents=inv.getArgument(0);sent.add(new ArrayList<>(contents));return realClient.converse(contents,inv.getArgument(1),inv.getArgument(2),inv.getArgument(3),inv.getArgument(4));})
-       .when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+       .when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   }catch(Exception ex){throw new IllegalStateException("Mock protocol server failed",ex);}
  }
  @AfterEach void stopWire(){if(wire!=null)wire.stop(0);}

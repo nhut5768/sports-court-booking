@@ -263,7 +263,7 @@ class PlayMatchIntegrationTest {
   long id=open(4);
   var intent=json.createObjectNode().put("action","matches").put("sport","Cầu lông").put("area","Thủ Đức").put("date",tomorrow.toString());
   when(ai.available()).thenReturn(true);
-  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong())).thenAnswer(inv->{
+  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean())).thenAnswer(inv->{
    List<JsonNode> content=inv.getArgument(0);
    if((boolean)inv.getArgument(2)){
     var call=json.valueToTree(Map.of("name","assistant_tool","args",intent.deepCopy()));

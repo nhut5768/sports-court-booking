@@ -349,7 +349,7 @@ public class AssistantController {
  }
  @PostMapping("/messages") public ResponseEntity<?> message(@Valid @RequestBody Message input,HttpSession session,Principal principal){
   var s=state(session);if(!s.busy.compareAndSet(false,true))return error(429,"BUSY","Tin trước đang xử lý. Vui lòng đợi.",s);
-  boolean acquired=false,pending=false;String key=null,hash=null;
+  boolean acquired=false,pending=false,onFallback=false;String key=null,hash=null;
   try{
    expire(s);String safe=AssistantSearchService.safeMessage(input.message().trim());Long suppliedOrder=null;
    // Privacy extraction only: the LLM still decides the intent; ownership is checked by the order service.
@@ -358,7 +358,7 @@ public class AssistantController {
    hash=fingerprint("message:"+(principal==null?"anonymous":principal.getName())+":"+input.pageCourtId()+":"+input.message());key=input.requestId()==null?"implicit:"+hash:input.requestId();
    var prior=replay(s,key,hash,true);if(prior!=null)return prior;
    if(s.cooldownUntil>System.currentTimeMillis())return error(429,"AI_COOLDOWN","AI đang tạm chờ. Ngữ cảnh đã được giữ; bạn có thể thử lại sau.",s);
-   if(!ai.available())return aiError(new AiUnavailableException(ai.configurationReason()==null?AiUnavailableException.Reason.CONFIGURATION:ai.configurationReason()),s);
+   if(!ai.available()&&!ai.fallbackConfigured())return aiError(new AiUnavailableException(ai.configurationReason()==null?AiUnavailableException.Reason.CONFIGURATION:ai.configurationReason()),s);
    long now=System.currentTimeMillis();if(now-s.window>=60000){s.window=now;s.requests=0;}
    if(++s.requests>8||!globalPermit(now))return error(429,"RATE_LIMIT","Đã đạt giới hạn yêu cầu. Vui lòng chờ một phút.",s);
    if(!(acquired=concurrent.tryAcquire()))return error(429,"BUSY","Trợ lý đang bận. Vui lòng thử lại sau.",s);
@@ -378,15 +378,20 @@ public class AssistantController {
    }
    var display=flow.empty();long deadline=System.currentTimeMillis()+55000;int totalTokens=0;
    boolean retried=false;String clock=courts.timeContext();
+   // Nhà cung cấp chính đang tạm dừng (hết hạn mức/lỗi): cả câu hỏi dùng Gemini dự phòng. Không đổi nhà cung cấp giữa các vòng gọi công cụ.
+   onFallback=ai.preferFallback();
    for(int round=0;round<3;round++){
-    boolean first=round==0,finishOnly=round==2||(round>0&&ai.structuredFinalAfterTool());
+    boolean first=round==0,finishOnly=round==2||(round>0&&ai.structuredFinalAfterTool(onFallback));
     s.aiCalls.incrementAndGet();pending=true;AiIntentClient.ChatTurn turn;
-    try{turn=ai.converse(contents,clock,first,finishOnly,deadline-System.currentTimeMillis());}
+    try{turn=ai.converse(contents,clock,first,finishOnly,deadline-System.currentTimeMillis(),onFallback);}
     catch(AiUnavailableException ex){
      // Mô hình trả sai định dạng (vd. Groq tool_use_failed): thử lại đúng một lần trong cùng câu hỏi.
-     if(ex.reason()!=AiUnavailableException.Reason.INVALID_RESPONSE||retried)throw ex;
-     retried=true;s.failed.incrementAndGet();s.aiCalls.incrementAndGet();
-     turn=ai.converse(contents,clock,first,finishOnly,deadline-System.currentTimeMillis());
+     // Vòng đầu nhà cung cấp chính lỗi (hết hạn mức, quá tải, hết giờ): chưa có phần riêng của nhà cung cấp nào nên chuyển cả câu hỏi sang dự phòng.
+     if(first&&!onFallback&&ai.canFallBack(ex.reason()))onFallback=true;
+     else if(ex.reason()!=AiUnavailableException.Reason.INVALID_RESPONSE||retried)throw ex;
+     else retried=true;
+     s.failed.incrementAndGet();s.aiCalls.incrementAndGet();
+     turn=ai.converse(contents,clock,first,finishOnly,deadline-System.currentTimeMillis(),onFallback);
     }
     pending=false;s.succeeded.incrementAndGet();s.tokens.addAndGet(turn.tokens());
     totalTokens+=turn.tokens();if(totalTokens>12000)throw new AiUnavailableException(AiUnavailableException.Reason.INCOMPLETE);
@@ -425,7 +430,9 @@ public class AssistantController {
   }catch(AiUnavailableException ex){log.warn("Assistant completion failed: stage={} code={}",pending?"PROVIDER":"OUTPUT_VALIDATION",ex.reason());if(pending)s.failed.incrementAndGet();var limit=ex.providerLimit();long waitSeconds=limit==null?60:Math.max(60,limit.retryAfterSeconds()>0?limit.retryAfterSeconds():(limit.scope().contains("DAY")?86400:60));
    // Cool down only after a provider-side failure; a rejected model output must not lock the customer out of an immediate retry.
    // Đầu ra sai của mô hình (kể cả sau khi đã thử lại) không phải nhà cung cấp quá tải: không khóa khách.
-   if((pending&&ex.reason()!=AiUnavailableException.Reason.INVALID_RESPONSE)||limit!=null)s.cooldownUntil=System.currentTimeMillis()+waitSeconds*1000;var result=aiError(ex,s);((ObjectNode)result.getBody()).put("aiInvoked",acquired);return key==null?result:remember(s,key,hash,result,true);}
+   // Nhà cung cấp chính lỗi giữa chừng nhưng dự phòng sẵn sàng: câu sau đi thẳng sang dự phòng, không khóa khách.
+   boolean fallbackReady=!onFallback&&ai.preferFallback();
+   if(!fallbackReady&&((pending&&ex.reason()!=AiUnavailableException.Reason.INVALID_RESPONSE)||limit!=null))s.cooldownUntil=System.currentTimeMillis()+waitSeconds*1000;var result=aiError(ex,s);((ObjectNode)result.getBody()).put("aiInvoked",acquired);return key==null?result:remember(s,key,hash,result,true);}
   catch(org.springframework.security.access.AccessDeniedException|org.springframework.web.server.ResponseStatusException|IllegalArgumentException ex){throw ex;}
   catch(RuntimeException ex){if(pending)s.failed.incrementAndGet();log.error("Assistant backend failed: exception={}",ex.getClass().getSimpleName());return error(500,"BACKEND","Chưa xử lý được yêu cầu. Ngữ cảnh đã được giữ.",s);}
   finally{if(acquired)concurrent.release();s.busy.set(false);}
