@@ -22,6 +22,7 @@
     <tomcat.version>10.1.63</tomcat.version>
     <jackson-bom.version>2.21.9</jackson-bom.version>
     <log4j2.version>2.25.6</log4j2.version>
+    <commons-lang3.version>3.22.0</commons-lang3.version>
   </properties>
   <dependencyManagement>
     <dependencies>
