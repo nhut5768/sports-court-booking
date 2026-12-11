@@ -223,6 +223,21 @@ class AutoPaymentIntegrationTest {
   assertThat(page("/admin/revenue/charges/"+charge.getId(),admin)).contains("Tự xác nhận đã thu (SePay)");
  }
 
+ @Test void ownersWithoutTheConnectionAreRemindedWhereTheyConfirmByHand()throws Exception{
+  var group=booking.bookHours(court.getId(),tomorrow,List.of(18),p1,UUID.randomUUID().toString());
+  booking.commit(group.get(0).getId(),p1);booking.reportDeposit(group.get(0).getId(),p1);
+  long matchId=matches.createForOwner(owner,court.getId(),tomorrow,20,22,"ANY",4,null).getId();
+  // connected: no reminder next to "Đã nhận tiền"
+  assertThat(page("/owner/bookings/"+group.get(0).getId(),owner)).contains("Đã nhận tiền").doesNotContain("auto-pay-hint");
+  assertThat(page("/matches/"+matchId,owner)).doesNotContain("auto-pay-hint");
+  payments.revoke(PaymentHook.ownerScope(owner.getId()));
+  assertThat(page("/owner/bookings/"+group.get(0).getId(),owner)).contains("auto-pay-hint").contains("Bật xác nhận tiền tự động (SePay)").contains("href=\"/owner/payments\"");
+  assertThat(page("/matches/"+matchId,owner)).contains("auto-pay-hint").contains("href=\"/owner/payments\"");
+  // customers never see the owner's reminder
+  assertThat(page("/bookings/"+group.get(0).getId(),p1)).doesNotContain("auto-pay-hint");
+  assertThat(page("/matches/"+matchId,p2)).doesNotContain("auto-pay-hint");
+ }
+
  @Test void ownersAndAdminTurnTheConnectionOnAndOff()throws Exception{
   payments.revoke(PaymentHook.ownerScope(owner.getId()));
   assertThat(page("/owner/payments",owner)).contains("Đang tắt").contains("Bật: tạo khóa kết nối").contains("/api/sepay/webhook").contains("Loại giao dịch: <strong>Tất cả</strong>");

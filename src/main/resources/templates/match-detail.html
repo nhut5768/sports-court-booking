@@ -125,6 +125,10 @@
 
   <section class="surface match-members" aria-labelledby="members-title">
     <h2 id="members-title" th:text="${host} ? 'Người chơi và thanh toán' : 'Người chơi đã tham gia'"></h2>
+    <p class="auto-pay-hint" th:if="${hostAutoPayOff}">
+      Không muốn đối chiếu và bấm “Đã nhận tiền” cho từng người? <a th:href="@{/owner/payments}">Bật xác nhận tiền tự động (SePay)</a>:
+      người chơi chuyển đúng số tiền và nội dung là tự vào kèo.
+    </p>
     <p class="muted" th:if="${#lists.isEmpty(members)}">Chưa có ai.</p>
     <ul th:if="${!#lists.isEmpty(members)}">
       <li th:each="p : ${members}">

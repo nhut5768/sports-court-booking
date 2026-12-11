@@ -229,6 +229,8 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
 .deposit-amount { color:var(--green); font-size:1.3rem; }
 .deposit-warning { padding:16px; border:1px solid #edd59a; border-left:4px solid #c59427; border-radius:10px; background:#fff8e8; color:var(--warning); font-size:.86rem; }
 .deposit-owner-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.auto-pay-hint { margin:12px 0 0; padding:10px 12px; border-radius:10px; background:#eef8f3; color:#24443a; font-size:.88rem; }
+.auto-pay-hint a { font-weight:600; }
 .deposit-alert { display:flex; flex-direction:column; gap:5px; padding:20px; border:1px solid #e9d39b; border-radius:12px; background:#fff8e8; color:var(--warning); margin-bottom:24px; }
 .deposit-alert:hover { color:#69400d; }
 .deposit-alert span { font-size:.83rem; }

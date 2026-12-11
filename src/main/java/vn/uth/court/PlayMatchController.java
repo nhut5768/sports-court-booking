@@ -87,6 +87,8 @@ public class PlayMatchController {
     m.addAttribute("membership", membership);
     m.addAttribute("payment", service.payment(match, membership));
     m.addAttribute("autoPay", membership != null && autoPayments.enabledFor(match.getHost().getId()));
+    // Chủ kèo chưa bật SePay (đã có tài khoản nhận tiền): gợi ý ngay chỗ phải xác nhận tay.
+    m.addAttribute("hostAutoPayOff", host && match.getHost().canReceiveDeposit() && !autoPayments.enabledFor(match.getHost().getId()));
     m.addAttribute("refundable", refundable);
     m.addAttribute("leaveRefund", membership == null ? PlayMatchService.leaveRefund(match) : PlayMatchService.leaveRefund(match, membership));
     m.addAttribute("maxGuests", Math.max(0, Math.min(PlayMatchService.MAX_GUESTS, match.remaining() - 1)));
