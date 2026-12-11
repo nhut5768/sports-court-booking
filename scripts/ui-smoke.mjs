@@ -16,7 +16,8 @@ if(!fs.existsSync(out))throw Error('First run Maven tests with -DsanNha.uiSnapsh
 const pages=fs.readdirSync(out).filter(p=>p.endsWith('.html'));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
- const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ // Templates link content-versioned assets (app-<md5>.css); serve the source file they were built from.
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/-[0-9a-f]{32}(\.[a-z0-9]+)$/,'$1');
  // This fixture image belongs only to UI tests, never to production templates.
  const file=pathname.startsWith('/media/courts/')?path.join(root,'src/main/resources/static/images/hero-court.png'):
   pathname.endsWith('.html')?path.join(out,path.basename(pathname)):path.join(root,'src/main/resources/static',pathname);
@@ -75,7 +76,7 @@ try {
  const filter=await evaluate(`(() => {const d=document.querySelector('.search-disclosure');d.querySelector('summary').click();const collapsed=!d.open;d.querySelector('summary').click();document.querySelector('.nav-toggle-label').click();return {collapsed,expanded:d.open,menuVisible:getComputedStyle(document.querySelector('.nav-links')).display!=='none'};})()`);
  if(!filter.collapsed||!filter.expanded||!filter.menuVisible)issues.push({interaction:'mobile-filter-and-menu',filter});
  await goto('owner.html');
- const sidebar=await evaluate(`(() => {const d=document.querySelector('.owner-navigation');d.querySelector('summary').click();return !d.open;})()`);
+ const sidebar=await evaluate(`(async () => {const open=document.querySelector('[data-workspace-open]'),nav=document.getElementById('workspace-nav');open.click();await new Promise(r=>setTimeout(r,400));const shown=getComputedStyle(nav).visibility==='visible'&&open.getAttribute('aria-expanded')==='true';document.querySelector('.workspace-close').click();await new Promise(r=>setTimeout(r,400));return shown&&open.getAttribute('aria-expanded')==='false';})()`);
  if(!sidebar)issues.push({interaction:'mobile-sidebar'});
  await goto('detail.html');
  const gallery=await evaluate(`(() => {document.querySelector('[data-gallery]').click();const d=document.querySelector('dialog');const open=d.open;d.querySelector('button').click();return open&&!d.open;})()`);
@@ -94,12 +95,13 @@ try {
   return {first,busy,duplicateBlocked,restored,cancelPreserved};
  })()`);
  if(Object.values(submit).some(v=>!v))issues.push({interaction:'submit-and-cancel',submit});
- const motion=await evaluate(`(async()=>{const button=document.querySelector('.btn');const label=button.textContent;button.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:10,clientY:10}));const ripple=!!button.querySelector('.sn-button-ripple');await new Promise(resolve=>setTimeout(resolve,650));return {ripple,cleaned:!button.querySelector('.sn-button-ripple'),labelPreserved:label===button.textContent};})()`);
+ // Content never waits for an animation: nothing on the page may be left transparent or off-screen by the motion layer.
+ const motion=await evaluate(`(()=>{const hidden=[...document.querySelectorAll('main *')].filter(e=>e.getClientRects().length&&getComputedStyle(e).opacity==='0').length;return {noHiddenContent:hidden===0,backToTop:!!document.querySelector('.sn-back-top'),noSnow:!document.querySelector('.sn-season-canvas')};})()`);
  if(Object.values(motion).some(value=>!value))issues.push({interaction:'button-motion',motion});
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  const reduced=await evaluate(`getComputedStyle(document.documentElement).scrollBehavior==='auto'`);
  if(!reduced)issues.push({interaction:'reduced-motion'});
- const reducedMotion=await evaluate(`(()=>{const button=document.querySelector('.btn');button.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));return !button.querySelector('.sn-button-ripple');})()`);
+ const reducedMotion=await evaluate(`getComputedStyle(document.querySelector('.btn')).transitionDuration.split(',').every(d=>parseFloat(d)===0)`);
  if(!reducedMotion)issues.push({interaction:'reduced-button-motion'});
  fs.writeFileSync(path.join(out,'browser-report.json'),JSON.stringify({pages:pages.length,viewportChecks:results.length,issues,jsErrors,interactions:{filter,sidebar,gallery,copied,submit,motion,reduced,reducedMotion},results},null,2));
  console.log(JSON.stringify({pages:pages.length,viewportChecks:results.length,issues,jsErrors,interactions:{filter,sidebar,gallery,copied,submit,motion,reduced,reducedMotion}},null,2));
