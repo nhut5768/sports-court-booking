@@ -57,7 +57,7 @@ class AssistantConversationIntegrationTest {
  void tool(String action){next=json.createObjectNode().put("action",action);}
  void protocol(){
   tool("catalog");when(ai.available()).thenReturn(true);sent.clear();
-  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong())).thenAnswer(inv->{
+  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean())).thenAnswer(inv->{
    List<JsonNode> content=inv.getArgument(0);sent.add(new ArrayList<>(content));
    if((boolean)inv.getArgument(2)){
     var call=json.valueToTree(Map.of("name","assistant_tool","args",next.deepCopy()));
@@ -119,7 +119,7 @@ class AssistantConversationIntegrationTest {
   mvc.perform(post("/api/assistant/messages").session(session).contentType("application/json").content("{\"message\":\"xin chào\"}")).andExpect(status().isForbidden());
  }
  @Test void providerFailureRetainsCriteriaAndHasNoMenuOrAutomaticRetry()throws Exception{
-  ratings();say("Tra điểm giúp mình");int before=sent.size();doThrow(new AiUnavailableException(AiUnavailableException.Reason.TIMEOUT)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  ratings();say("Tra điểm giúp mình");int before=sent.size();doThrow(new AiUnavailableException(AiUnavailableException.Reason.TIMEOUT)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Chỗ nào nữa?").andExpect(status().isGatewayTimeout()).andExpect(jsonPath("$.contextRetained").value(true)).andExpect(jsonPath("$.step").doesNotExist()).andExpect(jsonPath("$.options").doesNotExist());
   say("Vẫn chưa được sao?").andExpect(status().isTooManyRequests());assertThat(sent).hasSize(before);
   postJson("/tools",Map.of("action","catalog"),guest).andExpect(jsonPath("$.courts[0].area").value("Bình Thạnh"));
@@ -128,28 +128,45 @@ class AssistantConversationIntegrationTest {
   ratings();say("Tra điểm giúp mình").andExpect(jsonPath("$.usage.tokens").value(org.hamcrest.Matchers.greaterThan(0)));
   var help=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bạn đang tìm sân cầu lông ở Bình Thạnh.","kind","help")));
   var helpTurn=new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10);
-  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Lúc nãy mình hỏi gì?").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("help")).andExpect(jsonPath("$.usage.failed").value(1));
   // Hai lần liền vẫn sai: báo lỗi nhưng không khóa, câu sau được hỏi ngay
-  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doThrow(new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Nhắc lại giúp mình").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("INVALID_RESPONSE")).andExpect(jsonPath("$.usage.cooldownUntil").value(org.hamcrest.Matchers.nullValue()));
-  doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Nhắc lại giúp mình nhé").andExpect(status().isOk());
  }
  @Test void websiteHowToQuestionsGetTheWebsiteKnowledgeBeforeTheModelAnswers()throws Exception{
   var help=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bấm Quên mật khẩu ở trang đăng nhập, nhận mã qua email rồi đặt mật khẩu mới.","kind","help")));
   var contents=org.mockito.ArgumentCaptor.forClass(List.class);
-  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10)).when(ai).converse(contents.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10)).when(ai).converse(contents.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Quên mật khẩu thì làm sao?").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("help")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("nhận mã qua email")));
   String asked=((List<?>)contents.getValue()).getLast().toString();
   assertThat(asked).contains("Kiến thức website backend đã tra (data1","Nếu quên mật khẩu, bấm Quên mật khẩu","mã OTP 6 số","sannha.site/app");
   // Đã có dữ liệu tra sẵn thì câu trả lời được kiểm như mọi câu trả lời có bằng chứng: số tiền không có trong data1 bị từ chối.
   var invented=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Phí lấy lại mật khẩu là 50.000đ.","kind","help")));
-  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(invented),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(invented),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Lấy lại mật khẩu có mất phí không?").andExpect(status().isBadGateway());
   // Câu không liên quan cách dùng website không kèm kiến thức này: không tốn thêm token.
   protocol();ratings();say("Tìm sân cầu lông được đánh giá cao").andExpect(status().isOk());
   assertThat(sent.getFirst().getLast().toString()).doesNotContain("Kiến thức website backend đã tra");
+ }
+ @Test void whenTheMainProviderIsOutOfQuotaTheSameQuestionIsAnsweredByTheFallback()throws Exception{
+  var ask=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bạn muốn chơi môn gì và ở khu vực nào?","kind","clarification")));
+  var askTurn=new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(ask),null,List.of(),10);
+  var limit=new AiUnavailableException(AiUnavailableException.Reason.QUOTA,new AiUnavailableException.ProviderLimit("MINUTE",30));
+  doThrow(limit).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),eq(false));
+  doReturn(askTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),eq(true));
+  when(ai.canFallBack(AiUnavailableException.Reason.QUOTA)).thenReturn(true);
+  say("Mình muốn đặt sân").andExpect(status().isOk()).andExpect(jsonPath("$.message").value("Bạn muốn chơi môn gì và ở khu vực nào?"))
+   .andExpect(jsonPath("$.usage.failed").value(1)).andExpect(jsonPath("$.usage.cooldownUntil").value(org.hamcrest.Matchers.nullValue()));
+  // Nhà cung cấp chính đang tạm dừng: câu sau đi thẳng sang dự phòng, không gọi lại nhà cung cấp chính.
+  when(ai.preferFallback()).thenReturn(true);clearInvocations(ai);
+  say("Cầu lông ở Bình Thạnh").andExpect(status().isOk());
+  verify(ai,never()).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),eq(false));
+  // Không có dự phòng: hết hạn mức vẫn tạm khóa như trước.
+  when(ai.preferFallback()).thenReturn(false);when(ai.canFallBack(any())).thenReturn(false);
+  say("Thử lại nhé").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.usage.cooldownUntil").value(org.hamcrest.Matchers.notNullValue()));
  }
  @Test void onlyTheLastThreeExchangesAreSentAsHistory()throws Exception{
   for(int i=1;i<=5;i++){ratings();say("Tra điểm lần "+i).andExpect(status().isOk());}
@@ -159,10 +176,10 @@ class AssistantConversationIntegrationTest {
  @Test void rejectedModelOutputAllowsImmediateRetryWithoutCooldown()throws Exception{
   // An ungrounded price in a clarification is rejected by the backend (not a provider failure).
   var bad=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Sân rẻ nhất là 150.000 đồng, bạn chọn nhé?","kind","clarification")));
-  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(bad),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(bad),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Ngân sách 20.000").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("INVALID_RESPONSE")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Ngữ cảnh đã được giữ")));
   var good=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","20.000 đồng là cho cả buổi hay mỗi giờ?","kind","clarification")));
-  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(good),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(good),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("20.000").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("clarification"));
  }
  @Test void missingCitationFallsBackToFetchedDataButMoneyIsStillChecked(){
@@ -174,7 +191,7 @@ class AssistantConversationIntegrationTest {
  }
  @Test void ambiguousQuestionCanBeClarifiedByLlmWithoutBackendWizard()throws Exception{
   var call=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bạn muốn xem lịch sân nào và lúc mấy giờ?","kind","clarification")));
-  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(call),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(call),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Tối thì sao nhỉ?").andExpect(jsonPath("$.kind").value("clarification")).andExpect(jsonPath("$.step").doesNotExist());
  }
  @Test void inventedMoneyAndUnknownToolAreRejected()throws Exception{
@@ -212,13 +229,13 @@ class AssistantConversationIntegrationTest {
  }
  @Test void toolLoopStopsAfterThreeProviderRoundsWithoutCreatingAnyOrder()throws Exception{
   var call=json.valueToTree(Map.of("name","assistant_tool","args",Map.of("action","catalog","sport","Cầu lông")));
-  doReturn(new AiIntentClient.ChatTurn(json.valueToTree(Map.of("role","model","parts",List.of(Map.of("functionCall",call)))),List.of(call),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
-  say("Tìm giúp mình vài nơi").andExpect(status().isBadGateway());verify(ai,times(3)).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());assertThat(bookings.count()).isEqualTo(7);
+  doReturn(new AiIntentClient.ChatTurn(json.valueToTree(Map.of("role","model","parts",List.of(Map.of("functionCall",call)))),List.of(call),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
+  say("Tìm giúp mình vài nơi").andExpect(status().isBadGateway());verify(ai,times(3)).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());assertThat(bookings.count()).isEqualTo(7);
  }
  @Test void theModelSeesTodaysWeekdayTheTimeAndTheNextSevenDays()throws Exception{
   say("Tối mai 19h còn sân cầu lông không?").andExpect(status().isOk());
   var when=org.mockito.ArgumentCaptor.forClass(String.class);
-  verify(ai,atLeastOnce()).converse(anyList(),when.capture(),anyBoolean(),anyBoolean(),anyLong());
+  verify(ai,atLeastOnce()).converse(anyList(),when.capture(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   assertThat(when.getValue()).startsWith("thứ Ba 2026-11-24, bây giờ 00:30.").contains("mai thứ Tư 2026-11-25","mốt thứ Năm 2026-11-26","thứ Bảy 2026-11-28","thứ Ba 2026-12-01.");
  }
 }

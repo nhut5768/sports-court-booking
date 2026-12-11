@@ -16,24 +16,44 @@ public class AiIntentClient {
   public record ChatTurn(JsonNode content,List<JsonNode> calls,String answer,List<String> evidenceIds,int tokens) {}
   public record Turn(String role, String content) {}
   public record Status(boolean available,boolean keyConfigured,boolean modelConfigured,
-      String configurationCode,String lastCallCode,String message) {}
+      String configurationCode,String lastCallCode,String message,boolean fallbackConfigured) {}
   private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(AiIntentClient.class);
   private final ObjectMapper json;
   private final ChatProvider provider;
-  private final URI endpoint;
+  /** Gemini dự phòng khi nhà cung cấp chính (vd. Groq) hết hạn mức hoặc lỗi; null khi chưa cấu hình. */
+  private final ChatProvider fallback;
+  private volatile long primaryBlockedUntil;
   private final boolean modelConfigured;
   private volatile String lastCallCode="NOT_CHECKED";
   public record Diagnostic(String id,String model,String endpointHost,String mode,String stage,int httpStatus,String providerCode,String finishReason,String quotaScope,long retryAfterSeconds,
       List<String> functions,boolean signaturePresent,int promptTokens,int outputTokens,int thoughtTokens,int totalTokens,long elapsedMs,String result,String providerMessage,String requestShape) {}
   private final Deque<Diagnostic> callDiagnostics=new ArrayDeque<>();
   synchronized List<Diagnostic> diagnostics(){return List.copyOf(callDiagnostics);}
-  private synchronized void diagnostic(Diagnostic event){
+  private synchronized void diagnostic(String providerName,Diagnostic event){
     callDiagnostics.addLast(event);while(callDiagnostics.size()>24)callDiagnostics.removeFirst();
-    log.info("AI provider diagnostic: provider={} {}",provider.name(),event);
+    log.info("AI provider diagnostic: provider={} {}",providerName,event);
   }
-  private String modelName(){return provider.modelName();}
   public String providerName(){return provider.name();}
   public boolean structuredFinalAfterTool(){return provider.structuredFinalAfterTool();}
+  public boolean structuredFinalAfterTool(boolean useFallback){return lane(useFallback).structuredFinalAfterTool();}
+  private ChatProvider lane(boolean useFallback){return useFallback&&fallback!=null?fallback:provider;}
+  public boolean fallbackConfigured(){return fallback!=null;}
+  /** Nhà cung cấp chính vừa hết hạn mức hoặc lỗi: câu hỏi mới đi thẳng sang dự phòng cho tới hết thời gian chờ. */
+  public boolean preferFallback(){return fallback!=null&&System.currentTimeMillis()<primaryBlockedUntil;}
+  /** Lỗi phía nhà cung cấp chính mà dự phòng có thể thay thế. BUSY/BLOCKED là giới hạn của chính Sân Nhà, đổi nhà cung cấp không giúp gì. */
+  static boolean switchable(AiUnavailableException.Reason reason){
+    return switch(reason){case QUOTA,UPSTREAM,TIMEOUT,CONNECTION,AUTHENTICATION,PERMISSION,MODEL,REQUEST,CONFIGURATION,MISSING_KEY,INVALID_KEY,MISSING_MODEL,INVALID_MODEL->true;default->false;};
+  }
+  public boolean canFallBack(AiUnavailableException.Reason reason){return fallback!=null&&switchable(reason);}
+  private void blockPrimary(AiUnavailableException.Reason reason,String quotaScope,long retryAfterSeconds){
+    long seconds=switch(reason){
+      case QUOTA->Math.min(86400,Math.max(60,retryAfterSeconds>0?retryAfterSeconds:(quotaScope.contains("DAY")?3600:60)));
+      case AUTHENTICATION,PERMISSION,MODEL,CONFIGURATION,MISSING_KEY,INVALID_KEY,MISSING_MODEL,INVALID_MODEL->600;
+      default->60;
+    };
+    primaryBlockedUntil=System.currentTimeMillis()+seconds*1000;
+    log.warn("AI primary provider paused: code={} seconds={} fallback={}",reason.name(),seconds,fallback.name());
+  }
   private String safeProviderCode(String body){
     if(body==null||body.length()>65536)return "OVERSIZED_ERROR";
     try{var error=json.readTree(body).path("error");String value=error.path("status").asText();
@@ -64,18 +84,26 @@ public class AiIntentClient {
       @Value("${app.ai.provider:gemini}") String name,@Value("${app.ai.compatible.base-url:}") String baseUrl,
       @Value("${app.ai.compatible.model:}") String model,@Value("${app.ai.compatible.response-format:json_object}") String format,
       @Value("${app.ai.compatible.token-parameter:max_tokens}") String tokenParameter){
-    this(json,selectProvider(name,credentials.key(name),geminiModel,baseUrl,model,format,tokenParameter));
+    this(json,selectProvider(name,credentials.key(name),geminiModel,baseUrl,model,format,tokenParameter),selectFallback(name,credentials.key("gemini"),geminiModel));
+  }
+  /** Gemini dự phòng chỉ khi nhà cung cấp chính không phải Gemini và GEMINI_API_KEY + GEMINI_MODEL hợp lệ. */
+  private static ChatProvider selectFallback(String name,String geminiKey,String geminiModel){
+    if("gemini".equals(name))return null;
+    var gemini=new GeminiChatProvider(geminiKey,geminiModel,configuredEndpoint(geminiModel==null?null:geminiModel.strip()));
+    return gemini.configurationReason()==null?gemini:null;
   }
   private static ChatProvider selectProvider(String name,String key,String geminiModel,String base,String model,String format,String tokenParameter){
     if("gemini".equals(name))return new GeminiChatProvider(key,geminiModel,configuredEndpoint(geminiModel));
     if("openai-compatible".equals(name))return new OpenAiCompatibleChatProvider(key,model,base,format,tokenParameter);
     return new DisabledChatProvider();
   }
-  AiIntentClient(ObjectMapper json,ChatProvider provider){
+  AiIntentClient(ObjectMapper json,ChatProvider provider){this(json,provider,null);}
+  AiIntentClient(ObjectMapper json,ChatProvider provider,ChatProvider fallback){
     this.json = json;
-    this.provider=provider;this.endpoint=provider.endpoint();this.modelConfigured=provider.modelConfigured();
+    this.provider=provider;this.fallback=fallback;this.modelConfigured=provider.modelConfigured();
     log.info("AI configuration: provider={} keyPresent={} modelPresent={} code={}",provider.name(),
         provider.keyConfigured(),modelConfigured,configurationReason()==null?"READY":configurationReason().name());
+    log.info("AI fallback: {}",fallback==null?"none":fallback.name()+" model="+fallback.modelName());
   }
   static boolean validGeminiModel(String model) {
     return model != null && model.matches("gemini-[A-Za-z0-9.-]{1,70}");
@@ -102,7 +130,7 @@ public class AiIntentClient {
         : "NOT_CHECKED".equals(lastCallCode)||"OK".equals(lastCallCode)
             ? "AI đã được cấu hình. Gửi câu hỏi để nhận phản hồi."
             : new AiUnavailableException(AiUnavailableException.Reason.valueOf(lastCallCode)).getMessage();
-    return new Status(reason==null,provider.keyConfigured(),modelConfigured,reason==null?"READY":reason.name(),lastCallCode,message);
+    return new Status(reason==null,provider.keyConfigured(),modelConfigured,reason==null?"READY":reason.name(),lastCallCode,message,fallback!=null);
   }
   private AiUnavailableException failure(AiUnavailableException.Reason reason) {
     return failure(new AiUnavailableException(reason));
@@ -131,11 +159,11 @@ public class AiIntentClient {
     if(retryHeader!=null&&retryHeader.matches("\\d{1,5}"))seconds=Math.max(seconds,Long.parseLong(retryHeader));
     return new AiUnavailableException.ProviderLimit(account?"ACCOUNT":day?(minute?"MINUTE_AND_DAY":"DAY"):(minute?"MINUTE":"UNSPECIFIED"),Math.min(86400,seconds));
   }
-  private AiUnavailableException.Reason providerFailure(int status,String body) {
+  private AiUnavailableException.Reason providerFailure(ChatProvider source,int status,String body) {
     // Groq trả 400 tool_use_failed khi mô hình không gọi đúng hàm (ví dụ trả lời bằng văn bản dù bắt buộc gọi hàm):
     // đó là lỗi đầu ra của mô hình, không phải cấu hình sai, nên được xử lý như câu trả lời không hợp lệ.
     if(status==400&&body!=null&&body.length()<=65536)try{if("tool_use_failed".equals(json.readTree(body).path("error").path("code").asText()))return AiUnavailableException.Reason.INVALID_RESPONSE;}catch(Exception ignored){}
-    if(body!=null&&body.length()<=65536)try{var mapped=provider.failureReason(status,json.readTree(body));if(mapped!=null)return mapped;}catch(Exception ignored){}
+    if(body!=null&&body.length()<=65536)try{var mapped=source.failureReason(status,json.readTree(body));if(mapped!=null)return mapped;}catch(Exception ignored){}
     // Read structured ErrorInfo only. Never return/log message, metadata or the body.
     if(body!=null && body.length()<=65536)try {
       var root=json.readTree(body);
@@ -160,7 +188,12 @@ public class AiIntentClient {
 
   /** New conversational path. Legacy interpret remains for the optional owner-chat adapter only. */
   public ChatTurn converse(List<JsonNode> contents,String today,boolean first,boolean finishOnly,long remainingMillis){
-    if(!available())throw new AiUnavailableException(configurationReason());
+    return converse(contents,today,first,finishOnly,remainingMillis,false);
+  }
+  /** useFallback chọn nhà cung cấp cho cả câu hỏi; không đổi giữa các vòng gọi công cụ vì phần trả về mang dấu riêng của từng nhà cung cấp. */
+  public ChatTurn converse(List<JsonNode> contents,String today,boolean first,boolean finishOnly,long remainingMillis,boolean useFallback){
+    var p=lane(useFallback);
+    if(p.configurationReason()!=null)throw failure(p.configurationReason());
     if(!permit()||!slots.tryAcquire())throw failure(AiUnavailableException.Reason.BUSY);
     long started=System.nanoTime();String stage="BUILD_REQUEST",outcome="FAILED",providerCode="NONE",finishReason="NONE",providerMessage="",requestShape="";
     String callId=UUID.randomUUID().toString(),quotaScope="NONE";long retryAfterSeconds=0;int httpStatus=0,promptTokens=0,outputTokens=0,thoughtTokens=0,totalTokens=0;boolean signaturePresent=false;
@@ -210,26 +243,26 @@ public class AiIntentClient {
       var generation=new LinkedHashMap<String,Object>();generation.put("maxOutputTokens",first?1024:2048);
       if(finishOnly){generation.put("responseMimeType","application/json");generation.put("responseJsonSchema",Map.of("type","object","properties",Map.of("answer",Map.of("type","string","maxLength",4000),"evidenceIds",Map.of("type","array","items",Map.of("type","string"))),"required",List.of("answer","evidenceIds"),"additionalProperties",false));}
       body.put("generationConfig",generation);
-      var wireRequest=provider.encode(json.valueToTree(body),json);
-      if(provider.name().equals("openai-compatible")){var roles=new ArrayList<String>();for(var m:wireRequest.path("messages"))roles.add(m.path("role").asText());requestShape="roles="+roles+"; tools="+wireRequest.path("tools").size()+"; choice="+wireRequest.path("tool_choice").asText()+"; format="+wireRequest.path("response_format").path("type").asText("absent");}
+      var wireRequest=p.encode(json.valueToTree(body),json);
+      if(p.name().equals("openai-compatible")){var roles=new ArrayList<String>();for(var m:wireRequest.path("messages"))roles.add(m.path("role").asText());requestShape="roles="+roles+"; tools="+wireRequest.path("tools").size()+"; choice="+wireRequest.path("tool_choice").asText()+"; format="+wireRequest.path("response_format").path("type").asText("absent");}
       String payload=json.writeValueAsString(wireRequest);if(payload.getBytes(StandardCharsets.UTF_8).length>49152)throw new AiUnavailableException(AiUnavailableException.Reason.BLOCKED);
       if(remainingMillis<500)throw new AiUnavailableException(AiUnavailableException.Reason.TIMEOUT);
       var timeout=Duration.ofMillis(Math.min(25000,remainingMillis));
-      var request=provider.request(payload,timeout);
+      var request=p.request(payload,timeout);
       stage="HTTP_SEND";
       var response=http().send(request,HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
       httpStatus=response.statusCode();stage="HTTP_RESPONSE";
       if(httpStatus!=200)providerCode=safeProviderCode(response.body());
-      if(httpStatus!=200&&response.body().length()<=65536)try{providerMessage=provider.errorSummary(json.readTree(response.body()));}catch(Exception ignored){}
+      if(httpStatus!=200&&response.body().length()<=65536)try{providerMessage=p.errorSummary(json.readTree(response.body()));}catch(Exception ignored){}
       if(response.statusCode()!=200){
-        var reason=providerFailure(response.statusCode(),response.body());
+        var reason=providerFailure(p,response.statusCode(),response.body());
         if(reason==AiUnavailableException.Reason.QUOTA){var limit=providerLimit(response.body(),response.headers().firstValue("Retry-After").orElse(null));quotaScope=limit.scope();retryAfterSeconds=limit.retryAfterSeconds();throw new AiUnavailableException(reason,limit);}
         throw new AiUnavailableException(reason);
       }
       if(response.body().length()>131072)throw new AiUnavailableException(AiUnavailableException.Reason.INVALID_RESPONSE);
       stage="RESPONSE_JSON";
       var responseDocument=json.readTree(response.body());stage="PROVIDER_PROTOCOL";
-      var root=provider.decode(responseDocument,json);var candidate=root.path("candidates").path(0);String reason=candidate.path("finishReason").asText();
+      var root=p.decode(responseDocument,json);var candidate=root.path("candidates").path(0);String reason=candidate.path("finishReason").asText();
       finishReason=reason.matches("[A-Z_]{1,64}")?reason:"MISSING";stage="CANDIDATE";
       var usage=root.path("usageMetadata");promptTokens=usage.path("promptTokenCount").asInt();outputTokens=usage.path("candidatesTokenCount").asInt();thoughtTokens=usage.path("thoughtsTokenCount").asInt();totalTokens=usage.path("totalTokenCount").asInt();
       if(reason.equals("MAX_TOKENS"))throw new AiUnavailableException(AiUnavailableException.Reason.INCOMPLETE);
@@ -255,7 +288,8 @@ public class AiIntentClient {
     catch(InterruptedException ex){stage="INTERRUPTED";outcome="CONNECTION";Thread.currentThread().interrupt();throw failure(AiUnavailableException.Reason.CONNECTION);}
     catch(com.fasterxml.jackson.core.JsonProcessingException ex){outcome="INVALID_RESPONSE";throw failure(AiUnavailableException.Reason.INVALID_RESPONSE);}
     catch(Exception ex){outcome="CONNECTION";throw failure(AiUnavailableException.Reason.CONNECTION);}
-    finally{diagnostic(new Diagnostic(callId,modelName(),endpoint.getHost(),finishOnly?"NONE":"ANY",stage,httpStatus,providerCode,finishReason,quotaScope,retryAfterSeconds,List.copyOf(functionNames),signaturePresent,promptTokens,outputTokens,thoughtTokens,totalTokens,(System.nanoTime()-started)/1000000,outcome,providerMessage,requestShape));slots.release();}
+    finally{if(p==provider&&fallback!=null&&!"OK".equals(outcome)){AiUnavailableException.Reason failed=null;for(var r:AiUnavailableException.Reason.values())if(r.name().equals(outcome))failed=r;if(failed!=null&&switchable(failed))blockPrimary(failed,quotaScope,retryAfterSeconds);}
+      diagnostic(p.name(),new Diagnostic(callId,p.modelName(),p.endpoint()==null?"":p.endpoint().getHost(),finishOnly?"NONE":"ANY",stage,httpStatus,providerCode,finishReason,quotaScope,retryAfterSeconds,List.copyOf(functionNames),signaturePresent,promptTokens,outputTokens,thoughtTokens,totalTokens,(System.nanoTime()-started)/1000000,outcome,providerMessage,requestShape));slots.release();}
   }
 
   public JsonNode interpret(List<Turn> history, String message, String today) {
@@ -316,7 +350,7 @@ public class AiIntentClient {
       try { response = future.get(25,java.util.concurrent.TimeUnit.SECONDS); }
       finally { if (!future.isDone()) future.cancel(true); }
       if (response.statusCode() != 200) {
-        var reason=providerFailure(response.statusCode(),response.body());
+        var reason=providerFailure(provider,response.statusCode(),response.body());
         log.warn("AI provider rejected request: httpStatus={} code={}",response.statusCode(),reason.name());
         throw new AiUnavailableException(reason);
       }

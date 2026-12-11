@@ -120,6 +120,28 @@ class OpenAiCompatibleProviderTest {
   client().converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000);
   assertThat(requests.getLast().has("reasoning_effort")).isFalse();
  }
+ @Test void geminiFallbackAnswersWhileTheMainProviderIsRateLimited()throws Exception{
+  var geminiCalls=new java.util.concurrent.atomic.AtomicInteger();
+  server.createContext("/v1/chat/completions",exchange->{exchange.getRequestBody().readAllBytes();byte[] bytes=json.writeValueAsBytes(Map.of("error",Map.of("code","rate_limit_exceeded","message","private-provider-body")));exchange.getResponseHeaders().add("Retry-After","120");exchange.sendResponseHeaders(429,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();});
+  server.createContext("/v1beta/models/gemini-test:generateContent",exchange->{geminiCalls.incrementAndGet();assertThat(exchange.getRequestHeaders().getFirst("Authorization")).isNull();exchange.getRequestBody().readAllBytes();
+   var call=Map.of("name","assistant_tool","args",Map.of("action","catalog"));byte[] bytes=json.writeValueAsBytes(Map.of("candidates",List.of(Map.of("finishReason","STOP","content",Map.of("role","model","parts",List.of(Map.of("functionCall",call))))),"usageMetadata",Map.of("totalTokenCount",30)));
+   exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();});
+  server.start();
+  var gemini=new GeminiChatProvider("gemini-fixture-key","gemini-test",java.net.URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/v1beta/models/gemini-test:generateContent"));
+  var client=new AiIntentClient(json,new OpenAiCompatibleChatProvider("private-fixture-key","test/model",base,"json_object","max_tokens"),gemini);
+  assertThat(client.fallbackConfigured()).isTrue();assertThat(client.preferFallback()).isFalse();assertThat(client.status().fallbackConfigured()).isTrue();assertThat(client.status().toString()).doesNotContain("gemini-fixture-key");
+  var limited=catchThrowableOfType(()->client.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000),AiUnavailableException.class);
+  assertThat(limited.reason()).isEqualTo(AiUnavailableException.Reason.QUOTA);assertThat(client.canFallBack(limited.reason())).isTrue();
+  assertThat(client.preferFallback()).as("Groq báo chờ 120 giây: các câu sau đi thẳng sang Gemini").isTrue();
+  var answered=client.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000,true);
+  assertThat(answered.calls()).hasSize(1);assertThat(answered.calls().getFirst().path("name").asText()).isEqualTo("assistant_tool");assertThat(geminiCalls.get()).isEqualTo(1);
+  assertThat(client.diagnostics().getLast().model()).isEqualTo("gemini-test");
+  // Giới hạn của chính Sân Nhà (BUSY) hoặc nội dung bị chặn: đổi nhà cung cấp không giúp gì.
+  assertThat(client.canFallBack(AiUnavailableException.Reason.BUSY)).isFalse();assertThat(client.canFallBack(AiUnavailableException.Reason.BLOCKED)).isFalse();
+  // Không cấu hình dự phòng thì không có gì thay đổi.
+  var single=client();catchThrowableOfType(()->single.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000),AiUnavailableException.class);
+  assertThat(single.fallbackConfigured()).isFalse();assertThat(single.preferFallback()).isFalse();assertThat(single.canFallBack(AiUnavailableException.Reason.QUOTA)).isFalse();
+ }
  @Test void groqToolUseFailedIsAModelOutputErrorNotAConfigurationError(){
   respond(400,r->Map.of("error",Map.of("code","tool_use_failed","message","Tool choice is required, but model did not call a tool","type","invalid_request_error")));
   assertThatThrownBy(()->client().converse(List.of(text("user","Lúc nãy tôi hỏi gì?")),"2026-12-01",true,false,10000))

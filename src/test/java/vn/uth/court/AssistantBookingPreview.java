@@ -14,10 +14,10 @@ public class AssistantBookingPreview {
   @Bean @Primary @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.preview.real-ai",havingValue="false",matchIfMissing=true)
   AiIntentClient previewAi(ObjectMapper json){
    var ai=mock(AiIntentClient.class);when(ai.available()).thenReturn(true);
-   when(ai.status()).thenReturn(new AiIntentClient.Status(true,false,false,"LOCAL_MOCK","OK","Demo local: Gemini giả lập, không gọi API thật."));
+   when(ai.status()).thenReturn(new AiIntentClient.Status(true,false,false,"LOCAL_MOCK","OK","Demo local: Gemini giả lập, không gọi API thật.",false));
    // Fixed protocol sequence for reproducible UI verification only. It does not interpret text.
    var sequence=new java.util.concurrent.atomic.AtomicInteger();
-   when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong())).thenAnswer(inv->{
+   when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean())).thenAnswer(inv->{
     java.util.List<com.fasterxml.jackson.databind.JsonNode> content=inv.getArgument(0);
     if((boolean)inv.getArgument(2)){
      var args=json.createObjectNode();

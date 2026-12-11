@@ -61,7 +61,7 @@ class AssistantBookingIntegrationTest {
   var rule=new PriceRule();rule.setCourt(court);rule.setStartHour(19);rule.setEndHour(20);rule.setPrice(new BigDecimal("200000"));prices.saveAndFlush(rule);
   intent=json.createObjectNode().put("action","search").put("sport","Cầu lông").put("area","Thủ Đức").put("date",booking.today().plusDays(1).toString()).put("maxPrice",500000);
   intent.putArray("hours").add(18).add(19);when(ai.available()).thenReturn(true);when(ai.interpret(anyList(),anyString(),anyString())).thenAnswer(call->intent.deepCopy());
-  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong())).thenAnswer(inv->{
+  when(ai.converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean())).thenAnswer(inv->{
    List<com.fasterxml.jackson.databind.JsonNode> content=inv.getArgument(0);
    if((boolean)inv.getArgument(2)){
     var args=ai.interpret(List.of(),content.getLast().at("/parts/0/text").asText(),inv.getArgument(1));
@@ -385,7 +385,7 @@ class AssistantBookingIntegrationTest {
   confirm(quote.path("quote").path("token").asText(),guest).andExpect(jsonPath("$.code").value("BOOKED"));
  }
  @Test void explicitBackendControlsRemainAvailableWithoutGemini()throws Exception{
-  when(ai.available()).thenReturn(false);guided();String token=selectGuided();confirm(token,guest).andExpect(jsonPath("$.receipt.qrUrl").isNotEmpty());verify(ai,never()).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  when(ai.available()).thenReturn(false);guided();String token=selectGuided();confirm(token,guest).andExpect(jsonPath("$.receipt.qrUrl").isNotEmpty());verify(ai,never()).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
  }
  @Test void guidedValuesAreValidatedCsrfProtectedAndDoNotSkipMissingConditions()throws Exception{
   mvc.perform(post("/api/assistant/flow").session(session).contentType("application/json").content(json.writeValueAsString(Map.of("requestId",UUID.randomUUID().toString(),"action","start")))).andExpect(status().isForbidden());

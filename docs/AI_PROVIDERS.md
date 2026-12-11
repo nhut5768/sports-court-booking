@@ -19,6 +19,16 @@ Không có base URL/model mặc định trỏ một dịch vụ trả phí. Khô
 
 Đổi các biến cần khởi động lại tiến trình ứng dụng; không đổi provider giữa một vòng gọi công cụ.
 
+### Gemini dự phòng (từ 2026-12-11)
+
+Khi `CHAT_PROVIDER` không phải `gemini` mà `GEMINI_API_KEY` và `GEMINI_MODEL` hợp lệ, Gemini làm dự phòng cho nhà cung cấp chính (Groq). Không cần biến mới; `deploy/compose.yaml` đã truyền sẵn hai biến này. `GET /api/assistant/status` trả `fallbackConfigured` (không có key).
+
+- Mỗi câu hỏi chỉ dùng một provider cho mọi vòng: phần gọi công cụ mang ID/thought signature riêng của từng provider nên không chuyển giữa chừng.
+- Vòng đầu của nhà cung cấp chính lỗi `QUOTA`, `UPSTREAM`, `TIMEOUT`, `CONNECTION`, lỗi xác thực/model/request hoặc thiếu cấu hình: cả câu hỏi chạy lại trên Gemini. `BUSY` (giới hạn của Sân Nhà), `BLOCKED` và lỗi đầu ra mô hình không chuyển.
+- Nhà cung cấp chính bị tạm dừng: hết hạn mức theo `Retry-After` (tối thiểu 60 giây, quota ngày không gợi ý thì 1 giờ, tối đa 1 ngày); lỗi xác thực/model 10 phút; lỗi khác 60 giây. Trong thời gian đó câu hỏi mới đi thẳng sang Gemini.
+- Có dự phòng sẵn sàng thì lỗi của nhà cung cấp chính không khóa phiên chat của khách. Gemini cũng lỗi thì khóa tạm như trước.
+- Lịch sử gửi cho mô hình chỉ gồm văn bản, nên câu sau dùng provider khác vẫn giữ ngữ cảnh.
+
 `AiEnvironmentCredentials` đọc `System.getenv` cho cả hai provider. Không còn binding key từ `app.ai.gemini.api-key` hoặc property file. Test chỉ inject key giả qua test seam; production không có key mặc định. Model và các tùy chọn không phải bí mật vẫn được binding qua properties.
 
 Nhập key kín trong PowerShell riêng, không dán vào chat hoặc câu lệnh có giá trị key:
@@ -62,7 +72,7 @@ Controller, ngữ cảnh phiên, dữ liệu công khai/đánh giá, công cụ 
 
 UI dùng nhãn AI chung và `interpretedByAi`, trả tên provider nhưng không trả key. `interpretedByGemini` còn cho client cũ, chỉ đúng khi provider thực là Gemini.
 
-Giữ giới hạn ba vòng và tối đa hai công cụ/tin, output 2048 token/vòng, payload và usage guard, thời gian tổng 55s/request provider tối đa 25s. Hết ngân sách thời gian là timeout trước khi gửi HTTP. Không auto retry hoặc auto fallback provider. Thử lại bằng tay giữ nguyên request ID, không thêm tin người dùng trùng.
+Giữ giới hạn ba vòng và tối đa hai công cụ/tin, output 2048 token/vòng, payload và usage guard, thời gian tổng 55s/request provider tối đa 25s. Hết ngân sách thời gian là timeout trước khi gửi HTTP. Không auto retry provider, trừ một lần thử lại khi mô hình trả sai định dạng (`tool_use_failed`) và Gemini dự phòng bên dưới. Thử lại bằng tay giữ nguyên request ID, không thêm tin người dùng trùng.
 
 Lỗi HTTP và parse được log bằng metadata an toàn. Phút/ngày chỉ được phân biệt khi `QuotaFailure` chỉ rõ; còn lại `UNSPECIFIED`. `insufficient_quota` được ghi `ACCOUNT`, không đoán là quota ngày. Đọc `Retry-After` giây hoặc `RetryInfo` hợp lệ; cooldown tối thiểu 60s, tôn trọng hint lớn hơn. Quota ngày rõ nhưng thiếu hint dùng chính sách chờ bảo thủ 24h, không tuyên bố đây là giờ reset của provider. Không log body lỗi, key, headers, args, reasoning, danh tính hoặc project metadata.
 
