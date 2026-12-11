@@ -75,6 +75,29 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress test -Dtest=MysqlBookingIT -Dsurefire.failIfNoSpecifiedTests=false -Dsannha.mysql.image="$image"
           # Testcontainers tự bỏ qua khi không có Docker: bắt buộc test phải thực sự chạy
           grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' target/surefire-reports/vn.uth.court.MysqlBookingIT.txt
+      - name: Trợ lý AI và đặt sân trên MySQL thật (bộ test acceptance)
+        run: |
+          set -o pipefail
+          image=$(sed -nE 's/^[[:space:]]*image:[[:space:]]*(mysql:[^[:space:]]+).*/\1/p' deploy/compose.yaml | head -1)
+          # Mật khẩu dùng một lần cho container tạm của lần chạy này, không phải secret thật.
+          pass=$(openssl rand -hex 16); echo "::add-mask::$pass"
+          docker run -d --name qa-mysql -p 127.0.0.1:13317:3306 \
+            -e MYSQL_ROOT_PASSWORD="$pass" -e MYSQL_DATABASE=assistant_llm_qa -e MYSQL_USER=qa_assistant -e MYSQL_PASSWORD="$pass" \
+            -v "$PWD/src/test/resources/mysql-ci-conf:/etc/mysql/conf.d:ro" \
+            "$image" --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          # Máy chủ tạm lúc khởi tạo không mở TCP: chờ tới khi đăng nhập được qua 127.0.0.1.
+          for i in $(seq 1 90); do
+            docker exec qa-mysql mysql -h127.0.0.1 -uqa_assistant -p"$pass" -e 'SELECT 1' assistant_llm_qa >/dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec qa-mysql mysql -h127.0.0.1 -uqa_assistant -p"$pass" -e 'SELECT VERSION()' assistant_llm_qa
+          export ASSISTANT_QA_JDBC_URL='jdbc:mysql://127.0.0.1:13317/assistant_llm_qa?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh'
+          export ASSISTANT_QA_JDBC_PASSWORD="$pass"
+          ./mvnw --batch-mode --no-transfer-progress test -Dtest='AssistantMysqlAcceptanceTest,AssistantBookingMysqlAcceptanceTest' -Dsurefire.failIfNoSpecifiedTests=false
+          # Hai bộ test tự bỏ qua khi thiếu biến môi trường: bắt buộc phải thực sự chạy hết
+          for t in AssistantMysqlAcceptanceTest AssistantBookingMysqlAcceptanceTest; do
+            grep -E 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0' "target/surefire-reports/vn.uth.court.$t.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
       - name: Lưu báo cáo khi lỗi
         if: failure()
         uses: actions/upload-artifact@v7
