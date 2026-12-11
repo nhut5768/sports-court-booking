@@ -77,6 +77,13 @@ Quality Gate chỉ xét mã mới, nên các cảnh báo cũ vẫn kéo hạng c
 | Điều kiện luôn sai (S2583), regex có thể tràn stack (S5998) | `AssistantFlowService`: bỏ kiểm tra thừa, regex giờ dùng lượng từ possessive. |
 | Phương thức `@Test` có kiểu trả về (S5810) | `CourtIntegrationTest.completedBooking` là hàm phụ, không phải test: bỏ `@Test`. |
 
+## Thư viện và lỗ hổng (Dependabot)
+
+- **Cảnh báo bảo mật và PR vá tự động** bật trong Settings → Code security. Workflow `dependency-graph.yml` gửi cây thư viện Maven đầy đủ (kể cả thư viện kéo theo) mỗi khi `pom.xml` đổi trên `main`, nên Dependabot thấy được thư viện gián tiếp.
+- **Cập nhật phiên bản hằng tuần** (`.github/dependabot.yml`): sáng thứ Hai, mở PR gộp cho Maven và GitHub Actions; app Flutter mỗi tháng. Bỏ qua bản nâng lớn (major). Tomcat, Jackson, Log4j chỉ nhận bản vá (patch) vì đang ghi đè trên Spring Boot 3.5.16. PR của Dependabot chạy CI như thường (SonarCloud chỉ cảnh báo vì Dependabot không đọc được secret), không tự merge, không tự deploy.
+- **Spring Boot 3.5.16 là bản 3.5 mã nguồn mở cuối cùng.** Khi có lỗ hổng mới trong thư viện do Spring Boot quản lý, Dependabot báo nhưng không tự sửa được (`security_update_dependency_not_found`): ghi đè phiên bản trong `<properties>` của `pom.xml` (ví dụ `tomcat.version`) như PR #78, #79.
+- **Còn 3 cảnh báo Spring Framework 6.2.19** (GHSA-j9f9-w8pj-32f8, GHSA-pc63-qcmh-9cmg, GHSA-549f-4rpc-3rw9): bản vá 6.2.20 chỉ dành cho khách trả phí. Dự án không dùng phần bị lỗi: SSE chỉ gửi JSON (không gửi view fragment), không có XsltView, giao diện là Thymeleaf (không dùng `RequestContext` của JSP/FreeMarker). Đóng hẳn khi lên Spring Boot 4.
+
 ## Bước 3 làm gì trên VPS
 
 Script [deploy/ci-deploy.sh](../deploy/ci-deploy.sh) chạy qua SSH với image đã build trên GitHub, nên VPS không phải build (tránh tranh RAM với web đang chạy):

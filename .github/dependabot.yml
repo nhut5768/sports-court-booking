@@ -1,0 +1,64 @@
+# Dependabot version updates: every Monday morning (Vietnam time) it opens grouped PRs with newer
+# releases. CI runs on each PR as usual; nothing merges or deploys without a person.
+# Security updates (alerts) are separate and switched on in the repository settings.
+version: 2
+updates:
+  # Website (Spring Boot, Maven). Spring Boot 3.5 -> 4 and other major versions are a planned migration,
+  # not a weekly bump, so they are ignored here.
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps(maven)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # These are pinned in pom.xml over Spring Boot 3.5.16 only to pick up security patches; stay on
+      # the line Spring Boot 3.5 was built for (patch releases only).
+      - dependency-name: "org.apache.tomcat.embed:*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "com.fasterxml.jackson*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "org.apache.logging.log4j:*"
+        update-types: ["version-update:semver-minor"]
+    groups:
+      maven-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # CI workflows (actions/checkout, setup-java, ...).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Ho_Chi_Minh
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # Android app (Flutter). Monthly: every merge to main publishes a new APK release.
+  - package-ecosystem: pub
+    directory: /mobile
+    schedule:
+      interval: monthly
+      time: "07:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps(mobile)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      flutter-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
