@@ -26,7 +26,7 @@ class AppDownloadIntegrationTest {
     .andExpect(status().isOk())
     .andExpect(view().name("app-download"))
     .andExpect(content().string(containsString("href=\"" + AppDownloadController.DEFAULT_APK_URL + "\"")))
-    .andExpect(content().string(containsString("/images/app/qr-app.svg")))
+    .andExpect(content().string(org.hamcrest.Matchers.matchesPattern("(?s).*/images/app/qr-app-[0-9a-f]{32}\\.svg.*")))
     .andExpect(content().string(containsString("Android 7.0")));
  }
 

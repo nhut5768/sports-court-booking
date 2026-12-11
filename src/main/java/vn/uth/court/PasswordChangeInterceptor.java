@@ -22,7 +22,7 @@ public class PasswordChangeInterceptor implements HandlerInterceptor, WebMvcConf
     registry
         .addInterceptor(this)
         .excludePathPatterns(
-            "/account/password", "/logout", "/css/**", "/vendor/**", "/images/**", "/media/**", "/error");
+            "/account/password", "/logout", "/css/**", "/vendor/**", "/images/**", "/fonts/**", "/media/**", "/favicon.ico", "/error");
   }
 
   @Override

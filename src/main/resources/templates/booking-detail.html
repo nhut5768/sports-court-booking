@@ -3,7 +3,7 @@
 
 <head th:replace="~{fragments :: head('Chi tiết đơn đặt')}"></head>
 
-<body class="sn-app sn-booking-detail"><link rel="stylesheet" href="/css/subcourts.css">
+<body class="sn-app sn-booking-detail"><link rel="stylesheet" th:href="@{/css/subcourts.css}">
 <header th:replace="~{fragments :: siteHeader}"></header>
 
 <main id="main-content" tabindex="-1" class="container page-space order-detail-page">
@@ -613,6 +613,6 @@
 <footer th:replace="~{fragments :: footer}"></footer>
 <div hidden th:if="${!ownerView and autoPay and (booking.status == 'PENDING_DEPOSIT' or booking.status == 'DEPOSIT_SENT')}" data-auto-pay-watch
      th:attr="data-state-url=@{/bookings/{id}/state(id=${booking.id})},data-state=${booking.status}"></div>
-<script src="/vendor/payment-watch.js" defer th:if="${!ownerView and autoPay}"></script>
-<script src="/vendor/multi-hours.js" defer></script></body>
+<script th:src="@{/vendor/payment-watch.js}" defer th:if="${!ownerView and autoPay}"></script>
+<script th:src="@{/vendor/multi-hours.js}" defer></script></body>
 </html>

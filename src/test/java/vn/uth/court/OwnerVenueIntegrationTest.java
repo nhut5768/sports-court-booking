@@ -128,6 +128,8 @@ class OwnerVenueIntegrationTest {
     var savedImages=images.findByCourtIdOrderBySortOrderAsc(first.getId());assertThat(savedImages).hasSize(1);Long image=savedImages.getFirst().getId();
     mvc.perform(asOwner(get("/owner/venues"))).andExpect(content().string(org.hamcrest.Matchers.containsString("width=480")));
     mvc.perform(get("/media/courts/"+first.getId()+"/"+savedImages.getFirst().getStoredName()).param("width","480")).andExpect(status().isOk());
+    // Ảnh gốc (tên UUID, không đổi) cũng được trình duyệt lưu, không tải lại vài MB mỗi lần xem.
+    mvc.perform(get("/media/courts/"+first.getId()+"/"+savedImages.getFirst().getStoredName())).andExpect(status().isOk()).andExpect(header().string("Cache-Control","public, max-age=86400"));
     mvc.perform(post(base()+"/courts/"+first.getId()+"/images/"+image+"/delete").param("date",day.toString()).with(user(other.getEmail()).roles("OWNER")).with(csrf())).andExpect(status().isForbidden());
     assertThat(images.findById(image)).isPresent();
     mvc.perform(asOwner(post(base()+"/courts/"+first.getId()+"/images/"+image+"/delete")).param("date",day.toString()))

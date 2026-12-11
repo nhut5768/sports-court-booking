@@ -89,7 +89,7 @@ class AutoPaymentIntegrationTest {
   booking.commit(group.get(0).getId(),p1);
   // the customer sees that payment confirms itself and the page watches for it
   String detail=page("/bookings/"+group.get(0).getId(),p1);
-  assertThat(detail).contains("Chủ sân bật xác nhận tự động").contains("data-auto-pay-watch").contains("/vendor/payment-watch.js");
+  assertThat(detail).contains("Chủ sân bật xác nhận tự động").contains("data-auto-pay-watch").containsPattern("/vendor/payment-watch-[0-9a-f]{32}\\.js");
   mvc.perform(get("/bookings/"+group.get(0).getId()+"/state").with(as(p1))).andExpect(jsonPath("$.state").value("PENDING_DEPOSIT"));
   // a short transfer is left for the owner, who is told
   String note=group.get(0).transferNote().toLowerCase();

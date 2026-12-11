@@ -39,7 +39,7 @@ public class AccountSessionFilter extends OncePerRequestFilter {
    String path=req.getRequestURI().substring(req.getContextPath().length());
    if(a.requiresEmailOtp()
        &&!path.equals("/email/verify")&&!path.equals("/email/send")&&!path.equals("/email/confirm")
-       &&!path.equals("/terms/owners")&&!path.equals("/logout")&&!path.startsWith("/css/")&&!path.startsWith("/vendor/")&&!path.startsWith("/images/")) {
+       &&!path.equals("/terms/owners")&&!path.equals("/logout")&&!path.startsWith("/css/")&&!path.startsWith("/vendor/")&&!path.startsWith("/images/")&&!path.startsWith("/fonts/")&&!path.equals("/favicon.ico")) {
     res.setHeader("Cache-Control","no-store");
     if(path.startsWith("/api/"))res.setStatus(403);
     else res.sendRedirect(req.getContextPath()+"/email/verify");

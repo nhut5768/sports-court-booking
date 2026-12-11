@@ -68,6 +68,8 @@ public class MediaController {
     return ResponseEntity.ok()
         .contentType(type)
         .header("X-Content-Type-Options", "nosniff")
+        // Tên file là UUID, ảnh thay mới thì có tên mới: cache như bản thu nhỏ.
+        .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.inline().filename(filename).build().toString())

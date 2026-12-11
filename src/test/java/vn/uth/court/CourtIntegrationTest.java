@@ -241,7 +241,7 @@ class CourtIntegrationTest {
     preview("login-error", get("/login").param("error", ""));
     Booking b = service.book(court.getId(), day, 18, guest);
     String home = preview("home", get("/"));
-    assertThat(home).contains("how-it-works", "/vendor/san-nha-ui.js", "Nhóm 2");
+    assertThat(home).contains("how-it-works", "Nhóm 2").containsPattern("/vendor/san-nha-ui-[0-9a-f]{32}\\.js");
     assertThat(home).doesNotContain("account-menu-panel", "fonts.googleapis.com");
     String filtered = preview("filtered", get("/").param("sport", "Cầu lông").param("minPrice", "100000"));
     assertThat(filtered).contains("value=\"100000\"");

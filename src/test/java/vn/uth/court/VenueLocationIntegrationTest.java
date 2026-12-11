@@ -117,6 +117,8 @@ class VenueLocationIntegrationTest {
         .andExpect(content().string(containsString("data-pin-map")))
         .andExpect(content().string(containsString("/vendor/leaflet/leaflet.js")))
         .andExpect(content().string(containsString("/vendor/leaflet/leaflet.css")));
+    // Leaflet đoán đường dẫn icon ghim từ tên file trong CSS: không được gắn mã băm, nếu không ghim không hiện.
+    mvc.perform(get("/vendor/leaflet/leaflet.css")).andExpect(status().isOk()).andExpect(content().string(containsString("marker-icon.png)"))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("marker-icon-"))));
     mvc.perform(get("/vendor/leaflet/leaflet.js")).andExpect(status().isOk());
     mvc.perform(get("/vendor/leaflet/images/marker-icon.png")).andExpect(status().isOk());
   }
