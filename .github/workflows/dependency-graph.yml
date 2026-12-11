@@ -1,0 +1,30 @@
+name: Dependency graph (Maven)
+
+# Gửi cây thư viện Maven đầy đủ (kể cả thư viện kéo theo gián tiếp) cho GitHub Dependency Graph,
+# để Dependabot cảnh báo và mở PR vá lỗ hổng cho mọi thư viện thực sự chạy trong ứng dụng.
+# GitHub tự đánh giá lại cây này mỗi khi có lỗ hổng mới, nên chỉ cần gửi lại khi pom.xml đổi.
+on:
+  push:
+    branches: [main]
+    paths:
+      - pom.xml
+      - .github/workflows/dependency-graph.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  submit:
+    name: Gửi cây thư viện Maven
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: chmod +x mvnw
+      - uses: advanced-security/maven-dependency-submission-action@v6
