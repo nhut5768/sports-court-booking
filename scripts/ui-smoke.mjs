@@ -96,7 +96,7 @@ try {
  })()`);
  if(Object.values(submit).some(v=>!v))issues.push({interaction:'submit-and-cancel',submit});
  // Content never waits for an animation: nothing on the page may be left transparent or off-screen by the motion layer.
- const motion=await evaluate(`(()=>{const hidden=[...document.querySelectorAll('main *')].filter(e=>e.getClientRects().length&&getComputedStyle(e).opacity==='0').length;return {noHiddenContent:hidden===0,backToTop:!!document.querySelector('.sn-back-top'),noSnow:!document.querySelector('.sn-season-canvas')};})()`);
+ const motion=await evaluate(`(()=>{const hidden=[...document.querySelectorAll('main *')].filter(e=>e.getClientRects().length&&!e.closest('[aria-hidden="true"]')&&getComputedStyle(e).opacity==='0').length;const season=document.querySelector('.sn-season-canvas');return {noHiddenContent:hidden===0,backToTop:!!document.querySelector('.sn-back-top'),seasonNeverBlocksClicks:!season||getComputedStyle(season).pointerEvents==='none'};})()`);
  if(Object.values(motion).some(value=>!value))issues.push({interaction:'button-motion',motion});
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  const reduced=await evaluate(`getComputedStyle(document.documentElement).scrollBehavior==='auto'`);

@@ -223,8 +223,8 @@ class _ShellScreenState extends State<ShellScreen> {
                     child: LinearProgressIndicator(
                       value: _progress / 100,
                       minHeight: 3,
-                      color: SnColors.lime,
-                      backgroundColor: SnColors.navy,
+                      color: SnColors.green,
+                      backgroundColor: SnColors.line,
                     ),
                   ),
                   Expanded(

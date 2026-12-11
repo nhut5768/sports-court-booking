@@ -8,7 +8,14 @@
   <th:block th:if="${!courts.empty}" th:with="featured=${courts.content[0]},cover=${covers.get(featured.id)}">
     <img th:if="${cover != null}" class="discovery-hero-photo" th:src="@{/media/courts/{id}/{file}(id=${featured.id},file=${cover.storedName},width=1440)}" th:alt="${featured.name}" width="1200" height="800" fetchpriority="high" decoding="async">
   </th:block>
+  <div class="hero-slides" aria-hidden="true">
+    <img th:src="@{/images/hero/login-sports-evening.jpg}" alt="" width="1600" height="1067" loading="lazy" decoding="async" fetchpriority="low">
+    <img th:src="@{/images/hero/volleyball.jpg}" alt="" width="1600" height="1067" loading="lazy" decoding="async" fetchpriority="low">
+    <img th:src="@{/images/hero/pickleball.jpg}" alt="" width="1600" height="1067" loading="lazy" decoding="async" fetchpriority="low">
+    <img th:src="@{/images/hero/table-tennis.jpg}" alt="" width="1600" height="1067" loading="lazy" decoding="async" fetchpriority="low">
+  </div>
   <div class="discovery-hero-shade"></div>
+  <span class="hero-live" th:if="${courts.totalElements > 0}"><i aria-hidden="true"></i><span th:text="|${courts.totalElements} sân đang nhận đặt|"></span></span>
   <div class="discovery-hero-content"><p class="eyebrow">SÂN NHÀ · HẸN NHAU TRÊN SÂN</p><h1 id="hero-title">Thêm giờ chơi<br><em>Thêm niềm vui</em></h1><p>Chọn sân bạn thích · Tìm giờ bạn rảnh<br>Biến một ngày bình thường thành cuộc hẹn đáng mong chờ</p>
     <div class="hero-actions"><a class="btn btn-lime" href="#find">Khám phá sân ngay <svg th:replace="~{fragments :: icon('arrow')}"></svg></a><a class="btn hero-guide-button" href="#how-it-works"><svg th:replace="~{fragments :: icon('calendar')}"></svg>Cách đặt sân</a></div>
     <div class="hero-assurances"><span><svg th:replace="~{fragments :: icon('calendar')}"></svg>Lịch trống theo từng giờ</span><span><svg th:replace="~{fragments :: icon('wallet')}"></svg>Giá rõ ràng trước khi đặt</span></div>

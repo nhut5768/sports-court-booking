@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_config.dart';
 
-/// Branded screen shown while the first page loads: navy background, slanted green logo tile,
-/// "Sân Nhà" wordmark and a lime loading stripe, matching the website header.
+/// Branded screen shown while the first page loads: deep green background, the Sân Nhà logo
+/// (assets/icon.png, same mark as the website's images/logo.svg), wordmark and a lime loading bar.
 class SplashOverlay extends StatefulWidget {
   const SplashOverlay({super.key});
 
@@ -25,10 +25,11 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [SnColors.navy, SnColors.navyDeep],
+        gradient: RadialGradient(
+          center: Alignment(.8, -.9),
+          radius: 1.3,
+          colors: [Color(0xFF16402F), SnColors.deep, SnColors.deepest],
+          stops: [0, .45, 1],
         ),
       ),
       child: SizedBox.expand(
@@ -36,40 +37,40 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             TweenAnimationBuilder<double>(
-              tween: Tween(begin: .6, end: 1),
+              tween: Tween(begin: .7, end: 1),
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutBack,
               builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-              child: ClipPath(
-                clipper: _SlantClipper(),
-                child: Container(
-                  width: 104,
-                  height: 88,
-                  color: SnColors.green,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.grid_on_rounded, color: Colors.white, size: 46),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: const [BoxShadow(color: Color(0x6616B880), blurRadius: 36, offset: Offset(0, 14))],
                 ),
+                child: Image.asset('assets/icon.png', width: 112, height: 112, filterQuality: FilterQuality.medium),
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 24),
             RichText(
               text: const TextSpan(
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: .5),
+                style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1),
                 children: [TextSpan(text: 'Sân Nhà'), TextSpan(text: '.', style: TextStyle(color: SnColors.lime))],
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
               'HẸN NHAU TRÊN SÂN',
-              style: TextStyle(color: Color(0xFFAAB3D4), fontSize: 12, letterSpacing: 4, fontWeight: FontWeight.w600),
+              style: TextStyle(color: Color(0xFF9BB3A8), fontSize: 11.5, letterSpacing: 4, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 40),
-            SizedBox(
-              width: 140,
-              height: 5,
-              child: AnimatedBuilder(
-                animation: _motion,
-                builder: (context, _) => CustomPaint(painter: _StripePainter(_motion.value)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: SizedBox(
+                width: 132,
+                height: 5,
+                child: AnimatedBuilder(
+                  animation: _motion,
+                  builder: (context, _) => CustomPaint(painter: _StripePainter(_motion.value)),
+                ),
               ),
             ),
           ],
@@ -79,31 +80,17 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
   }
 }
 
-/// Parallelogram, like the slanted buttons of the website.
-class _SlantClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => Path()
-    ..moveTo(14, 0)
-    ..lineTo(size.width, 0)
-    ..lineTo(size.width - 14, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
 class _StripePainter extends CustomPainter {
   _StripePainter(this.t);
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0x33FFFFFF));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0x26FFFFFF));
     final width = size.width * .4;
     final left = (size.width + width) * t - width;
-    canvas.drawRect(Rect.fromLTWH(left.clamp(0, size.width), 0, (left + width).clamp(0, size.width) - left.clamp(0, size.width), size.height),
-        Paint()..color = SnColors.lime);
+    final start = left.clamp(0, size.width).toDouble(), end = (left + width).clamp(0, size.width).toDouble();
+    canvas.drawRRect(RRect.fromLTRBR(start, 0, end, size.height, Radius.circular(size.height)), Paint()..color = SnColors.lime);
   }
 
   @override

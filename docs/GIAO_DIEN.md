@@ -14,11 +14,23 @@ CSS này do nhóm tự viết cho Sân Nhà, không chép mã của template bê
 Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:
 `--pm-primary` (xanh thương hiệu, kèm `--pm-primary-rgb`), `--pm-deep` / `--pm-deep-2` (nền tối), `--pm-accent` (chanh).
 
+## Logo
+- Biểu tượng: mái nhà ("Nhà") trùm lên mặt sân nhìn từ trên xuống ("Sân"), quả bóng màu chanh. Tự vẽ.
+- Web: `fragments :: logo` (header, footer, sidebar quản lý), `images/logo.svg` và `images/icon-96.png` cho tab trình duyệt.
+- App Android: `mobile/assets/icon*.png` → `dart run flutter_launcher_icons` (trong `mobile/`) sinh icon thích ứng, nền chuyển sắc xanh.
+
 ## Hiệu ứng
 - `static/css/motion.css` + `static/vendor/san-nha-motion.js`: nút lên đầu trang, bóng header khi cuộn, số liệu KPI đếm lên.
-- Không ẩn nội dung chờ hiệu ứng cuộn, không hiệu ứng thời tiết; tắt hết khi người dùng chọn giảm chuyển động.
-- `node scripts/ui-smoke.mjs` kiểm tra không có phần tử nào trong `main` bị để trong suốt.
+- Hero trang chủ: ảnh sân nổi bật trôi chậm; 4 ảnh môn thể thao (`images/hero/`) thay nhau hiện mờ dần với hiệu ứng thu phóng (8 giây mỗi ảnh). Chip "x sân đang nhận đặt" có chấm nhấp nháy.
+- Theo mùa: `static/vendor/san-nha-season.js`. Tuyết tháng 12, hoa Tết, cánh hoa xuân, nắng hè, mưa, lá thu theo ngày ở Việt Nam. Có nút bật/tắt (nhớ trong trình duyệt); xem thử bằng `?mua=tuyet|tet|xuan|nang|mua|thu|tat`.
+- Không ẩn nội dung chờ hiệu ứng cuộn. Tắt hết khi người dùng chọn giảm chuyển động.
+- `node scripts/ui-smoke.mjs` kiểm tra không có nội dung trong `main` bị để trong suốt (trừ lớp trang trí `aria-hidden`) và lớp hiệu ứng mùa không chặn bấm.
+
+## Đồng bộ web và app
+- App Flutter (`mobile/`) dùng cùng bảng màu: `SnColors` trong `mobile/lib/app_config.dart` khớp các biến `--pm-*`.
+- Màn hình chờ của app dùng nền xanh đậm và logo mới; thanh trạng thái trắng như header web.
 
 ## Ảnh
 - Hero dùng ảnh bìa sân nổi bật; khi chưa có thì dùng `images/editorial/hero.jpg`.
 - Khối "Dành cho chủ sân" dùng `images/editorial/football.jpg`. Nguồn ảnh: `images/editorial/SOURCES.md`.
+- Ảnh luân phiên ở hero và nền trang /app: `images/hero/` (xem `images/hero/SOURCES.md`).

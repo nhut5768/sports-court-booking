@@ -11,7 +11,7 @@ class OfflineView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: SnColors.cream,
+      color: SnColors.paper,
       child: Center(
         // Scrolls on short screens (landscape phones) so the retry button stays reachable.
         child: SingleChildScrollView(
@@ -22,19 +22,19 @@ class OfflineView extends StatelessWidget {
               Container(
                 width: 84,
                 height: 84,
-                decoration: const BoxDecoration(color: SnColors.navy, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: SnColors.deep, shape: BoxShape.circle),
                 child: const Icon(Icons.wifi_off_rounded, color: SnColors.lime, size: 40),
               ),
               const SizedBox(height: 20),
               const Text(
                 'Chưa kết nối được',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SnColors.navy),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: SnColors.ink),
               ),
               const SizedBox(height: 8),
               const Text(
                 'Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại. Lịch sân sẽ được tải lại khi có mạng.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF5B6478), height: 1.4),
+                style: TextStyle(color: SnColors.muted, height: 1.4),
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
