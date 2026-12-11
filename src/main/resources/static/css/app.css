@@ -693,6 +693,7 @@ dd { overflow-wrap:anywhere; margin-bottom:0; }
 .sn-chat-choice strong,.sn-chat-choice span { display:block; }
 .sn-chat-choice strong { font-size:.85rem; }.sn-chat-choice span { font-size:.71rem; margin-top:5px; color:#6e8475; }
 .sn-chat-login { color:#096b58; font-weight:600; }
+.sn-chat-restored-note { margin:.1rem 0 .5rem; color:#6e8475; font-size:.7rem; text-align:center; }
 .sn-chat-older { padding:5px; border:0; background:white; color:#096b58; font-size:.7rem; cursor:pointer; }
 .sn-chat-older[hidden],.sn-chat-tools button[hidden],.sn-chat-suggestions[hidden] { display:none; }
 @media(max-width:575px) { .sn-chat-panel { width:calc(100vw - 32px); max-height:calc(100dvh - 90px); }.sn-chat-tools { padding-inline:12px; }.sn-chat-suggestions { padding:8px 12px; }.sn-chat-notice { font-size:.6rem; } }
