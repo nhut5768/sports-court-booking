@@ -236,6 +236,21 @@ body.sn-app:not(:has(.workspace-nav)){
   & .login-showcase .eyebrow{color:var(--pm-accent)!important}
 }
 
+/* Register pages: the form is much taller than the dark showcase, which used to
+   stretch into an empty green block. On desktop the showcase is one screen tall
+   and follows the scroll; its photo grows to fill the space. */
+@media (min-width:992px){
+  body.sn-app:not(:has(.workspace-nav)) .register-page{
+    & .login-layout{overflow:clip;align-items:start}
+    & .login-showcase{position:sticky;top:76px;height:calc(100vh - 76px);min-height:560px;max-height:960px;overflow:hidden;border-radius:24px 0 0 24px}
+    & .login-showcase h1{margin:14px 0 16px}
+    & .login-benefits{margin-top:24px;gap:14px}
+    & .login-showcase-footer{display:none}
+    & .login-sports-visual{flex:1 1 auto;min-height:120px}
+    & .login-sports-visual img{height:100%;aspect-ratio:auto;object-fit:cover}
+  }
+}
+
 /* ---- App download page (/app) ---- */
 body.sn-app:not(:has(.workspace-nav)){
   & .app-download{display:grid;gap:28px;padding-block:28px 12px}
