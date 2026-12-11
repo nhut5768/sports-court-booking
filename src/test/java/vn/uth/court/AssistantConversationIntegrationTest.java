@@ -136,6 +136,21 @@ class AssistantConversationIntegrationTest {
   doReturn(helpTurn).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
   say("Nhắc lại giúp mình nhé").andExpect(status().isOk());
  }
+ @Test void websiteHowToQuestionsGetTheWebsiteKnowledgeBeforeTheModelAnswers()throws Exception{
+  var help=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Bấm Quên mật khẩu ở trang đăng nhập, nhận mã qua email rồi đặt mật khẩu mới.","kind","help")));
+  var contents=org.mockito.ArgumentCaptor.forClass(List.class);
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10)).when(ai).converse(contents.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  say("Quên mật khẩu thì làm sao?").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("help")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("nhận mã qua email")));
+  String asked=((List<?>)contents.getValue()).getLast().toString();
+  assertThat(asked).contains("Kiến thức website backend đã tra (data1","Nếu quên mật khẩu, bấm Quên mật khẩu","mã OTP 6 số","sannha.site/app");
+  // Đã có dữ liệu tra sẵn thì câu trả lời được kiểm như mọi câu trả lời có bằng chứng: số tiền không có trong data1 bị từ chối.
+  var invented=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Phí lấy lại mật khẩu là 50.000đ.","kind","help")));
+  doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(invented),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong());
+  say("Lấy lại mật khẩu có mất phí không?").andExpect(status().isBadGateway());
+  // Câu không liên quan cách dùng website không kèm kiến thức này: không tốn thêm token.
+  protocol();ratings();say("Tìm sân cầu lông được đánh giá cao").andExpect(status().isOk());
+  assertThat(sent.getFirst().getLast().toString()).doesNotContain("Kiến thức website backend đã tra");
+ }
  @Test void onlyTheLastThreeExchangesAreSentAsHistory()throws Exception{
   for(int i=1;i<=5;i++){ratings();say("Tra điểm lần "+i).andExpect(status().isOk());}
   int longest=sent.stream().filter(c->c.getLast().at("/parts/0/text").isTextual()).mapToInt(List::size).max().orElseThrow();
