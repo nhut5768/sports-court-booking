@@ -39,7 +39,7 @@
  function detail(node,tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;node.append(el);return el;}
  function bookingLink(node,url,text){if(!/^\/bookings\/\d+$/.test(url||''))return;const a=detail(node,'a',text);a.href=home+url;}
  function usage(data){if(!data?.usage)return;const u=data.usage,el=root.querySelector('[data-assistant-usage]');el.dataset.aiCalls=String(u.aiCalls);el.textContent=`AI: ${u.aiCalls} lượt yêu cầu · ${u.failed} lỗi · ${u.replayedRequests} yêu cầu lặp đã chặn`+(u.cooldownUntil?' · Đang chờ, không tự gọi lại.':'');}
- async function loadFlow(){const version=epoch;if(flowLoadVersion===version)return;flowLoadVersion=version;try{const data=await api(aiEndpoint,'/flow');if(mode==='ai'&&version===epoch&&!busy){renderAssistant(data);controls();}}catch(error){if(version===epoch)label(error.message);}}
+ async function loadFlow(){const version=epoch;if(flowLoadVersion===version)return;flowLoadVersion=version;try{const data=await api(aiEndpoint,'/flow');if(mode==='ai'&&version===epoch&&!busy){renderAssistant(data)?.setAttribute('data-flow-greeting','');controls();}}catch(error){if(version===epoch)label(error.message);}}
  async function backendFlow(payload,button){payload.requestId||=crypto.randomUUID();await assistantAction('/flow',payload,button);}
  function renderStep(node,step){
   const card=document.createElement('section');card.className='sn-flow-step';card.dataset.field=step.field;detail(card,'h3',`Bước ${step.number}/5 · ${step.title}`);
@@ -159,7 +159,33 @@
   if(previous)previous.replaceWith(bubble);else if(prepend)log.prepend(bubble);else log.append(bubble);nodes.set(message.id,bubble);
  }
  function clear(){log.replaceChildren();nodes.clear();latest=0;earliest=0;readThrough=0;older.hidden=true;}
- function setGeneral(){if(busy)return;++epoch;selected=0;mode='ai';pendingNatural=null;clear();input.value='';input.placeholder='Bạn muốn hỏi hoặc thực hiện việc gì?';peer.textContent='Hỏi về sân, đánh giá, lịch trống hoặc đặt sân bằng lời của bạn.';suggestions.hidden=true;reset.textContent='Xóa điều kiện';label('');controls();loadFlow();}
+ // The AI chat survives a page reload: what was on screen is kept in this tab's sessionStorage (one key per
+ // account, dropped on reset and logout) and shown again read-only. The server still holds the context itself.
+ const transcriptPrefix='sannha.ai.transcript.',transcriptKey=transcriptPrefix+me,transcriptLimit=150000;
+ function saveTranscript(){
+  if(mode!=='ai'||selected)return;
+  // The greeting each page load asks the server for is not history: the next load shows a fresh one.
+  try{const copy=log.cloneNode(true);copy.querySelectorAll('[data-flow-greeting]').forEach(n=>n.remove());while(copy.innerHTML.length>transcriptLimit&&copy.firstElementChild)copy.firstElementChild.remove();
+   if(copy.querySelector('.sn-chat-user'))sessionStorage.setItem(transcriptKey,copy.innerHTML);}
+  catch(e){/* storage blocked or full: keeping the transcript is only a convenience */}
+ }
+ function forgetTranscripts(){try{for(const key of Object.keys(sessionStorage))if(key.startsWith(transcriptPrefix))sessionStorage.removeItem(key);}catch(e){/* nothing kept */}}
+ function restoreTranscript(){
+  let html='';try{html=sessionStorage.getItem(transcriptKey)||'';}catch(e){return;}
+  if(!html)return;
+  const saved=document.createElement('template');saved.innerHTML=html;const content=saved.content;
+  content.querySelectorAll('script,style,iframe,object,embed,link,meta,base,.sn-chat-restored-note').forEach(n=>n.remove());
+  // Only markup this script built ever gets saved; still drop handlers and off-site or script URLs before showing it.
+  content.querySelectorAll('*').forEach(n=>{for(const a of [...n.attributes]){const url=/^(href|src|action|formaction|xlink:href)$/i.test(a.name);
+   if(/^on/i.test(a.name)||url&&!/^(\/(?!\/)|https:\/\/)/i.test(a.value.trim()))n.removeAttribute(a.name);}});
+  // Earlier buttons and forms belonged to answers the server may have moved past: history is read-only.
+  content.querySelectorAll('button,input,select,textarea').forEach(c=>{c.disabled=true;});
+  content.querySelectorAll('form').forEach(f=>f.addEventListener('submit',event=>event.preventDefault()));
+  if(!content.querySelector('.sn-chat-user'))return;
+  const note=document.createElement('p');note.className='sn-chat-restored-note';note.textContent='Đoạn chat trước khi tải lại trang (chỉ để xem lại)';
+  log.replaceChildren(note,content);log.scrollTop=log.scrollHeight;
+ }
+ function setGeneral(){if(busy)return;++epoch;selected=0;mode='ai';pendingNatural=null;clear();restoreTranscript();input.value='';input.placeholder='Bạn muốn hỏi hoặc thực hiện việc gì?';peer.textContent='Hỏi về sân, đánh giá, lịch trống hoặc đặt sân bằng lời của bạn.';suggestions.hidden=true;reset.textContent='Xóa điều kiện';label('');controls();loadFlow();}
  function loginPrompt(){clear();plain('Bạn cần đăng nhập tài khoản khách hàng để chọn chủ sân và gửi tin.');const a=document.createElement('a');a.href=home+'/login';a.textContent='Đăng nhập';a.className='sn-chat-login';log.append(a);}
  function open(){panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();if(selected)sync();else if(mode==='match')syncMatch();else if(role==='OWNER')inbox();else if(mode==='ai')loadFlow();input.focus();}
  function hide(){panel.hidden=true;launch.setAttribute('aria-expanded','false');(document.querySelector('[data-open-chat],[data-open-ai]')||launch).focus();}
@@ -265,7 +291,7 @@
  root.querySelector('[data-chat-ai]').onclick=setGeneral;root.querySelector('[data-chat-owners]').onclick=()=>directory();root.querySelector('[data-chat-inbox]').onclick=()=>inbox();
  if(root.querySelector('[data-guided-start]'))root.querySelector('[data-guided-start]').onclick=()=>{if(busy)return;if(mode!=='ai'){setGeneral();return;}const payload={action:'start'};backendFlow(payload,root.querySelector('[data-guided-start]'));};
  if(role==='OWNER')root.querySelector('[data-chat-owners]').hidden=true;
- reset.onclick=async()=>{if(mode!=='ai'){if(role==='OWNER'||mode==='match')inbox();else directory();return;}if(busy)return;try{await api(aiEndpoint,'/history',{method:'DELETE'});setGeneral();}catch(error){label(error.message);}};
+ reset.onclick=async()=>{if(mode!=='ai'){if(role==='OWNER'||mode==='match')inbox();else directory();return;}if(busy)return;try{await api(aiEndpoint,'/history',{method:'DELETE'});forgetTranscripts();setGeneral();}catch(error){label(error.message);}};
  function connect(){window.SanNhaMessages?.refresh();}
  const reconnectingText='Đang kết nối lại; tin đã lưu sẽ được tải bù.';
  document.addEventListener('sn:messages-changed',event=>{
@@ -284,6 +310,8 @@ launch.onclick=()=>panel.hidden?open():hide();root.querySelector('.sn-chat-close
  const matchPoll=setInterval(()=>{if(mode==='match'&&!panel.hidden&&!document.hidden)syncMatch();},5000);
  document.querySelectorAll('[data-open-match-chat]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();if(busy)return;panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();chooseMatch({id:button.dataset.openMatchChat,title:button.dataset.matchTitle,when:button.dataset.matchWhen});}));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&mode==='match')syncMatch();if(!document.hidden&&!panel.hidden&&selected)sync();});window.addEventListener('pagehide',()=>{clearInterval(recovery);clearInterval(matchPoll);});
+ restoreTranscript();new MutationObserver(saveTranscript).observe(log,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+ document.querySelectorAll('form[action$="/logout"]').forEach(f=>f.addEventListener('submit',forgetTranscripts));
  if(document.querySelector('[data-auto-chat]')){open();const id=Number(new URL(location.href).searchParams.get('conversation'));if(id)choose(id);else if(role==='OWNER')inbox();else directory();}
  if(new URL(location.href).searchParams.get('assistant')==='1'&&role!=='OWNER')open();
 })();

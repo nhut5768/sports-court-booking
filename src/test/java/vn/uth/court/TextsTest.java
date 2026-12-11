@@ -37,7 +37,8 @@ class TextsTest {
       var value=new StringBuilder();
       for(int k=1+random.nextInt(7);k>0;k--)value.append(parts[random.nextInt(parts.length)]);
       String s=value.toString();
-      assertThat(Texts.plausibleEmail(s)).as(s).isEqualTo(s.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"));
+      // The old regex is the reference on purpose; inputs here are at most ~30 characters.
+      assertThat(Texts.plausibleEmail(s)).as(s).isEqualTo(s.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")); // NOSONAR java:S8786
     }
   }
 }
