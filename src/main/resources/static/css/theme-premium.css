@@ -17,6 +17,9 @@
 }
 body.sn-app{font-family:var(--pm-font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body.sn-app .sn-chat-heading h2{color:#fff!important;font-family:inherit}
+/* Logo: roof (nhà) over a court seen from above (sân), with a lime ball. Same mark as images/logo.svg. */
+body.sn-app .brand-mark,body.sn-app .workspace-logo{display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(140deg,#16b880,#06704a)}
+body.sn-app .brand-glyph{width:80%;height:80%;display:block}
 
 /* ====================================================================== */
 /* Shared controls                                                         */
@@ -293,7 +296,7 @@ body.sn-app:has(.workspace-nav){
   & .workspace-brand small{color:#8fb0a2}
   & .workspace-brand button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#c9dcd2}
   & .workspace-brand button:hover{background:rgba(255,255,255,.12);color:#fff}
-  & .workspace-logo{background:linear-gradient(140deg,var(--pm-accent),#19b97f);color:var(--pm-deep-2);border-radius:12px;box-shadow:0 8px 18px -8px rgba(200,241,105,.7)}
+  & .workspace-logo{width:40px;height:40px;border-radius:12px;box-shadow:0 8px 18px -8px rgba(22,184,128,.8),inset 0 0 0 1px rgba(255,255,255,.12)}
   & .workspace-section{color:#6f9585;font-size:.68rem;letter-spacing:.16em;font-weight:700;text-transform:uppercase}
   & .workspace-nav nav a{position:relative;color:#bcd2c7;font-weight:500;font-size:.9rem;border-radius:12px;min-height:44px;padding:.6rem .9rem;
     transition:background-color .15s ease,color .15s ease}
