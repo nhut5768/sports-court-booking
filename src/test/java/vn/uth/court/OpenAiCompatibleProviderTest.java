@@ -142,6 +142,26 @@ class OpenAiCompatibleProviderTest {
   var single=client();catchThrowableOfType(()->single.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000),AiUnavailableException.class);
   assertThat(single.fallbackConfigured()).isFalse();assertThat(single.preferFallback()).isFalse();assertThat(single.canFallBack(AiUnavailableException.Reason.QUOTA)).isFalse();
  }
+ @Test void geminiBecomesTheFallbackOnlyWhenItIsFullyConfiguredBesideAnotherProvider(){
+  AiEnvironmentCredentials keys=new AiEnvironmentCredentials(){@Override public String key(String provider){return "gemini".equals(provider)?"gemini-fixture-key":"private-fixture-key";}};
+  AiEnvironmentCredentials noGemini=new AiEnvironmentCredentials(){@Override public String key(String provider){return "gemini".equals(provider)?"":"private-fixture-key";}};
+  assertThat(new AiIntentClient(json,keys,"gemini-test","openai-compatible",base,"test/model","json_object","max_tokens").fallbackConfigured()).isTrue();
+  assertThat(new AiIntentClient(json,keys," ","openai-compatible",base,"test/model","json_object","max_tokens").fallbackConfigured()).as("thiếu GEMINI_MODEL").isFalse();
+  assertThat(new AiIntentClient(json,keys,"../not-gemini","openai-compatible",base,"test/model","json_object","max_tokens").fallbackConfigured()).as("model sai").isFalse();
+  assertThat(new AiIntentClient(json,noGemini,"gemini-test","openai-compatible",base,"test/model","json_object","max_tokens").fallbackConfigured()).as("thiếu GEMINI_API_KEY").isFalse();
+  assertThat(new AiIntentClient(json,keys,"gemini-test","gemini",base,"test/model","json_object","max_tokens").fallbackConfigured()).as("Gemini đã là chính").isFalse();
+ }
+ @Test void aRejectedMainProviderKeyPausesItAndAnUnconfiguredMainProviderFallsBackAtOnce()throws Exception{
+  server.createContext("/v1/chat/completions",exchange->{exchange.getRequestBody().readAllBytes();byte[] bytes=json.writeValueAsBytes(Map.of("error",Map.of("code","invalid_api_key","message","private-provider-body")));exchange.sendResponseHeaders(401,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();});
+  server.start();
+  var gemini=new GeminiChatProvider("gemini-fixture-key","gemini-test",java.net.URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/v1beta/models/gemini-test:generateContent"));
+  var client=new AiIntentClient(json,new OpenAiCompatibleChatProvider("private-fixture-key","test/model",base,"json_object","max_tokens"),gemini);
+  var rejected=catchThrowableOfType(()->client.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000),AiUnavailableException.class);
+  assertThat(rejected.reason()).isEqualTo(AiUnavailableException.Reason.AUTHENTICATION);assertThat(client.preferFallback()).isTrue();
+  var unconfigured=new AiIntentClient(json,new OpenAiCompatibleChatProvider("","test/model",base,"json_object","max_tokens"),gemini);
+  var missing=catchThrowableOfType(()->unconfigured.converse(List.of(text("user","Tìm sân")),"2026-12-01",true,false,10000),AiUnavailableException.class);
+  assertThat(unconfigured.canFallBack(missing.reason())).isTrue();assertThat(unconfigured.structuredFinalAfterTool(true)).isFalse();
+ }
  @Test void groqToolUseFailedIsAModelOutputErrorNotAConfigurationError(){
   respond(400,r->Map.of("error",Map.of("code","tool_use_failed","message","Tool choice is required, but model did not call a tool","type","invalid_request_error")));
   assertThatThrownBy(()->client().converse(List.of(text("user","Lúc nãy tôi hỏi gì?")),"2026-12-01",true,false,10000))
