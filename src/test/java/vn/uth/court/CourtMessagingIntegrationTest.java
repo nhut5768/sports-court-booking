@@ -158,7 +158,7 @@ class CourtMessagingIntegrationTest {
   Browser login(Account actor) throws Exception {
     var cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);var client=HttpClient.newBuilder().cookieHandler(cookies).build();
     String html=client.send(HttpRequest.newBuilder(URI.create(base()+"/login")).GET().build(),HttpResponse.BodyHandlers.ofString()).body();
-    var matcher=Pattern.compile("<input[^>]*name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(html);assertThat(matcher.find()).isTrue();String token=matcher.group(1);
+    int csrfInput=html.indexOf("name=\"_csrf\"");assertThat(csrfInput).isNotNegative();var matcher=Pattern.compile("value=\"([^\"]++)\"").matcher(html);assertThat(matcher.find(csrfInput)).isTrue();String token=matcher.group(1);
     String form="username="+URLEncoder.encode(actor.getEmail(),StandardCharsets.UTF_8)+"&password="+password+"&_csrf="+URLEncoder.encode(token,StandardCharsets.UTF_8);
     var response=client.send(HttpRequest.newBuilder(URI.create(base()+"/login")).header("Content-Type","application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build(),HttpResponse.BodyHandlers.ofString());assertThat(response.statusCode()).isEqualTo(302);
     html=client.send(HttpRequest.newBuilder(URI.create(base()+"/messages")).GET().build(),HttpResponse.BodyHandlers.ofString()).body();

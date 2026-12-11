@@ -55,14 +55,15 @@ public class AssistantController {
  }
  private final AiIntentClient ai;private final CourtAssistantService courts;
  private final AssistantSearchService search;private final AssistantBookingService booking;private final AssistantFlowService flow;
- @org.springframework.beans.factory.annotation.Autowired private AssistantLookupService lookup;
- @org.springframework.beans.factory.annotation.Autowired private AssistantReviewService reviews;
- @org.springframework.beans.factory.annotation.Autowired private AssistantCatalogService catalog;
- @org.springframework.beans.factory.annotation.Autowired private AssistantOrderService orders;
- @org.springframework.beans.factory.annotation.Autowired private AssistantGrounding grounding;
- @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
+ private final AssistantLookupService lookup;private final AssistantReviewService reviews;private final AssistantCatalogService catalog;
+ private final AssistantOrderService orders;private final AssistantGrounding grounding;private final PlayMatchService matches;
  private final Semaphore concurrent=new Semaphore(4);private long globalWindow=System.currentTimeMillis();private int globalRequests;
- public AssistantController(AiIntentClient ai,CourtAssistantService courts,AssistantSearchService search,AssistantBookingService booking,AssistantFlowService flow){this.ai=ai;this.courts=courts;this.search=search;this.booking=booking;this.flow=flow;}
+ @SuppressWarnings("java:S107") // Spring wires each assistant collaborator; grouping them would only add an indirection.
+ public AssistantController(AiIntentClient ai,CourtAssistantService courts,AssistantSearchService search,AssistantBookingService booking,AssistantFlowService flow,
+   AssistantLookupService lookup,AssistantReviewService reviews,AssistantCatalogService catalog,AssistantOrderService orders,AssistantGrounding grounding,PlayMatchService matches){
+  this.ai=ai;this.courts=courts;this.search=search;this.booking=booking;this.flow=flow;
+  this.lookup=lookup;this.reviews=reviews;this.catalog=catalog;this.orders=orders;this.grounding=grounding;this.matches=matches;
+ }
  /**
   * The session keeps the conversation through a serializable holder: the conversation itself (live
   * search results, cached responses) is deliberately not persisted, so a session restored after a
@@ -353,7 +354,7 @@ public class AssistantController {
   try{
    expire(s);String safe=AssistantSearchService.safeMessage(input.message().trim());Long suppliedOrder=null;
    // Privacy extraction only: the LLM still decides the intent; ownership is checked by the order service.
-   var orderMention=java.util.regex.Pattern.compile("(?iu)(?:đơn|don|booking)\\s*(?:#|số|so|mã|ma)?\\s*(\\d{1,18})").matcher(safe);
+   var orderMention=java.util.regex.Pattern.compile("(?iu)(?:đơn|don|booking)\\s*+(?:#|số|so|mã|ma)?+\\s*+(\\d{1,18}+)").matcher(safe);
    if(orderMention.find()){try{suppliedOrder=Long.valueOf(orderMention.group(1));}catch(NumberFormatException ignored){}safe=orderMention.replaceAll("đơn [mã riêng do backend giữ]");}
    hash=fingerprint("message:"+(principal==null?"anonymous":principal.getName())+":"+input.pageCourtId()+":"+input.message());key=input.requestId()==null?"implicit:"+hash:input.requestId();
    var prior=replay(s,key,hash,true);if(prior!=null)return prior;

@@ -12,18 +12,20 @@ public class WebAdvice {
   private final BookingService bookings;
   private final BookingRepository bookingRepo;
   private final NotificationRepository notifications;
-  @org.springframework.beans.factory.annotation.Autowired private WorkspaceTasks tasks;
+  private final WorkspaceTasks tasks;
 
   public WebAdvice(
       AccountService accounts, CourtMessagingService chat,
       BookingService bookings,
       BookingRepository bookingRepo,
-      NotificationRepository notifications) {
+      NotificationRepository notifications,
+      WorkspaceTasks tasks) {
     this.accounts = accounts;
     this.chat = chat;
     this.bookings = bookings;
     this.bookingRepo = bookingRepo;
     this.notifications = notifications;
+    this.tasks = tasks;
   }
 
   @ModelAttribute

@@ -20,7 +20,7 @@ final class OpenAiCompatibleChatProvider implements ChatProvider {
    var uri=URI.create(base.strip());String host=uri.getHost();
    boolean loopback=Set.of("localhost","127.0.0.1","[::1]","::1").contains(host==null?"":host);
    if(host==null||uri.getUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null||!("https".equals(uri.getScheme())||loopback&&"http".equals(uri.getScheme())))return null;
-   String value=uri.toString().replaceAll("/+$","");return URI.create(value.endsWith("/chat/completions")?value:value+"/chat/completions");
+   String value=Texts.stripTrailing(uri.toString(),"/");return URI.create(value.endsWith("/chat/completions")?value:value+"/chat/completions");
   }catch(IllegalArgumentException ignored){return null;}
  }
  public String name(){return "openai-compatible";}
@@ -127,7 +127,7 @@ final class OpenAiCompatibleChatProvider implements ChatProvider {
   String message=response.path("error").path("message").asText("Provider rejected request");
   if(!key.isBlank())message=message.replace(key,"[key hidden]");
   message=message.replaceAll("(?i)(?:gsk_|sk-)[A-Za-z0-9_-]+","[key hidden]").replaceAll("[A-Za-z0-9_-]{24,}","[opaque hidden]")
-      .replaceAll("[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}","[email hidden]").replaceAll("https?://\\S+","[url hidden]").replaceAll("[\\p{Cntrl}]"," ");
+      .replaceAll("(?<![\\w.+-])[\\w.+-]++@[\\w-]++(?:\\.[\\w-]++)++","[email hidden]").replaceAll("https?://\\S+","[url hidden]").replaceAll("[\\p{Cntrl}]"," ");
   return message.substring(0,Math.min(512,message.length()));
  }
 }

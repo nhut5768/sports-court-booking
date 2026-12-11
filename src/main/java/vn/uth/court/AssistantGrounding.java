@@ -30,7 +30,7 @@ public class AssistantGrounding {
   String n=AssistantSearchService.normalized(answer);
   if(n.matches("(?s).*(da dat san|dat san thanh cong|da tao don|da huy don|da nhan coc|da chuyen tien|thanh toan thanh cong).*"))throw invalid();
   // Unicode word boundaries keep "2 điều" / "2 địa điểm" from being mistaken for "2 đ".
-  if(Pattern.compile("(?U)https?://|javascript:|\\d+(?:[.,]\\d+)?\\s*(?:sao\\b|/5\\b)",Pattern.CASE_INSENSITIVE).matcher(answer).find())throw reject("UNGROUNDED_CLARIFICATION_FACT");
+  if(Pattern.compile("(?U)https?://|javascript:|(?<!\\d)\\d++(?:[.,]\\d++)?+\\s*+(?:sao\\b|/5\\b)",Pattern.CASE_INSENSITIVE).matcher(answer).find())throw reject("UNGROUNDED_CLARIFICATION_FACT");
   var customerAmounts=amounts(customerMessage==null?"":customerMessage,true);
   for(var value:amounts(answer,false))if(customerAmounts.stream().noneMatch(p->p.compareTo(value)==0))throw reject("UNGROUNDED_CLARIFICATION_FACT");
   return answer.strip();
@@ -73,7 +73,7 @@ public class AssistantGrounding {
   if(normalized.matches("(?s).*(da dat san|dat san thanh cong|da tao don|da huy don|huy don thanh cong|da nhan coc|da chuyen tien|thanh toan thanh cong).*"))throw invalid();
   if(Pattern.compile("https?://|javascript:|www\\.",Pattern.CASE_INSENSITIVE).matcher(answer).find())throw reject("MODEL_URL");
   var money=new HashSet<BigDecimal>();for(String id:ids)collectMoney(evidence.get(id),money);
-  var matcher=Pattern.compile("(?U)(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)\\s*(triệu|trieu|nghìn|nghin|ngàn|ngan|vnđ|vnd|đồng|dong|đ|k)\\b",Pattern.CASE_INSENSITIVE).matcher(answer);
+  var matcher=Pattern.compile("(?U)(\\d{1,3}+(?:[.,]\\d{3})++|\\d{1,15}+(?:[.,]\\d{1,15}+)?+)\\s*+(triệu|trieu|nghìn|nghin|ngàn|ngan|vnđ|vnd|đồng|dong|đ|k)\\b",Pattern.CASE_INSENSITIVE).matcher(answer);
   while(matcher.find()){
    String digits=matcher.group(1),unit=AssistantSearchService.normalized(matcher.group(2));
    BigDecimal value;

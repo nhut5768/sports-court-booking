@@ -19,7 +19,7 @@ public class EmailOtpService {
   this.accounts=accounts;this.codes=codes;this.mail=mail;this.encoder=encoder;this.rates=rates;this.clock=clock;
  }
  static String email(String value){
-  if(value==null||value.length()>190||!value.trim().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))throw new IllegalArgumentException("Nhập email hợp lệ.");
+  if(value==null||value.length()>190||!Texts.plausibleEmail(value.trim()))throw new IllegalArgumentException("Nhập email hợp lệ.");
   return value.trim().toLowerCase(Locale.ROOT);
  }
  private void purpose(String value){if(!"RESET".equals(value)&&!"VERIFY".equals(value))throw new IllegalArgumentException("Yêu cầu không hợp lệ.");}
