@@ -170,6 +170,6 @@
   </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
-<script src="/vendor/payment-watch.js" defer th:if="${autoPay != null and autoPay and payment != null}"></script>
+<script th:src="@{/vendor/payment-watch.js}" defer th:if="${autoPay != null and autoPay and payment != null}"></script>
 </body>
 </html>

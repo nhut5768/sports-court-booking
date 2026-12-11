@@ -37,9 +37,7 @@ public class AccountSessionFilter extends OncePerRequestFilter {
    req.getSession().setAttribute(VERSION,a.getSecurityVersion());
    req.getSession().setAttribute(ACCOUNT_ID,a.getId());
    String path=req.getRequestURI().substring(req.getContextPath().length());
-   if(a.requiresEmailOtp()
-       &&!path.equals("/email/verify")&&!path.equals("/email/send")&&!path.equals("/email/confirm")
-       &&!path.equals("/terms/owners")&&!path.equals("/logout")&&!path.startsWith("/css/")&&!path.startsWith("/vendor/")&&!path.startsWith("/images/")) {
+   if(a.requiresEmailOtp()&&!openBeforeEmailOtp(path)) {
     res.setHeader("Cache-Control","no-store");
     if(path.startsWith("/api/"))res.setStatus(403);
     else res.sendRedirect(req.getContextPath()+"/email/verify");
@@ -66,5 +64,10 @@ public class AccountSessionFilter extends OncePerRequestFilter {
    }
   }
   chain.doFilter(req,res);
+ }
+ /** Trang xác thực email, điều khoản, đăng xuất và tài nguyên tĩnh vẫn mở khi tài khoản còn chờ OTP email. */
+ static boolean openBeforeEmailOtp(String path){
+  return java.util.Set.of("/email/verify","/email/send","/email/confirm","/terms/owners","/logout","/favicon.ico").contains(path)
+   ||path.startsWith("/css/")||path.startsWith("/vendor/")||path.startsWith("/images/")||path.startsWith("/fonts/");
  }
 }
