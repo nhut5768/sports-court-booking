@@ -30,6 +30,8 @@ Test thường chạy trên H2 và để Hibernate tự tạo bảng, nên khôn
 
 Bước này chạy `MysqlBookingIT` bằng Testcontainers trên **đúng phiên bản MySQL trong `deploy/compose.yaml`**: chạy toàn bộ migration, khởi động ứng dụng với `validate`, rồi thử đặt sân đồng thời. Bước này phải qua thì mới build image. Bước kiểm tra cũng đòi test thực sự chạy (không chấp nhận "bỏ qua vì thiếu Docker").
 
+Sau đó job dựng thêm một MySQL cùng phiên bản ở `127.0.0.1:13317` (database `assistant_llm_qa`, mật khẩu sinh ngẫu nhiên cho từng lần chạy) và chạy `AssistantMysqlAcceptanceTest` (22 test) cùng `AssistantBookingMysqlAcceptanceTest` (42 test). Đây là toàn bộ test hội thoại trợ lý AI và đặt sân (giá, tranh chấp giờ, idempotency, rollback, quyền sở hữu) chạy lại trên MySQL thật. Trước PR #75 hai bộ này luôn bị bỏ qua vì CI không có MySQL đó. Bước kiểm tra đòi cả 64 test thực sự chạy.
+
 ## Bước 4: kiểm tra sau triển khai
 
 `/health` trả `{"status":"UP","version":"<12 ký tự đầu của commit>"}`; CI gắn commit vào image lúc build (`APP_REVISION`). Bước 4 so `version` với commit vừa triển khai: nếu `ci-deploy.sh` đã rollback về bản cũ thì site vẫn sống nhưng sai bản, và bước này báo **đỏ**, kèm tạo BUG Jira.
