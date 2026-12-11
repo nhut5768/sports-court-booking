@@ -12,6 +12,7 @@ live=${SANNHA_LIVE:-/opt/sannha}
 site=${SANNHA_SITE:-https://sannha.site}
 [[ $image =~ ^sannha:ci-[0-9a-f]{7,40}$ ]] || { echo "Refusing unexpected image tag: $image" >&2; exit 10; }
 [[ $migration =~ ^[0-9]+$ ]] || { echo 'Migration version must be a number' >&2; exit 10; }
+here=$(cd -- "$(dirname -- "$0")" && pwd)
 cd "$live"
 exec 8>"$live/deploy/.ci-deploy.lock"
 flock -n 8 || { echo 'Another CI deployment is running.' >&2; exit 10; }
@@ -76,3 +77,7 @@ docker images 'sannha' --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' | grep
 # docker load, so CI itself adds none). Tagged images, the tools image and volumes are never touched.
 docker image prune -f >/dev/null 2>&1 || true
 docker builder prune -f --filter until=168h >/dev/null 2>&1 || true
+# Backups: keep the newest 5 pre-deploy and 14 nightly complete copies; pre-* and incomplete ones are never deleted.
+if [[ -f $here/prune-backups.sh ]]; then
+  BACKUP_ROOT=/var/backups/sannha bash "$here/prune-backups.sh" | sed 's/^/[ci-deploy] backup /' || say 'Backup pruning failed; the deploy itself succeeded.'
+fi

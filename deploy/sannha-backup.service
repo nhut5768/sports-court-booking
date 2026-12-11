@@ -10,4 +10,6 @@ WorkingDirectory=/opt/sannha
 Environment=BACKUP_ROOT=/var/backups/sannha
 UMask=0077
 ExecStart=/usr/bin/bash /opt/sannha/deploy/backup.sh
+# Keep the newest 14 nightly and 5 pre-deploy backups; pre-* and incomplete ones are never deleted.
+ExecStartPost=/usr/bin/bash /opt/sannha/deploy/prune-backups.sh
 TimeoutStartSec=20min

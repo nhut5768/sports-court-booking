@@ -172,7 +172,7 @@ systemctl enable --now sannha-backup.timer
 systemctl list-timers sannha-backup.timer
 ```
 
-Copy các bản COMPLETE offsite sau mỗi lần chạy, kiểm tra hash rồi giữ một số bản phù hợp dung lượng (ví dụ 7 bản gần nhất), cùng bản trước migration/cập nhật. Timer không tự xóa backup; phải theo dõi disk và dọn có kiểm soát sau khi bản offsite được xác nhận. Không coi backup trong cùng ổ 30 GB là bảo vệ khi VPS/ổ bị mất. Nên có cảnh báo dung lượng và lịch restore diễn tập.
+Copy các bản COMPLETE offsite sau mỗi lần chạy và kiểm tra hash. **Từ 11/12/2026 backup tự xoay vòng** bằng `deploy/prune-backups.sh`: giữ 14 bản hằng đêm và 5 bản `ci-<commit>` (trước mỗi lần deploy) mới nhất, chỉ tính bản có `COMPLETE.txt`; không bao giờ xóa `pre-*` (chụp tay trước thay đổi lớn), bản chưa hoàn tất hay thư mục khác. Chạy sau mỗi lần deploy (`ci-deploy.sh`) và sau backup hằng đêm (`ExecStartPost` của `sannha-backup.service`). Đổi số bản bằng `KEEP_DAILY`/`KEEP_CI`; xem trước bằng `bash deploy/prune-backups.sh --dry-run`. Không coi backup trong cùng ổ 30 GB là bảo vệ khi VPS/ổ bị mất. Nên có cảnh báo dung lượng và lịch restore diễn tập.
 
 Phục hồi thảm họa: chuẩn bị source/image đúng release, `.env` bảo mật riêng, chuyển cả bản backup hoàn tất; dừng stack rồi dùng dataset mới. Trên máy **chưa có dữ liệu Caddy**, thêm `--certificates` để phục hồi hai volume TLS (script từ chối ghi đè thư mục cert đã có):
 
