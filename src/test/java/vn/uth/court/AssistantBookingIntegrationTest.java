@@ -198,6 +198,15 @@ class AssistantBookingIntegrationTest {
  }
  @Test void policyKnowledgeCoversAccountsTheAppAndAutomaticPaymentConfirmation(){
   assertThat(AssistantLookupService.knowledgeText()).contains("mã OTP 6 số","Đăng nhập bằng Google","Quên mật khẩu","sannha.site/app","chưa có bản iOS","xác nhận tự động","Tôi đã chuyển khoản","chủ sân mở kèo"); // Kiến thức này đi qua bộ lọc riêng tư trước khi tới AI: không được bị ẩn vì nhắc tới OTP/mật khẩu.
+  // How-to questions get only their topics (plus support); unrelated wording falls back to the whole guide.
+  String all=AssistantLookupService.knowledgeText();
+  String refund=AssistantLookupService.knowledgeFor(AssistantSearchService.normalized("Hủy đơn có được hoàn tiền không?"));
+  assertThat(refund).contains("Chính sách:","Hủy và hoàn tiền:",AppConstants.REFUND_PERCENT+"%","Hỗ trợ:").doesNotContain("Tài khoản:","Kèo giao lưu:");
+  assertThat(refund.length()).isLessThan(all.length()*2/3);
+  assertThat(AssistantLookupService.knowledgeFor(AssistantSearchService.normalized("Có app cho iPhone không?"))).contains("chưa có bản iOS","Hỗ trợ:").doesNotContain("Chính sách:");
+  assertThat(AssistantLookupService.knowledgeFor(AssistantSearchService.normalized("Chuyển khoản QR xong thì sao?"))).contains("Thanh toán:","Giữ chỗ:").doesNotContain("Tài khoản:");
+  assertThat(AssistantLookupService.knowledgeFor("xin chao")).isEqualTo(all);
+  assertThat(all.split("\n")).hasSize(10);
   assertThat(AssistantSearchService.safeMessage(AssistantLookupService.knowledgeText())).contains("Quên mật khẩu","mã OTP 6 số","xác nhận tự động");
  }
  @Test void relativeDateUsesVietnamMidnightAndRejectsPastHours()throws Exception{
