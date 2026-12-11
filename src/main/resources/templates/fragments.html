@@ -8,6 +8,7 @@
                seoDescription=${pageDescription ?: 'Sân Nhà – đặt sân thể thao theo giờ tại TP.HCM: cầu lông, bóng đá, pickleball, tennis, bóng rổ, bóng chuyền, bóng bàn. Xem lịch trống, thanh toán bằng mã QR và rủ kèo giao lưu.'}">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}">
   <link rel="icon" type="image/png" sizes="96x96" th:href="@{/images/icon-96.png}">
   <meta name="_csrf" th:content="${_csrf.token}">
   <meta name="_csrf_header" th:content="${_csrf.headerName}">
@@ -73,11 +74,13 @@
   <g th:case="'wallet'"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M16 13h5v5h-5zM6 5V3h12v2"/></g>
 </svg>
 
+<svg th:fragment="logo" class="brand-glyph" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 22.5 24 9.5l16.5 13" stroke-width="3.6"/><rect x="12.5" y="21" width="23" height="17.5" rx="2.8" stroke-width="2.8"/><path d="M24 21v17.5" stroke-width="2.2"/><circle cx="24" cy="29.75" r="3.7" stroke-width="2.2"/></g><circle cx="38.4" cy="11.6" r="3.8" fill="#c8f169"/></svg>
+
 <header th:fragment="siteHeader" class="site-nav">
   <a class="skip-link" href="#main-content">Đi đến nội dung</a>
   <div class="sn-topbar"><div class="container"><span><svg th:replace="~{fragments :: icon('calendar')}"></svg>Đặt sân theo giờ · Lịch trống cập nhật liên tục</span><span><svg th:replace="~{fragments :: icon('wallet')}"></svg>Thanh toán qua mã QR</span><a class="sn-topbar-app sn-app-link" th:href="@{/app}">Tải app Android</a><span class="sn-topbar-end">Hẹn nhau trên sân</span></div></div>
   <nav class="container nav-bar" aria-label="Điều hướng chính">
-    <a class="brand" th:href="@{/}" aria-label="Sân Nhà — Trang chủ"><span class="brand-mark"><svg th:replace="~{fragments :: icon('court')}"></svg></span><span class="brand-wordmark">Sân Nhà<span class="brand-dot">.</span><small>HẸN NHAU TRÊN SÂN</small></span></a>
+    <a class="brand" th:href="@{/}" aria-label="Sân Nhà — Trang chủ"><span class="brand-mark"><svg th:replace="~{fragments :: logo}"></svg></span><span class="brand-wordmark">Sân Nhà<span class="brand-dot">.</span><small>HẸN NHAU TRÊN SÂN</small></span></a>
     <input id="nav-toggle" class="nav-toggle" type="checkbox" aria-label="Mở menu điều hướng">
     <label class="nav-toggle-label" for="nav-toggle"><svg th:replace="~{fragments :: icon('menu')}"></svg><span>Menu</span></label>
     <div class="nav-links">
@@ -125,7 +128,7 @@
 </th:block>
 
 <footer th:fragment="footer" class="site-footer">
-  <div class="container footer-grid"><div><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('court')}"></svg></span>Sân Nhà.</a><p>Một sân chơi phù hợp<br>Một cuộc hẹn đáng mong chờ</p><span class="footer-project-tagline">Website đặt sân thể thao trực tuyến</span></div>
+  <div class="container footer-grid"><div><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: logo}"></svg></span>Sân Nhà.</a><p>Một sân chơi phù hợp<br>Một cuộc hẹn đáng mong chờ</p><span class="footer-project-tagline">Website đặt sân thể thao trực tuyến</span></div>
     <nav aria-label="Khám phá"><strong>Khám phá</strong><a th:href="@{/}">Tìm sân thể thao</a><a th:href="@{/} + '#how-it-works'">Hướng dẫn đặt sân</a><a class="sn-app-link" th:href="@{/app}">Tải app Android</a></nav>
     <nav aria-label="Tài khoản"><strong>Tài khoản</strong><a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a><a sec:authorize="isAnonymous()" th:href="@{/register}">Đăng ký</a><a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ cá nhân</a><a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}">Đơn đặt</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner}">Quản lý sân</a></nav>
   </div><div class="container footer-bottom"><span>Sân Nhà · Đồ án HKDN · Nhóm 2</span><span>Thanh toán 100% · Hủy trước 3 tiếng hoàn 90%</span></div>

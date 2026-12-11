@@ -2,7 +2,7 @@
 <div class="workspace-toolbar"><button type="button" class="btn btn-outline-success" data-workspace-open aria-controls="workspace-nav" aria-expanded="false"><svg th:replace="~{fragments :: icon('menu')}"></svg><span>Menu quản lý</span><th:block th:with="n=${viewer.admin ? (adminTasks == null ? 0 : adminTasks.total()) : (ownerTasks == null ? 0 : ownerTasks.total())}"><span class="nav-badge" th:if="${n > 0}" th:text="${n}" th:aria-label="|${n} việc cần xử lý|"></span></th:block></button><span th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></span></div>
 <button type="button" class="workspace-scrim" data-workspace-close aria-label="Đóng menu" hidden></button>
 <aside class="workspace-nav" id="workspace-nav" aria-label="Điều hướng quản lý">
- <div class="workspace-brand"><span class="workspace-logo">S<span>.</span></span><div><strong>Sân Nhà</strong><small th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></small></div><button type="button" data-workspace-collapse aria-label="Thu gọn menu" title="Thu gọn menu">‹</button><button type="button" data-workspace-close class="workspace-close" aria-label="Đóng menu">×</button></div>
+ <div class="workspace-brand"><span class="workspace-logo"><svg th:replace="~{fragments :: logo}"></svg></span><div><strong>Sân Nhà</strong><small th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></small></div><button type="button" data-workspace-collapse aria-label="Thu gọn menu" title="Thu gọn menu">‹</button><button type="button" data-workspace-close class="workspace-close" aria-label="Đóng menu">×</button></div>
  <th:block th:if="${viewer.owner}" th:with="t=${ownerTasks}">
   <p class="workspace-section">HẰNG NGÀY</p>
   <nav aria-label="Việc hằng ngày">
