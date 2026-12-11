@@ -72,3 +72,7 @@ say "DEPLOYED $image"
 running=$(docker inspect sannha-app-1 --format '{{.Config.Image}}')
 docker images 'sannha' --format '{{.CreatedAt}}|{{.Repository}}:{{.Tag}}' | grep '|sannha:ci-' | sort -r | tail -n +4 | cut -d'|' -f2 \
   | while read -r old; do [[ $old == "$running" ]] || docker image rm "$old" >/dev/null 2>&1 || true; done
+# Untagged layers left by replaced images, and build cache from manual builds on this host (CI images arrive via
+# docker load, so CI itself adds none). Tagged images, the tools image and volumes are never touched.
+docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -f --filter until=168h >/dev/null 2>&1 || true

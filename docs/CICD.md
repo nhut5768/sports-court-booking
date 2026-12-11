@@ -92,7 +92,7 @@ Script [deploy/ci-deploy.sh](../deploy/ci-deploy.sh) chạy qua SSH với image 
 2. Nạp image, chạy preflight, **backup** database, uploads và chứng chỉ vào `/var/backups/sannha/ci-<commit>` (web tạm dừng trong lúc dump).
 3. Đổi `APP_IMAGE` trong `deploy/.env` (các dòng khác giữ nguyên), khởi động app, chờ healthy, kiểm tra `https://sannha.site/health` và trang chủ.
 4. **Lỗi ở bất kỳ bước nào sau khi bắt đầu thì tự quay về image cũ** (mã thoát 20, in `ROLLBACK_COMPLETED`). Database không bị khôi phục tự động; nếu cần thì dùng bản backup ở bước 2 theo [DEPLOY.md](DEPLOY.md). Nếu quay về cũng lỗi thì in `ROLLBACK_FAILED` (mã 30) và phải xử lý tay.
-5. Thành công thì giữ 3 image CI gần nhất cùng image đang chạy, xóa image CI cũ hơn. Không bao giờ xóa volume.
+5. Thành công thì giữ 3 image CI gần nhất cùng image đang chạy, xóa image CI cũ hơn; xóa thêm layer không còn tên (`docker image prune`) và cache build cũ hơn 7 ngày (`docker builder prune`, chỉ sinh ra khi có người build tay trên VPS). Không bao giờ xóa volume, image có tên hay bản backup.
 
 CD chỉ thay **image ứng dụng**. Thay đổi `compose.yaml`, `Caddyfile`, `.env` vẫn làm tay theo [DEPLOY.md](DEPLOY.md).
 
