@@ -142,7 +142,9 @@ class AssistantConversationIntegrationTest {
   doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(help),null,List.of(),10)).when(ai).converse(contents.capture(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
   say("Quên mật khẩu thì làm sao?").andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("help")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("nhận mã qua email")));
   String asked=((List<?>)contents.getValue()).getLast().toString();
-  assertThat(asked).contains("Kiến thức website backend đã tra (data1","Nếu quên mật khẩu, bấm Quên mật khẩu","mã OTP 6 số","sannha.site/app");
+  assertThat(asked).contains("Kiến thức website backend đã tra (data1","Nếu quên mật khẩu, bấm Quên mật khẩu","mã OTP 6 số","Hỗ trợ:");
+  // Chỉ phần khách hỏi (tài khoản) và cách liên hệ hỗ trợ: không gửi cả hướng dẫn, đỡ token.
+  assertThat(asked).doesNotContain("sannha.site/app","Kèo giao lưu","Hủy và hoàn tiền","Đăng ký chủ sân");
   // Đã có dữ liệu tra sẵn thì câu trả lời được kiểm như mọi câu trả lời có bằng chứng: số tiền không có trong data1 bị từ chối.
   var invented=json.valueToTree(Map.of("name","ask_customer","args",Map.of("message","Phí lấy lại mật khẩu là 50.000đ.","kind","help")));
   doReturn(new AiIntentClient.ChatTurn(json.createObjectNode(),List.of(invented),null,List.of(),10)).when(ai).converse(anyList(),anyString(),anyBoolean(),anyBoolean(),anyLong(),anyBoolean());
