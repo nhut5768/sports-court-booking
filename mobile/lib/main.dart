@@ -7,8 +7,9 @@ import 'shell_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: SnColors.navy,
-    statusBarIconBrightness: Brightness.light,
+    // White like the website header, so the page continues the status bar.
+    statusBarColor: Colors.white,
+    statusBarIconBrightness: Brightness.dark,
     systemNavigationBarColor: Colors.white,
     systemNavigationBarIconBrightness: Brightness.dark,
   ));
@@ -34,10 +35,10 @@ class SanNhaApp extends StatelessWidget {
           labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
                 fontSize: 11.5,
                 fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-                color: states.contains(WidgetState.selected) ? SnColors.green : const Color(0xFF5B6478),
+                color: states.contains(WidgetState.selected) ? SnColors.green : SnColors.muted,
               )),
           iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-                color: states.contains(WidgetState.selected) ? SnColors.green : const Color(0xFF5B6478),
+                color: states.contains(WidgetState.selected) ? SnColors.green : SnColors.muted,
               )),
         ),
       ),

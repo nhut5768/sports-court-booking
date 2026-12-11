@@ -5,6 +5,26 @@
 /* The page body must grow with its content, otherwise the sticky header lets go after one screen. */
 body.sn-app{height:auto;min-height:100vh}
 
+/* Home hero: the featured photo drifts slowly; four sports photos take turns on top of it,
+ * each fading in with a gentle zoom-out (8 s each, 40 s cycle, the featured photo shows in between). */
+@keyframes sn-hero-cycle{0%{opacity:0;transform:scale(1.14)}2.5%{opacity:1}20%{opacity:1}22.5%{opacity:0;transform:scale(1.02)}100%{opacity:0;transform:scale(1.02)}}
+@keyframes sn-hero-drift{from{transform:scale(1)}to{transform:scale(1.08) translate(-1%,-1%)}}
+@keyframes sn-live{0%{box-shadow:0 0 0 0 rgba(200,241,105,.7)}70%{box-shadow:0 0 0 10px rgba(200,241,105,0)}100%{box-shadow:0 0 0 0 rgba(200,241,105,0)}}
+.hero-slides{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.hero-slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.sn-motion .hero-slides img{animation:sn-hero-cycle 40s linear infinite both}
+.sn-motion .hero-slides img:nth-child(1){animation-delay:8s}
+.sn-motion .hero-slides img:nth-child(2){animation-delay:16s}
+.sn-motion .hero-slides img:nth-child(3){animation-delay:24s}
+.sn-motion .hero-slides img:nth-child(4){animation-delay:32s}
+.sn-motion .sn-home .discovery-hero-photo{animation:sn-hero-drift 18s ease-in-out infinite alternate}
+.hero-live{position:absolute;z-index:2;top:26px;right:28px;display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border-radius:999px;
+  background:rgba(6,27,20,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:.8rem;font-weight:600;backdrop-filter:blur(8px)}
+.hero-live i{width:8px;height:8px;border-radius:50%;background:#c8f169}
+.sn-motion .hero-live i{animation:sn-live 2s infinite}
+@media(max-width:767px){.hero-live{top:16px;right:16px;padding:7px 12px;font-size:.72rem}}
+@media(max-width:575px){.hero-live{display:none}}
+
 /* Workspace menu icons nudge on hover. */
 body.sn-app:has(.workspace-nav) .workspace-nav nav a .icon{transition:transform .2s ease,color .15s ease}
 body.sn-app:has(.workspace-nav) .workspace-nav nav a:hover .icon{transform:translateX(2px)}
@@ -39,7 +59,7 @@ body.sn-app:has(.workspace-nav) .workspace-nav nav a:hover .icon{transform:trans
 .sn-assistant > .sn-chat-launch:focus-visible{outline:3px solid var(--pm-accent,#c8f169);outline-offset:3px}
 .sn-mascot{width:74px;height:74px;margin-top:-4px;overflow:visible;flex:none}
 .sn-mascot *{transform-box:fill-box;transform-origin:center}
-.sn-mascot-shadow{fill:#08112f;opacity:.25}
+.sn-mascot-shadow{fill:#061b14;opacity:.25}
 .sn-girl-hair{fill:#231c25}
 .sn-girl-skin{fill:#f8d7c2}
 .sn-girl-shirt{fill:#fff;stroke:#d4ddd8;stroke-width:1}
@@ -83,3 +103,27 @@ body.sn-app:has(.workspace-nav) .workspace-nav nav a:hover .icon{transform:trans
   .sn-mascot{width:56px;height:56px}
   .sn-assistant > .sn-chat-launch > .sn-chat-bubble{display:none!important}
 }
+
+/* ===== Seasonal weather (vendor/san-nha-season.js): one canvas that never takes clicks, plus a toggle. ===== */
+.sn-season-canvas{position:fixed;inset:0;z-index:70;pointer-events:none}
+.sn-season-canvas[hidden]{display:none}
+.sn-season-toggle{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:24px;z-index:78;display:inline-flex;align-items:center;gap:8px;
+  min-height:38px;padding:0 15px 0 11px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(11,46,34,.86);color:#fff;
+  font:600 .8rem/1 var(--pm-font,system-ui,sans-serif);box-shadow:0 10px 24px -12px rgba(6,27,20,.6);backdrop-filter:blur(8px);cursor:pointer;
+  transition:transform .2s ease,background-color .2s ease,opacity .2s ease}
+.sn-season-toggle:hover{transform:translateY(-2px);background:rgba(11,46,34,.96)}
+.sn-season-toggle:focus-visible{outline:3px solid var(--pm-accent,#c8f169);outline-offset:2px}
+.sn-season-toggle[aria-pressed=false]{opacity:.7}
+.sn-season-icon{font-size:1rem;line-height:1}
+.sn-season-snow .sn-season-icon::before{content:'\2744';color:#d8ecff}
+.sn-season-blossom .sn-season-icon::before{content:'\273F';color:#ffd23f}
+.sn-season-petal .sn-season-icon::before{content:'\2740';color:#ffafcc}
+.sn-season-sun .sn-season-icon::before{content:'\2600';color:#ffd54f}
+.sn-season-rain .sn-season-icon::before{content:'\2602';color:#aec2e0}
+.sn-season-leaf .sn-season-icon::before{content:'\2766';color:#e3a33b}
+body:has(.workspace-nav) .sn-season-toggle{background:#fff;color:var(--pm-ink,#0f241c);border-color:var(--pm-line,#e3e9e5);box-shadow:0 1px 2px rgba(15,36,28,.05),0 4px 14px rgba(15,36,28,.08)}
+@media(min-width:992px){body:has(.workspace-nav) .sn-season-toggle{left:calc(var(--ws-sidebar,260px) + 24px)}}
+@media(max-width:575px){.sn-season-toggle .sn-season-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sn-season-toggle{padding:0;width:40px;justify-content:center}}
+/* Inside the Android app the bottom tab bar is close: lift the toggle a little. */
+html.sn-in-app .sn-season-toggle{bottom:16px}
+@media print{.sn-season-canvas,.sn-season-toggle{display:none!important}}

@@ -4,14 +4,17 @@ import 'package:material_ui/material_ui.dart';
 /// `flutter run --dart-define=SANNHA_BASE_URL=http://10.0.2.2:8084` (Android emulator -> host machine).
 const String kBaseUrl = String.fromEnvironment('SANNHA_BASE_URL', defaultValue: 'https://sannha.site');
 
-/// Brand colours shared with the website (theme-fitness.css / theme-sneat.css).
+/// Brand colours shared with the website (the --pm-* variables of static/css/theme-premium.css).
 class SnColors {
-  static const navy = Color(0xFF0C1844);
-  static const navyDeep = Color(0xFF08112F);
+  static const deep = Color(0xFF0B2E22);
+  static const deepest = Color(0xFF061B14);
   static const green = Color(0xFF0A8A5F);
-  static const greenDark = Color(0xFF066B49);
+  static const greenDark = Color(0xFF077650);
   static const lime = Color(0xFFC8F169);
-  static const cream = Color(0xFFFFF5E1);
+  static const paper = Color(0xFFF5F7F6);
+  static const ink = Color(0xFF0F241C);
+  static const muted = Color(0xFF5F726A);
+  static const line = Color(0xFFE3E9E5);
 }
 
 /// One bottom-bar destination: a page of the website.

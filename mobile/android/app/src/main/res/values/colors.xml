@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0C1844</color>
+    <color name="ic_launcher_background">#0D9467</color>
+    <!-- Launch screen: deep green, same as the Flutter splash (SplashOverlay). -->
+    <color name="sn_splash">#0B2E22</color>
 </resources>

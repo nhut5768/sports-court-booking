@@ -240,7 +240,9 @@ body.sn-app:not(:has(.workspace-nav)){
 body.sn-app:not(:has(.workspace-nav)){
   & .app-download{display:grid;gap:28px;padding-block:28px 12px}
   & .app-download-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:center;border-radius:28px;
-    padding:48px clamp(24px,4vw,56px);background:radial-gradient(700px 360px at 100% 0,rgba(200,241,105,.16),transparent 60%),linear-gradient(140deg,var(--pm-deep),var(--pm-deep-2));color:#fff;overflow:hidden}
+    padding:56px clamp(24px,4vw,56px);color:#fff;overflow:hidden;box-shadow:0 30px 60px -30px rgba(6,27,20,.55);
+    background:linear-gradient(90deg,rgba(6,27,20,.97) 0%,rgba(6,27,20,.9) 38%,rgba(6,27,20,.5) 70%,rgba(6,27,20,.35) 100%),
+      var(--pm-deep-2) url(../images/hero/register-customer-lifestyle.jpg) 70% 35%/cover no-repeat}
   & .app-download-hero .eyebrow{color:var(--pm-accent)!important}
   & .app-download-hero h1{color:#fff;font-size:clamp(2.4rem,4.6vw,3.8rem)!important;font-weight:800;line-height:1.05;margin:8px 0 14px}
   & .app-download-lead{color:#d2e0d9;font-size:1.06rem;line-height:1.65;max-width:54ch}
