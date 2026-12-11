@@ -13,7 +13,7 @@ public class AssistantLanguageService {
  private final ObjectMapper json;private final AssistantCatalogService catalog;private final BookingService booking;
  public AssistantLanguageService(ObjectMapper json,AssistantCatalogService catalog,BookingService booking){this.json=json;this.catalog=catalog;this.booking=booking;}
  public Optional<ObjectNode> parse(String message){
-  String n=AssistantSearchService.normalized(message).trim().replaceAll("[.!?]+$","");var out=json.createObjectNode();
+  String n=Texts.stripTrailing(AssistantSearchService.normalized(message).trim(),".!?");var out=json.createObjectNode();
   if(n.matches("(tim san|bat dau|chon tung buoc|mai|ngay mai|hom nay|re hon|san khac|doi gio|doi ngan sach|tim lai tu dau)"))return Optional.empty();
   var areas=new TreeSet<String>(Comparator.comparingInt(String::length).reversed().thenComparing(Comparator.naturalOrder()));areas.addAll(AppConstants.AREAS);areas.addAll(catalog.areas());
   for(String s:AppConstants.SPORTS)if(contains(n,AssistantSearchService.normalized(s)))out.put("sport",s);
@@ -23,14 +23,14 @@ public class AssistantLanguageService {
   if(n.contains("bo loc tien ich")||n.contains("khong can bai xe"))out.put("feature","none");
   var position=Pattern.compile("(?:san|cai) (?:thu )?(nhat|mot|hai|ba|tu|\\d+)(?=\\s|$)").matcher(n);
   if(position.find()&&(n.contains("thu ")||!position.group(1).matches("\\d+"))){String p=position.group(1);out.put("position",switch(p){case "nhat","mot"->1;case "hai"->2;case "ba"->3;case "tu"->4;default->Integer.parseInt(p);});}
-  var id=Pattern.compile("(?:ma san|san ma|san so|san)\\s*#?\\s*(\\d{1,18})(?=\\s|$|[?!.,])").matcher(n);if(id.find())try{out.put("courtId",Long.parseLong(id.group(1)));}catch(NumberFormatException ignored){}
+  var id=Pattern.compile("(?:ma san|san ma|san so|san)\\s*+#?+\\s*+(\\d{1,18}+)(?=\\s|$|[?!.,])").matcher(n);if(id.find())try{out.put("courtId",Long.parseLong(id.group(1)));}catch(NumberFormatException ignored){}
   if(n.contains("san nay")||n.contains("san do")||n.contains("san vua"))out.put("currentCourt",true);
-  var order=Pattern.compile("(?:don|booking)\\s*(?:so|ma|#)?\\s*(\\d{1,18})(?=\\s|$|[?!.,])").matcher(n);if(order.find())try{out.put("bookingId",Long.parseLong(order.group(1)));}catch(NumberFormatException ignored){}
+  var order=Pattern.compile("(?:don|booking)\\s*+(?:so|ma|#)?+\\s*+(\\d{1,18}+)(?=\\s|$|[?!.,])").matcher(n);if(order.find())try{out.put("bookingId",Long.parseLong(order.group(1)));}catch(NumberFormatException ignored){}
   var orderPosition=Pattern.compile("don thu (nhat|mot|hai|ba|\\d+)").matcher(n);if(orderPosition.find())out.put("orderPosition",switch(orderPosition.group(1)){case "nhat","mot"->1;case "hai"->2;case "ba"->3;default->Integer.parseInt(orderPosition.group(1));});
   if(n.contains("mai"))out.put("date",booking.today().plusDays(1).toString());else if(n.contains("hom nay")||n.contains("toi nay"))out.put("date",booking.today().toString());
   var iso=Pattern.compile("\\b\\d{4}-\\d{2}-\\d{2}\\b").matcher(n);if(iso.find())out.put("date",iso.group());
   var day=Pattern.compile("\\b(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?\\b").matcher(n);if(day.find())try{out.put("date",LocalDate.of(day.group(3)==null?booking.today().getYear():Integer.parseInt(day.group(3)),Integer.parseInt(day.group(2)),Integer.parseInt(day.group(1))).toString());}catch(RuntimeException ex){out.put("date","invalid");}
-  var range=Pattern.compile("\\b(\\d{1,2})\\s*(?:h|gio|:00)?\\s*(?:[-–—]|den)\\s*(\\d{1,2})\\s*(?:h|gio|:00)?\\b").matcher(n);
+  var range=Pattern.compile("\\b(\\d{1,2}+)\\s*+(?:h|gio|:00)?+\\s*+(?:[-–—]|den)\\s*+(\\d{1,2}+)\\s*(?:h|gio|:00)?\\b").matcher(n);
   if(range.find()){var h=out.putArray("hours");int start=Integer.parseInt(range.group(1)),end=Integer.parseInt(range.group(2));if(start>=0&&end<=24&&end>start)for(int i=start;i<end;i++)h.add(i);}
   else{var hour=Pattern.compile("\\b(\\d{1,2})\\s*(?:h|gio|:00)\\b").matcher(n);if(hour.find())out.putArray("hours").add(Integer.parseInt(hour.group(1)));}
   if(n.matches("(?s).*\\b\\d{1,2}(?:h|:)\\s*[1-5]\\d\\b.*"))out.putArray("hours");

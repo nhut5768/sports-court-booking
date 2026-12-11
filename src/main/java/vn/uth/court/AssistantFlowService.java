@@ -16,8 +16,8 @@ public class AssistantFlowService {
  private final ObjectMapper json;
  private final BookingService booking;
  private final AssistantSearchService search;
- @org.springframework.beans.factory.annotation.Autowired private CourtRepository courts;
- public AssistantFlowService(ObjectMapper json,BookingService booking,AssistantSearchService search){this.json=json;this.booking=booking;this.search=search;}
+ private final CourtRepository courts;
+ public AssistantFlowService(ObjectMapper json,BookingService booking,AssistantSearchService search,CourtRepository courts){this.json=json;this.booking=booking;this.search=search;this.courts=courts;}
  public ObjectNode empty(){return json.createObjectNode();}
  public ObjectNode tree(Object body){return json.valueToTree(body);}
  public Step step(ObjectNode input){
@@ -63,7 +63,7 @@ public class AssistantFlowService {
  }
  private LocalDate parseDate(String value){if("today".equals(value))return booking.today();if("tomorrow".equals(value))return booking.today().plusDays(1);try{return LocalDate.parse(value);}catch(java.time.DateTimeException ex){throw new IllegalArgumentException();}}
  public Optional<Command> local(String message,ObjectNode criteria){
-  String n=AssistantSearchService.normalized(message).trim().replaceAll("[.!?]+$","");
+  String n=Texts.stripTrailing(AssistantSearchService.normalized(message).trim(),".!?");
   String action=switch(n){case "tim san","bat dau","chon tung buoc"->"start";case "re hon"->"cheaper";case "san khac"->"other";case "doi gio"->"time";case "doi ngan sach"->"budget";case "tim lai tu dau"->"reset";case "huong dan huy dat san","huong dan huy"->"cancel_help";case "huong dan dat san"->"booking_help";default->null;};
   if(action!=null)return Optional.of(new Command(action,null,null));
   for(String s:AppConstants.SPORTS)if(AssistantSearchService.normalized(s).equals(n))return Optional.of(new Command("set","sport",s));

@@ -52,7 +52,7 @@ public class AdminAccountService {
  static String email(String value){
   if(value==null)throw new IllegalArgumentException("Nhập email hợp lệ.");
   String e=value.trim().toLowerCase(Locale.ROOT);
-  if(e.length()>190||!e.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"))throw new IllegalArgumentException("Nhập email hợp lệ.");return e;
+  if(e.length()>190||!Texts.plausibleEmail(e))throw new IllegalArgumentException("Nhập email hợp lệ.");return e;
  }
  static String name(String value){
   if(value==null||value.trim().length()<2||value.trim().length()>100)throw new IllegalArgumentException("Tên cần 2–100 ký tự.");

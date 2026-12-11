@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class HomeController {
   /** Kèo giao lưu sắp diễn ra, gợi ý cho mọi người ở trang chủ. */
-  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
+  private final PlayMatchService matches;
 
   private final CourtRepository courts;
   private final CourtImageRepository images;
@@ -30,12 +30,14 @@ public class HomeController {
       CourtImageRepository images,
       BookingService service,
       ReviewService reviews,
-      @org.springframework.beans.factory.annotation.Value("${sannha.public-url:" + PageSeoAdvice.DEFAULT_PUBLIC_URL + "}") String publicUrl) {
+      @org.springframework.beans.factory.annotation.Value("${sannha.public-url:" + PageSeoAdvice.DEFAULT_PUBLIC_URL + "}") String publicUrl,
+      PlayMatchService matches) {
     this.courts = courts;
     this.images = images;
     this.service = service;
     this.reviews = reviews;
     this.publicUrl = PageSeoAdvice.normalize(publicUrl);
+    this.matches = matches;
   }
 
   /** Search and link-preview text for a venue page: name, sport, place and the lowest hourly price. */

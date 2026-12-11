@@ -45,7 +45,7 @@ public class VenueGeocoder {
 
   public VenueGeocoder(@Value("${app.geocoder.url:https://nominatim.openstreetmap.org}") String baseUrl,
       @Value("${app.geocoder.user-agent:SanNha/1.0 (+https://sannha.site)}") String userAgent, ObjectMapper json) {
-    this.baseUrl = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
+    this.baseUrl = baseUrl == null ? "" : Texts.stripTrailing(baseUrl.trim(), "/");
     this.userAgent = userAgent;
     this.json = json;
   }

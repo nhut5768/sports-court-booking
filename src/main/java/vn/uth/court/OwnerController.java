@@ -28,14 +28,15 @@ public class OwnerController {
   private final CourtImageRepository images;
   private final OwnerVenueController venuePages;
   private final FeeService fees;
-  @org.springframework.beans.factory.annotation.Autowired private PlayMatchService matches;
+  private final PlayMatchService matches;
 
   public OwnerController(
       CourtRepository courts,
       BookingRepository bookings,
       AccountService accounts,
       BookingService service,
-      ReviewService reviews, VenueRepository venues,WorkspaceService workspace,CourtImageRepository images,OwnerVenueController venuePages,FeeService fees) {
+      ReviewService reviews, VenueRepository venues,WorkspaceService workspace,CourtImageRepository images,OwnerVenueController venuePages,FeeService fees,
+      PlayMatchService matches) {
     this.courts = courts;
     this.bookings = bookings;
     this.accounts = accounts;
@@ -46,6 +47,7 @@ public class OwnerController {
     this.images=images;
     this.venuePages=venuePages;
     this.fees=fees;
+    this.matches=matches;
   }
 
   @ModelAttribute("venues")
