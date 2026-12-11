@@ -15,7 +15,7 @@
   <!-- Search results and link previews (Zalo, Facebook, Messenger). -->
   <meta name="description" th:content="${seoDescription}">
   <link rel="canonical" th:if="${canonicalUrl != null}" th:href="${canonicalUrl}">
-  <meta name="theme-color" content="#0C1844">
+  <meta name="theme-color" content="#0b2e22">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Sân Nhà">
   <meta property="og:locale" content="vi_VN">
@@ -40,11 +40,9 @@
   <link rel="stylesheet" th:href="@{/css/matches.css}">
   <script defer th:src="@{/vendor/workspace.js}"></script>
   <link rel="stylesheet" th:href="@{/css/fonts.css}">
-  <link rel="stylesheet" th:href="@{/css/theme-fitness.css}">
-  <link rel="stylesheet" th:href="@{/css/theme-sneat.css}">
+  <link rel="stylesheet" th:href="@{/css/theme-premium.css}">
   <link rel="stylesheet" th:href="@{/css/motion.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
-  <script defer th:src="@{/vendor/san-nha-season.js}"></script>
 </head>
 
 <body>
@@ -130,8 +128,7 @@
   <div class="container footer-grid"><div><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('court')}"></svg></span>Sân Nhà.</a><p>Một sân chơi phù hợp<br>Một cuộc hẹn đáng mong chờ</p><span class="footer-project-tagline">Website đặt sân thể thao trực tuyến</span></div>
     <nav aria-label="Khám phá"><strong>Khám phá</strong><a th:href="@{/}">Tìm sân thể thao</a><a th:href="@{/} + '#how-it-works'">Hướng dẫn đặt sân</a><a class="sn-app-link" th:href="@{/app}">Tải app Android</a></nav>
     <nav aria-label="Tài khoản"><strong>Tài khoản</strong><a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a><a sec:authorize="isAnonymous()" th:href="@{/register}">Đăng ký</a><a sec:authorize="isAuthenticated()" th:href="@{/account}">Hồ sơ cá nhân</a><a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}">Đơn đặt</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner}">Quản lý sân</a></nav>
-  </div><div class="container footer-bottom"><span>Sân Nhà · Đồ án HKDN · Nhóm 2</span><span>Thanh toán 100% · Hủy trước 3 tiếng hoàn 90%</span>
-    <span class="footer-credit">Designed By <a href="https://htmlcodex.com" rel="noopener">HTML Codex</a> · Distributed By <a href="https://themewagon.com" rel="noopener">ThemeWagon</a> · Admin UI: <a href="https://themeselection.com" rel="noopener">ThemeSelection</a></span></div>
+  </div><div class="container footer-bottom"><span>Sân Nhà · Đồ án HKDN · Nhóm 2</span><span>Thanh toán 100% · Hủy trước 3 tiếng hoàn 90%</span></div>
   <div class="sn-assistant" th:if="${viewer == null or !viewer.admin}" data-assistant th:data-endpoint="@{/api/assistant}" th:data-home="@{/}" th:data-chat-endpoint="@{/api/messages}" th:data-role="${viewer != null ? viewer.role : ''}" th:data-account-id="${viewer != null ? viewer.id : 0}">
     <button type="button" class="sn-chat-launch" aria-label="Mở Chat Sân Nhà" aria-expanded="false" aria-controls="sn-chat-panel">
       <svg class="sn-mascot" viewBox="0 0 80 80" width="64" height="64" aria-hidden="true" focusable="false">
