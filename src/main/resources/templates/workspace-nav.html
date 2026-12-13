@@ -29,7 +29,7 @@
   </nav>
   <p class="workspace-section">TÀI KHOẢN</p>
   <nav aria-label="Tài khoản">
-   <a th:href="@{/account}" title="Cài đặt &amp; ngân hàng"><svg th:replace="~{fragments :: icon('settings')}"></svg><span>Cài đặt &amp; ngân hàng</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.bankMissing}" aria-label="Chưa có tài khoản nhận tiền">!</span></a>
+   <a th:href="@{/account}" title="Cài đặt &amp; ngân hàng"><svg th:replace="~{fragments :: icon('bank')}"></svg><span>Cài đặt &amp; ngân hàng</span><span class="nav-badge nav-badge-urgent" th:if="${t != null and t.bankMissing}" aria-label="Chưa có tài khoản nhận tiền">!</span></a>
   </nav>
   <a class="workspace-note" th:href="@{/owner} + '#todo'" th:classappend="${t != null and t.total() > 0} ? 'has-tasks'">
    <svg th:replace="~{fragments :: icon('check')}"></svg>

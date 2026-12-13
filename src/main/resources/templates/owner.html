@@ -67,7 +67,7 @@
         <small th:text="${f.status=='REPORTED'?'Đã báo chuyển khoản, chờ Sân Nhà xác nhận':(f.overdueAt(feeNow)?'Quá hạn ':'Hạn nộp ')+#temporals.format(f.dueAt,'dd/MM/yyyy')+' · thanh toán để tránh bị khóa tài khoản'}"></small></span><b th:text="${f.status=='REPORTED'} ? 'Xem →' : 'Nộp phí →'"></b>
       </a>
       <a class="todo-item" th:if="${t.bankMissing}" th:href="@{/account} + '#bank'">
-        <svg th:replace="~{fragments :: icon('settings')}"></svg>
+        <svg th:replace="~{fragments :: icon('bank')}"></svg>
         <span><strong>Chưa có tài khoản nhận thanh toán</strong><small>Khách không thể quét QR thanh toán cho đến khi bạn cập nhật.</small></span><b>Cập nhật →</b>
       </a>
     </div>
