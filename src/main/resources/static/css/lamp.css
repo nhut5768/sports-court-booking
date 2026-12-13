@@ -135,3 +135,5 @@ body.sn-lamp .otp-page .otp-links{display:flex;align-items:center;justify-conten
 body.sn-lamp .otp-page .otp-links form{margin:0}
 body.sn-lamp .otp-page .otp-links .btn-link{padding:0;min-height:0;color:#9dbbae;font-size:.86rem;text-decoration:none}
 body.sn-lamp .otp-page .otp-links .btn-link:hover{color:#fff}
+/* Browser autofill (saved email/password) paints its own pale text; keep it readable on the dark panel. */
+body.sn-lamp .login-page .login-panel .form-control:is(:-webkit-autofill,:autofill){-webkit-text-fill-color:#eef5f1;caret-color:#eef5f1;-webkit-box-shadow:0 0 0 1000px #0b1f17 inset!important;box-shadow:0 0 0 1000px #0b1f17 inset!important;transition:background-color 99999s}
