@@ -92,12 +92,12 @@ class RegistrationFlowsTest {
       .isNotEqualTo(accounts.findByEmail("second@signup.test").orElseThrow().getId());
  }
  @Test void registrationPagesArePublicAndHaveSeparateFormActions()throws Exception{
-  for(String path:List.of("/register/customer","/register/owner","/login")){
+  for(String path:List.of("/register/customer","/register/owner","/login","/password/forgot")){
    var result=mvc.perform(get(path)).andExpect(status().isOk()).andReturn();
    assertThat(result.getResponse().getContentAsString()).contains("/register/owner");
    if(Boolean.getBoolean("sanNha.uiSnapshots")){
     Files.createDirectories(Path.of("target/ui-preview"));
-    Files.writeString(Path.of("target/ui-preview",path.equals("/register/owner")?"register-owner.html":path.equals("/login")?"login.html":"register.html"),result.getResponse().getContentAsString());
+    Files.writeString(Path.of("target/ui-preview",path.equals("/register/owner")?"register-owner.html":path.equals("/login")?"login.html":path.equals("/password/forgot")?"otp.html":"register.html"),result.getResponse().getContentAsString());
    }
   }
  }
