@@ -37,6 +37,24 @@ Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:
 - Không ẩn nội dung chờ hiệu ứng cuộn. Tắt hết khi người dùng chọn giảm chuyển động.
 - `node scripts/ui-smoke.mjs` kiểm tra không có nội dung trong `main` bị để trong suốt (trừ lớp trang trí `aria-hidden`) và lớp hiệu ứng mùa không chặn bấm.
 
+## Trang lỗi và bảo trì
+- Trang lỗi 404 / 403 / 500 (`templates/error/*.html`) và trang lỗi chung `templates/error.html` dùng chung cảnh sân đêm `templates/error-scenes.html :: stage(kind)` + `static/css/error-pages.css`. Cảnh theo `kind`:
+  - `out` (404): số 0 là quả bóng nảy, lăn ra ngoài sân và bị bắt "OUT!";
+  - `lights` (500): hai số 0 là đèn pha chập chờn;
+  - `card` (403): giơ thẻ đỏ;
+  - `bounce` (mặc định, lỗi 400): một quả bóng nảy.
+- `WebErrors` đặt `errorScene` cho trang lỗi chung (`bounce` 400, `out` 404, `card` 403); dòng nhỏ phía trên và tiêu đề đổi theo cảnh. Cảnh chỉ để trang trí (`aria-hidden`). Khi người dùng chọn giảm chuyển động, cảnh đứng yên.
+- Lớp của từng cảnh trên khung (`err-out`, `err-lights`, `err-card`, `err-bounce`) không được trùng lớp của phần tử bên trong; vì vậy thẻ đỏ dùng `err-redcard`.
+- `static/offline.html`: trang "Sân đang tạm nghỉ" tự chứa CSS, JS và logo, không tải gì từ máy chủ. Trang đếm ngược và gọi `/health` mỗi 10 giây; khi máy chủ chạy lại thì tự tải lại. Nếu chính thiết bị mất mạng, trang báo riêng.
+- `static/sw.js` (đăng ký bởi `vendor/san-nha-offline.js`, chỉ trên https/localhost):
+  - lưu sẵn `offline.html` vào bộ nhớ của trình duyệt;
+  - khi mở trang mà không kết nối được máy chủ (VPS tắt hẳn), trình duyệt hiện trang này.
+  - Chỉ có tác dụng với người **đã từng vào** site. Service worker không chặn request không phải điều hướng như API, form POST hay ảnh.
+  - Đổi nội dung `offline.html` thì tăng `VERSION` trong `sw.js`.
+- App chết nhưng VPS còn chạy: Caddy `handle_errors 502 503 504` trả `deploy/maintenance.html` với mã 503 và `Retry-After: 30`; request API nhận một dòng chữ 503.
+  - `deploy/maintenance.html` phải là bản sao y hệt `static/offline.html`; `OfflinePageTest` kiểm tra điều này. Sửa trang thì chép lại: `cp src/main/resources/static/offline.html deploy/maintenance.html`.
+  - CD không triển khai `Caddyfile`, `compose.yaml` hay `maintenance.html`; cần chạy phiên VPS thủ công.
+
 ## Đồng bộ web và app
 - App Flutter (`mobile/`) dùng cùng bảng màu: `SnColors` trong `mobile/lib/app_config.dart` khớp các biến `--pm-*`.
 - Màn hình chờ của app dùng nền xanh đậm và logo mới; thanh trạng thái trắng như header web.

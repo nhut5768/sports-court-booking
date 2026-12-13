@@ -52,7 +52,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/",
                         "/courts/**",
-                        "/login", "/email/**", "/password/**", "/terms/owners", "/policies/booking", "/app", "/app/login/**", "/robots.txt", "/sitemap.xml", "/favicon.ico",
+                        "/login", "/email/**", "/password/**", "/terms/owners", "/policies/booking", "/app", "/app/login/**", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/sw.js", "/offline.html",
                         "/register",
                         "/register/customer",
                         "/register/owner",

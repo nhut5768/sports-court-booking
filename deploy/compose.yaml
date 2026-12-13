@@ -97,6 +97,7 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./maintenance.html:/srv/maintenance/maintenance.html:ro
       - caddy_data:/data
       - caddy_config:/config
     logging: *logging
