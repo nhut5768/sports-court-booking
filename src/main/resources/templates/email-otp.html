@@ -2,40 +2,86 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Xác thực tài khoản')}"></head>
 <body class="sn-app sn-login">
+<link rel="stylesheet" th:href="@{/css/lamp.css}">
 <header th:replace="~{fragments :: siteHeader}"></header>
-<main id="main-content" class="container login-page">
-<section class="login-panel">
-<p class="eyebrow text-green">SÂN NHÀ · BẢO VỆ TÀI KHOẢN</p>
-<h1 th:text="${reset ? 'Quên mật khẩu' : 'Xác thực email'}"></h1>
-<p th:unless="${emailLocked}">Nhập email đã đăng ký để nhận mã OTP gồm 6 chữ số. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
-<p th:if="${emailLocked}">Xác thực bằng mã OTP gửi đến email tài khoản đang đăng nhập. Không thể thay đổi email tại bước này. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
-<p>Tối thiểu 60 giây giữa hai lần gửi; tối đa 5 lần nhập sai mỗi mã.</p>
-<div th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></div>
-<div th:if="${success}" th:text="${success}" class="alert alert-success" role="status"></div>
-<div th:if="${notice}" th:text="${notice}" class="alert alert-info" role="status"></div>
-<form th:action="${reset} ? @{/password/forgot} : @{/email/send}" method="post">
-<label for="send-email" class="form-label">Email tài khoản</label>
-<input id="send-email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control mb-3" th:value="${email}" th:readonly="${emailLocked}">
-<button class="btn btn-primary" type="submit">Gửi / gửi lại OTP</button>
-</form>
-<hr>
-<form th:action="${reset} ? @{/password/reset} : @{/email/confirm}" method="post">
-<label for="email" class="form-label">Email nhận mã</label>
-<input id="email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control mb-3" th:value="${email}" th:readonly="${emailLocked}">
-<label for="code" class="form-label">Mã OTP</label>
-<input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required class="form-control mb-3">
-<div th:if="${reset}">
-<label for="password" class="form-label">Mật khẩu mới (8–64 ký tự)</label>
-<input id="password" name="password" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control mb-3">
-<label for="confirm" class="form-label">Nhập lại mật khẩu</label>
-<input id="confirm" name="confirm" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control mb-3">
-</div>
-<button type="submit" class="btn btn-primary" th:text="${reset ? 'Xác minh OTP và đổi mật khẩu' : 'Xác thực email'}"></button>
-</form>
-<p class="mt-3">Tài khoản chỉ dùng Google: chọn Đăng nhập Google, không đặt mật khẩu tại đây.</p>
-<a th:href="@{/login}">Về trang đăng nhập</a>
-<form th:action="@{/logout}" method="post"><button class="btn btn-link" type="submit">Đăng xuất</button></form>
-</section>
+
+<main id="main-content" tabindex="-1" class="container login-page otp-page">
+  <div class="login-layout">
+
+    <!-- Giới thiệu -->
+    <section class="login-showcase">
+      <div class="login-showcase-content">
+        <span class="login-kicker">SÂN NHÀ · BẢO VỆ TÀI KHOẢN</span>
+        <h1 th:if="${reset}">Quên mật khẩu?<br>Lấy lại trong 1 phút</h1>
+        <h1 th:unless="${reset}">Một bước nữa<br>là vào sân</h1>
+        <p class="login-description" th:text="${reset}
+            ? 'Mã OTP 6 chữ số được gửi về email đã đăng ký. Chỉ chủ email mới đổi được mật khẩu.'
+            : 'Xác thực email để bảo vệ tài khoản và nhận thông báo về lịch đặt sân của bạn.'"></p>
+        <div class="login-benefits">
+          <div><span>01</span><p>Nhập email tài khoản, bấm gửi mã</p></div>
+          <div><span>02</span><p>Mở email, lấy mã OTP gồm 6 chữ số</p></div>
+          <div><span>03</span><p th:text="${reset} ? 'Nhập mã và đặt mật khẩu mới' : 'Nhập mã để hoàn tất xác thực'"></p></div>
+        </div>
+      </div>
+
+      <figure class="login-sports-visual"><img th:src="@{/images/editorial/hero.jpg}" width="1800" height="1350" alt="Các sân tennis nhìn từ trên cao lúc lên đèn" decoding="async" fetchpriority="high"></figure>
+
+      <div class="login-showcase-footer">
+        <span class="login-live-dot" aria-hidden="true"></span>
+        Mã có hiệu lực 5 phút và chỉ dùng một lần.
+      </div>
+    </section>
+
+    <!-- Gửi và nhập mã -->
+    <section class="login-panel" aria-labelledby="otp-title">
+      <a class="login-back" th:href="@{/login}">← Về trang đăng nhập</a>
+
+      <div class="login-panel-heading">
+        <p class="eyebrow text-green">SÂN NHÀ · BẢO VỆ TÀI KHOẢN</p>
+        <h2 id="otp-title" th:text="${reset ? 'Quên mật khẩu' : 'Xác thực email'}"></h2>
+        <p class="muted" th:unless="${emailLocked}">Nhập email đã đăng ký để nhận mã OTP gồm 6 chữ số. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
+        <p class="muted" th:if="${emailLocked}">Xác thực bằng mã OTP gửi đến email tài khoản đang đăng nhập. Không thể thay đổi email tại bước này. Mã có hiệu lực 5 phút và chỉ dùng một lần.</p>
+      </div>
+
+      <div th:if="${error}" th:text="${error}" class="alert alert-danger" role="alert"></div>
+      <div th:if="${success}" th:text="${success}" class="alert alert-success" role="status"></div>
+      <div th:if="${notice}" th:text="${notice}" class="alert alert-info" role="status"></div>
+
+      <p class="otp-step"><span>1</span>Gửi mã về email</p>
+      <form th:action="${reset} ? @{/password/forgot} : @{/email/send}" method="post" class="otp-form">
+        <label for="send-email" class="form-label">Email tài khoản</label>
+        <input id="send-email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control" placeholder="email@vidu.com" th:value="${email}" th:readonly="${emailLocked}">
+        <button class="btn btn-primary w-100" type="submit">Gửi / gửi lại OTP</button>
+        <p class="otp-hint">Tối thiểu 60 giây giữa hai lần gửi; tối đa 5 lần nhập sai mỗi mã.</p>
+      </form>
+
+      <p class="otp-step"><span>2</span><th:block th:text="${reset} ? 'Nhập mã và mật khẩu mới' : 'Nhập mã OTP'"></th:block></p>
+      <form th:action="${reset} ? @{/password/reset} : @{/email/confirm}" method="post" class="otp-form">
+        <label for="email" class="form-label">Email nhận mã</label>
+        <input id="email" name="email" type="email" maxlength="190" required autocomplete="email" class="form-control" placeholder="email@vidu.com" th:value="${email}" th:readonly="${emailLocked}">
+        <label for="code" class="form-label">Mã OTP</label>
+        <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required class="form-control otp-code" placeholder="••••••">
+        <div th:if="${reset}" class="otp-new-password">
+          <label for="password" class="form-label">Mật khẩu mới (8–64 ký tự)</label>
+          <input id="password" name="password" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control">
+          <label for="confirm" class="form-label">Nhập lại mật khẩu</label>
+          <input id="confirm" name="confirm" type="password" minlength="8" maxlength="64" required autocomplete="new-password" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary w-100" th:text="${reset ? 'Xác minh OTP và đổi mật khẩu' : 'Xác thực email'}"></button>
+      </form>
+
+      <p class="login-forgot-note">Tài khoản chỉ dùng Google: chọn Đăng nhập Google, không đặt mật khẩu tại đây.</p>
+      <div class="login-register otp-links">
+        <a th:href="@{/login}">Về trang đăng nhập</a>
+        <form th:action="@{/logout}" method="post"><button class="btn btn-link" type="submit">Đăng xuất</button></form>
+      </div>
+    </section>
+
+  </div>
 </main>
+<!-- Desk lamp over the form; runs right after the layout so the page does not flash. -->
+<script th:src="@{/vendor/san-nha-lamp.js}"></script>
+
 <footer th:replace="~{fragments :: footer}"></footer>
-</body></html>
+</body>
+</html>
