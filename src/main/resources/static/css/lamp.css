@@ -100,7 +100,9 @@ body.sn-app.sn-lamp:not(:has(.workspace-nav)){
 /* Tabler shifts the whole page right by the scrollbar width (:root margin-left from
    992px). Over the photo that leaves a bare strip beside the header, so the shift is
    dropped here and the header runs edge to edge. */
-html:has(body.sn-lamp){margin-left:0;margin-right:0}
+html:has(body.sn-lamp){margin-left:0;margin-right:0;background:#061b14}
+/* The page photo is body::before (z-index:-1); the shared page surfaces (surfaces*.css) paint html/body and would cover it. */
+body.sn-app.sn-lamp{background:transparent!important}
 body.sn-app.sn-lamp.sn-scrolled:not(:has(.workspace-nav)) .site-nav{background:rgba(4,20,14,.86)!important;box-shadow:0 12px 30px -18px #000}
 @media(max-width:991px){
   body.sn-app.sn-lamp:not(:has(.workspace-nav)) .nav-links{background:#0c2219;border-color:rgba(255,255,255,.1);box-shadow:0 20px 40px -20px #000}
