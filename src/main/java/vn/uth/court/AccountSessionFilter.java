@@ -67,7 +67,7 @@ public class AccountSessionFilter extends OncePerRequestFilter {
  }
  /** Trang xác thực email, điều khoản, đăng xuất và tài nguyên tĩnh vẫn mở khi tài khoản còn chờ OTP email. */
  static boolean openBeforeEmailOtp(String path){
-  return java.util.Set.of("/email/verify","/email/send","/email/confirm","/terms/owners","/logout","/favicon.ico").contains(path)
+  return java.util.Set.of("/email/verify","/email/send","/email/confirm","/terms/owners","/logout","/favicon.ico","/sw.js","/offline.html").contains(path)
    ||path.startsWith("/css/")||path.startsWith("/vendor/")||path.startsWith("/images/")||path.startsWith("/fonts/");
  }
 }

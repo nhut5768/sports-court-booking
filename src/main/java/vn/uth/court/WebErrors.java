@@ -12,6 +12,7 @@ public class WebErrors {
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public String badRequest(IllegalArgumentException e, Model m) {
     m.addAttribute("message", e.getMessage());
+    m.addAttribute("errorScene", "bounce");
     return "error";
   }
 
@@ -19,6 +20,7 @@ public class WebErrors {
   @ResponseStatus(HttpStatus.NOT_FOUND)
   public String missing(NotFoundException e, Model m) {
     m.addAttribute("message", e.getMessage());
+    m.addAttribute("errorScene", "out");
     return "error";
   }
 
@@ -26,6 +28,7 @@ public class WebErrors {
   @ResponseStatus(HttpStatus.FORBIDDEN)
   public String denied(Model m) {
     m.addAttribute("message", "Bạn không có quyền thực hiện thao tác này.");
+    m.addAttribute("errorScene", "card");
     return "error";
   }
 }

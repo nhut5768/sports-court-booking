@@ -20,6 +20,24 @@
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
+	# App not answering (restart during deploy, crash): browsers get the "sân đang tạm nghỉ" page, which
+	# checks /health and reloads by itself; API calls get a short 503. maintenance.html is a byte copy of
+	# src/main/resources/static/offline.html (kept equal by OfflinePageTest).
+	handle_errors 502 503 504 {
+		header Retry-After "30"
+		header Cache-Control "no-store"
+		@page header Accept *text/html*
+		handle @page {
+			root * /srv/maintenance
+			rewrite * /maintenance.html
+			file_server {
+				status 503
+			}
+		}
+		handle {
+			respond "San Nha dang bao tri, vui long thu lai sau it phut." 503
+		}
+	}
 	# No access log; omit request fields from error logs to protect OAuth codes/cookies.
 	reverse_proxy app:8080 {
 		flush_interval -1

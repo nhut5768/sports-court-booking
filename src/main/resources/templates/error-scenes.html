@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Night-court scene shared by the error pages. kind: out (404), lights (500), card (403), ball (other errors). Decorative only. */-->
+<div th:fragment="stage(kind)" class="err-stage" th:classappend="'err-' + ${kind}" aria-hidden="true">
+  <i class="err-beam err-beam-l"></i><i class="err-beam err-beam-r"></i>
+  <i class="err-lamp err-lamp-l"></i><i class="err-lamp err-lamp-r"></i>
+  <div class="err-code" th:switch="${kind}">
+    <th:block th:case="'out'"><span>4</span><span class="err-zero"><i class="err-ball"></i></span><span>4</span><b class="err-flag">OUT!</b></th:block>
+    <th:block th:case="'lights'"><span>5</span><span class="err-zero"><i class="err-bulb"></i></span><span class="err-zero"><i class="err-bulb err-bulb-2"></i></span></th:block>
+    <th:block th:case="'card'"><span>4</span><span class="err-zero"><i class="err-ball err-ball-still"></i></span><span>3</span><i class="err-redcard"></i></th:block>
+    <th:block th:case="*"><span class="err-zero err-zero-solo"><i class="err-ball"></i></span></th:block>
+  </div>
+  <svg class="err-court" viewBox="0 0 800 140" preserveAspectRatio="none">
+    <path d="M120 6h560l110 128H10Z" class="err-court-floor"/>
+    <path d="M120 6h560l110 128H10Z M400 6v128 M78 56h644 M164 6l-58 128 M636 6l58 128" class="err-court-lines"/>
+    <path d="M60 30h680" class="err-court-net"/>
+  </svg>
+  <i class="err-shadow"></i>
+</div>
+</body>
+</html>
