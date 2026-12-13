@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties={"app.demo.seed=false"})
+@SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:assistanttests;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
 @ActiveProfiles("demo") @AutoConfigureMockMvc @Transactional
 class AssistantIntegrationTest {
   @Autowired MockMvc mvc;

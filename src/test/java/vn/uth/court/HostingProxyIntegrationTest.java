@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 /** Real embedded HTTP server: forwarded HTTPS must work for OAuth and secure sessions. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "app.demo.seed=false",
+    "app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:hostingproxy;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
     "GOOGLE_CLIENT_ID=hosting-test-client",
     "GOOGLE_CLIENT_SECRET=hosting-test-secret",
     "server.forward-headers-strategy=framework",

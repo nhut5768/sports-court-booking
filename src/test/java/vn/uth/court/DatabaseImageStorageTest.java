@@ -11,7 +11,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = {"app.demo.seed=false"})
+@SpringBootTest(properties = {"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:dbimages;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
 @ActiveProfiles("demo")
 class DatabaseImageStorageTest {
   @Autowired StoredUploadRepository originals;

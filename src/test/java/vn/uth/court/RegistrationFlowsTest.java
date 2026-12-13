@@ -15,7 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest(properties="app.demo.seed=false")
+@SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:registrationflows;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
 @ActiveProfiles("demo") @AutoConfigureMockMvc @Transactional
 class RegistrationFlowsTest {
  @Autowired MockMvc mvc;

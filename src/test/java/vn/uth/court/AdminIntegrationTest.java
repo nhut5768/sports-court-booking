@@ -21,7 +21,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest(properties={"app.demo.seed=false","GOOGLE_CLIENT_ID=test-client","GOOGLE_CLIENT_SECRET=test-secret"})
+@SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:admintests;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","GOOGLE_CLIENT_ID=test-client","GOOGLE_CLIENT_SECRET=test-secret"})
 @ActiveProfiles("demo") @AutoConfigureMockMvc @Transactional
 class AdminIntegrationTest {
  @Autowired MockMvc mvc;

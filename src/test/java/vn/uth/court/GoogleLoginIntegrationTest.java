@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.*;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
-@SpringBootTest(properties={"app.demo.seed=false","app.oauth.google.client-id=test-client","app.oauth.google.client-secret=test-secret"})
+@SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:googlelogin;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","app.oauth.google.client-id=test-client","app.oauth.google.client-secret=test-secret"})
 @ActiveProfiles("demo")
 @AutoConfigureMockMvc
 @Transactional
