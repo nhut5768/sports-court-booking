@@ -23,6 +23,7 @@ Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:
 - `static/css/motion.css` + `static/vendor/san-nha-motion.js`: nút lên đầu trang, bóng header khi cuộn, số liệu KPI đếm lên.
 - Hero trang chủ: ảnh sân nổi bật trôi chậm; 4 ảnh môn thể thao (`images/hero/`) thay nhau hiện mờ dần với hiệu ứng thu phóng (8 giây mỗi ảnh). Chip "x sân đang nhận đặt" có chấm nhấp nháy.
 - Theo mùa: `static/vendor/san-nha-season.js`. Tuyết tháng 12, hoa Tết, cánh hoa xuân, nắng hè, mưa, lá thu theo ngày ở Việt Nam. Có nút bật/tắt (nhớ trong trình duyệt); xem thử bằng `?mua=tuyet|tet|xuan|nang|mua|thu|tat`.
+- Đèn bàn ở trang Đăng nhập, Đăng ký khách hàng và Đăng ký chủ sân: `static/css/lamp.css` + `static/vendor/san-nha-lamp.js`, gắn trong 3 template đó. Ảnh sân của từng trang làm nền cả trang, form thành thẻ tối, đèn nhỏ ở góc trên bên phải thẻ chiếu xuống form. Kéo dây hoặc bấm dây (bàn phím: Enter/Space) để bật/tắt; đèn tự bật sau khoảng 1 giây và khi bấm vào ô nhập. Mọi luật CSS nằm dưới `body.sn-lamp` do script thêm, nên tắt JavaScript thì trang giữ giao diện cũ.
 - Không ẩn nội dung chờ hiệu ứng cuộn. Tắt hết khi người dùng chọn giảm chuyển động.
 - `node scripts/ui-smoke.mjs` kiểm tra không có nội dung trong `main` bị để trong suốt (trừ lớp trang trí `aria-hidden`) và lớp hiệu ứng mùa không chặn bấm.
 

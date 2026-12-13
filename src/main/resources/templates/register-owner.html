@@ -2,6 +2,7 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Đăng ký chủ sân')}"></head>
 <body class="sn-app sn-register-owner">
+<link rel="stylesheet" th:href="@{/css/lamp.css}">
 <header th:replace="~{fragments :: siteHeader}"></header>
 
 <main id="main-content" tabindex="-1" class="container login-page register-page">
@@ -188,6 +189,8 @@
 
   </div>
 </main>
+<!-- Desk lamp over the form; runs right after the layout so the page does not flash. -->
+<script th:src="@{/vendor/san-nha-lamp.js}"></script>
 
 <footer th:replace="~{fragments :: footer}"></footer>
 </body>
