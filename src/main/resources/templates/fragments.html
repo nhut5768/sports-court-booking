@@ -8,6 +8,8 @@
                seoDescription=${pageDescription ?: 'Sân Nhà – đặt sân thể thao theo giờ tại TP.HCM: cầu lông, bóng đá, pickleball, tennis, bóng rổ, bóng chuyền, bóng bàn. Xem lịch trống, thanh toán bằng mã QR và rủ kèo giao lưu.'}">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Theme first (blocking, tiny) so the page paints dark or light from the first frame. -->
+  <script th:src="@{/vendor/san-nha-theme.js}"></script>
   <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}">
   <link rel="icon" type="image/png" sizes="96x96" th:href="@{/images/icon-96.png}">
   <meta name="_csrf" th:content="${_csrf.token}">
@@ -47,6 +49,7 @@
   <link rel="stylesheet" th:href="@{/css/surfaces.css}">
   <link rel="stylesheet" th:href="@{/css/surfaces-gloss.css}">
   <link rel="stylesheet" th:href="@{/css/layout.css}">
+  <link rel="stylesheet" th:href="@{/css/theme-dark.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
   <script defer th:src="@{/vendor/san-nha-season.js}"></script>
 </head>
@@ -98,6 +101,7 @@
       <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Quản trị</a>
       <a sec:authorize="hasRole('OWNER')" th:href="@{/owner}"><svg th:replace="~{fragments :: icon('grid')}"></svg>Không gian chủ sân<span class="nav-badge" th:if="${depositAlerts != null and depositAlerts > 0}" th:text="${depositAlerts}" th:aria-label="|${depositAlerts} đơn cần xử lý thanh toán|"></span></a>
       <a sec:authorize="hasAnyRole('CUSTOMER','OWNER')" th:href="@{${viewer != null and viewer.owner ? '/owner/messages' : '/messages'}}" data-open-chat>Tin nhắn<span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
+      <button type="button" class="sn-theme-toggle" data-theme-toggle aria-pressed="true" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối"><svg class="sn-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="sn-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg></button>
       <details sec:authorize="isAuthenticated()" class="account-menu"><summary><svg th:replace="~{fragments :: icon('user')}"></svg>Tài khoản</summary><div class="account-menu-panel">
         <div class="account-menu-head" th:with="nm=${viewer == null or viewer.name == null or viewer.name.isBlank() ? '?' : viewer.name.trim()}"><span class="ws-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}"></span><div><span class="account-menu-name" th:text="${viewer?.name}"></span><small th:text="${viewer?.email}"></small></div></div>
         <a th:href="@{/account}"><svg th:replace="~{fragments :: icon('user')}"></svg>Hồ sơ của tôi</a><a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}"><svg th:replace="~{fragments :: icon('calendar')}"></svg>Đơn đặt của tôi</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner/fees}"><svg th:replace="~{fragments :: icon('wallet')}"></svg>Phí duy trì</a><a th:href="@{/account/password}"><svg th:replace="~{fragments :: icon('shield')}"></svg>Đổi mật khẩu</a>

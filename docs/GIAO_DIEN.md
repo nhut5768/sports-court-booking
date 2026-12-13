@@ -14,6 +14,10 @@ Các lớp nạp sau `theme-premium.css`, theo thứ tự:
 - `sidebar.css`: sidebar chủ sân/admin (`workspace-nav.html`). Khung xanh đậm bo tròn; mục dạng viên; mục đang mở nối liền sang **cột thao tác nhanh** bên phải (cột đứng yên, cuối có tên trang viết dọc); ô **Tìm chức năng** (bỏ dấu, Enter mở mục đầu, Ctrl K); thẻ việc đang chờ; thẻ hồ sơ, nút bánh răng mở Hồ sơ / Đổi mật khẩu / Đăng xuất. Trên máy tính sidebar thay thanh trên; điện thoại vẫn có thanh trên và menu trượt. Cũng chứa menu **Tài khoản** (mọi vai trò) cùng phong cách.
 - `surfaces.css` + `surfaces-gloss.css`: hệ nền **trắng bóng 3D** dùng chung mọi trang — nền ngọc trai sáng từ trên xuống; thẻ trắng nổi khối (viền sáng trên, mép dưới dày, bóng nhiều lớp); nút bóng; ô nhập lõm. Muốn nền xanh bạc hà phẳng: bỏ dòng nạp `surfaces-gloss.css` trong `fragments :: head`.
 - `layout.css`: thứ tự và mật độ trang — việc chính lên trước: trang chủ (tìm → chọn môn → sân → cách đặt → chủ sân), chi tiết sân (tên + giá + nút đặt/nhắn tin → ảnh → bảng giá, sân con, lưu ý | lịch trống 4 cột), lịch của khách (đơn → thông báo → hướng dẫn), tổng quan chủ sân (việc cần làm → phạm vi → số liệu).
+- `theme-dark.css` (nạp cuối): **giao diện tối mặc định**, cùng ngôn ngữ với trang đăng nhập — nền rêu đêm có quầng chanh phía trên, thẻ kính tối viền sáng mảnh, chữ ngà, điểm nhấn chanh; cảnh báo tiền vẫn màu hổ phách. Chỉ tác dụng khi `<html data-theme="dark">`; trang đèn (`sn-lamp`) giữ nguyên. Đổi màu tối ở khối biến `--dk-*` đầu file.
+
+## Sáng / tối
+`vendor/san-nha-theme.js` nạp chặn ngay đầu `<head>` nên trang vẽ đúng màu từ khung hình đầu (không nháy trắng). Mặc định **tối**; nút mặt trời/mặt trăng (`[data-theme-toggle]`) ở thanh trên và cột thao tác nhanh của sidebar đổi chế độ, nhớ trong `localStorage` (`sn-theme`) và đồng bộ giữa các tab. Khi đổi, màu mới mở ra thành vòng tròn từ chính nút bấm (View Transitions); trình duyệt cũ hoặc người dùng giảm chuyển động thì đổi ngay.
 
 ## Đổi màu
 Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:
