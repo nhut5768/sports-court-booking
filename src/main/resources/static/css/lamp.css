@@ -1,0 +1,93 @@
+/*
+ * Sân Nhà: desk lamp on the login and register pages (see vendor/san-nha-lamp.js).
+ * Every rule hangs off body.sn-lamp, which the script adds; without it the pages keep
+ * their normal look. --lamp runs from 0 (off) to 1 (on).
+ */
+@property --lamp{syntax:'<number>';inherits:true;initial-value:0}
+body.sn-lamp{--lamp:0;--lamp-light:200,241,105;transition:--lamp .45s ease}
+body.sn-lamp.sn-lamp-on{--lamp:1}
+
+/* The page's court photo fills the background, darker while the lamp is off. */
+body.sn-lamp::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,20,14,calc(.9 - var(--lamp)*.3)),rgba(4,20,14,calc(.95 - var(--lamp)*.2))),
+    var(--lamp-photo,url(../images/editorial/hero.jpg)) center/cover no-repeat}
+body.sn-lamp .login-page{background:transparent}
+body.sn-lamp .login-page .login-layout{background:transparent!important;border:0!important;box-shadow:none!important;gap:28px;overflow:visible}
+body.sn-lamp .login-page .login-showcase{background:transparent!important;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+body.sn-lamp .login-page .login-sports-visual{display:none}
+
+/* Form card: dark glass, dimmed while the lamp is off. */
+body.sn-lamp .login-page .login-panel{position:relative;isolation:isolate;overflow:hidden;color:#d8e6df;
+  background:linear-gradient(180deg,rgba(17,43,33,.86),rgba(9,27,20,.9))!important;
+  border:1px solid rgba(255,255,255,.1);border-radius:24px!important;backdrop-filter:blur(14px);
+  box-shadow:0 30px 70px -30px #000,0 0 0 1px rgba(var(--lamp-light),calc(var(--lamp)*.32)),0 0 calc(var(--lamp)*70px) -18px rgba(var(--lamp-light),.5)}
+body.sn-lamp .login-page .login-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(560px 420px at calc(100% - 92px) 70px,rgba(var(--lamp-light),calc(var(--lamp)*.16)),transparent 70%)}
+body.sn-lamp .login-page .login-panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:rgba(3,12,9,calc((1 - var(--lamp))*.42))}
+body.sn-lamp .login-page .login-panel-heading > :is(.eyebrow,h1,h2){padding-right:96px}
+
+/* Text and controls on the dark card. */
+body.sn-lamp .login-page .login-panel :is(h1,h2,h3,strong,legend){color:#fff}
+body.sn-lamp .login-page .login-panel .eyebrow{color:#c8f169!important}
+body.sn-lamp .login-page .login-panel :is(.muted,.register-field-help,small,.login-forgot-note,.login-google-unavailable){color:#9fb5ab!important}
+body.sn-lamp .login-page .login-panel :is(.form-label,.form-check-label,label){color:#d4e3dc}
+body.sn-lamp .login-page .login-panel a{color:#c8f169}
+body.sn-lamp .login-page .login-panel .login-back{color:#a9c0b5}
+body.sn-lamp .login-page .login-panel .form-control{background:rgba(3,14,10,.62)!important;border-color:rgba(255,255,255,.13)!important;color:#eef5f1!important}
+body.sn-lamp .login-page .login-panel .form-control::placeholder{color:#6f877c}
+body.sn-lamp .login-page .login-panel .form-control:focus{border-color:rgba(var(--lamp-light),.7)!important;box-shadow:0 0 0 3px rgba(var(--lamp-light),.16)!important}
+body.sn-lamp .login-page .login-panel .form-control::file-selector-button{background:rgba(255,255,255,.08);color:#d8e6df;border:0;border-right:1px solid rgba(255,255,255,.12)}
+body.sn-lamp .login-page .login-panel .form-check-input{background-color:rgba(3,14,10,.62);border-color:rgba(255,255,255,.25)}
+body.sn-lamp .login-page .login-panel .form-check-input:checked{background-color:#16b880;border-color:#16b880}
+body.sn-lamp .login-page .login-panel .login-password-toggle{color:#9fb5ab}
+body.sn-lamp .login-page .login-panel .btn-primary{background:linear-gradient(90deg,#c8f169,#8fe27f)!important;border:0!important;color:#061b14!important;font-weight:700;
+  box-shadow:0 12px 26px -14px rgba(var(--lamp-light),.9)}
+body.sn-lamp .login-page .login-panel .btn-primary:hover{filter:brightness(1.05)}
+body.sn-lamp .login-page .login-panel .alert{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#dce8e2!important}
+body.sn-lamp .login-page .login-panel .alert-info{background:rgba(143,211,255,.08)!important;border-color:rgba(143,211,255,.28)!important;color:#d3e9f7!important}
+body.sn-lamp .login-page .login-panel .alert-success{background:rgba(22,184,128,.12)!important;border-color:rgba(22,184,128,.4)!important}
+body.sn-lamp .login-page .login-panel .alert-danger{background:rgba(255,107,107,.1)!important;border-color:rgba(255,107,107,.4)!important;color:#ffd9d9!important}
+body.sn-lamp .login-page .login-panel .alert-warning{background:rgba(245,165,36,.1)!important;border-color:rgba(245,165,36,.4)!important;color:#ffe7bf!important}
+body.sn-lamp .login-page .login-panel .login-payment-note{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important;color:#d8e6df}
+body.sn-lamp .login-page .login-panel .register-steps > *{background:rgba(255,255,255,.06)!important;color:#b9ccc3!important;border-color:rgba(255,255,255,.1)!important}
+body.sn-lamp .login-page .login-panel .register-steps > .current{background:#16b880!important;color:#fff!important}
+body.sn-lamp .login-page .login-panel .login-google{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important;color:#eef5f1!important}
+
+/* The lamp, in the card's top right corner. */
+body.sn-lamp .lamp{position:absolute;top:8px;right:10px;z-index:3;width:120px;height:150px;transform:scaleX(-1)}
+body.sn-lamp .lamp-svg{width:120px;height:150px;display:block;overflow:visible}
+body.sn-lamp .lamp-bulb{fill:rgb(calc(42 + var(--lamp)*158),calc(58 + var(--lamp)*183),calc(51 + var(--lamp)*54))}
+body.sn-lamp .lamp-mouth{fill:rgba(var(--lamp-light),calc(.08 + var(--lamp)*.3))}
+body.sn-lamp .lamp-halo{fill:rgb(var(--lamp-light));opacity:calc(var(--lamp)*.6);filter:blur(7px)}
+body.sn-lamp .lamp-cord{position:absolute;left:72px;top:54px;width:24px;height:60px;padding:0;border:0;background:none;cursor:grab;touch-action:none;
+  transition:transform .45s cubic-bezier(.3,1.8,.5,1)}
+body.sn-lamp .lamp-cord.dragging{transition:none;cursor:grabbing}
+body.sn-lamp .lamp-string{position:absolute;left:11px;top:0;width:1.5px;height:44px;background:#9fb8ad}
+body.sn-lamp .lamp-knob{position:absolute;left:6px;top:42px;width:11px;height:11px;border-radius:50%;border:1.5px solid #0e2119;
+  background:rgb(calc(92 + var(--lamp)*108),calc(111 + var(--lamp)*130),calc(102 + var(--lamp)*3));box-shadow:0 0 calc(var(--lamp)*10px) rgba(var(--lamp-light),.8)}
+body.sn-lamp .lamp-cord:focus-visible{outline:2px solid #c8f169;outline-offset:3px;border-radius:8px}
+
+/* Light beam from the shade, across the form. */
+body.sn-lamp .lamp-beam{position:absolute;right:92px;top:70px;z-index:1;width:620px;height:360px;pointer-events:none;
+  transform-origin:100% 50%;transform:translateY(-50%) rotate(-28deg);filter:blur(12px);opacity:var(--lamp);mix-blend-mode:screen}
+body.sn-lamp .lamp-beam-shape{position:absolute;inset:0;clip-path:polygon(100% 44%,0 8%,0 92%,100% 56%);
+  background:linear-gradient(270deg,rgba(var(--lamp-light),.42),rgba(var(--lamp-light),.1) 45%,transparent 80%)}
+body.sn-lamp .lamp-beam i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:sn-lamp-dust 7s linear infinite}
+body.sn-lamp .lamp-beam i:nth-child(1){right:18%;top:48%;animation-delay:-1s}
+body.sn-lamp .lamp-beam i:nth-child(2){right:38%;top:36%;animation-delay:-3s}
+body.sn-lamp .lamp-beam i:nth-child(3){right:56%;top:62%;animation-delay:-5s}
+body.sn-lamp .lamp-beam i:nth-child(4){right:30%;top:58%;animation-delay:-2s}
+body.sn-lamp .lamp-beam i:nth-child(5){right:66%;top:30%;animation-delay:-4s}
+@keyframes sn-lamp-dust{0%{transform:translate(0,0);opacity:0}20%{opacity:.6}100%{transform:translate(-40px,-26px);opacity:0}}
+
+@media (max-width:767px){
+  body.sn-lamp .lamp{top:4px;right:4px;transform:scaleX(-1) scale(.8);transform-origin:50% 0}
+  body.sn-lamp .lamp-beam{right:74px;top:58px;width:420px}
+  body.sn-lamp .login-page .login-panel-heading > :is(.eyebrow,h1,h2){padding-right:78px}
+}
+@media (prefers-reduced-motion:reduce){
+  body.sn-lamp{transition:none}
+  body.sn-lamp .lamp-cord{transition:none}
+  body.sn-lamp .lamp-beam i{animation:none}
+}
