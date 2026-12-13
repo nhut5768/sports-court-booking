@@ -61,7 +61,7 @@
  <div class="ws-profile" th:with="nm=${viewer.name == null or viewer.name.isBlank() ? '?' : viewer.name.trim()}">
   <span class="ws-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}">A</span>
   <div><strong th:text="${viewer.name}">Tên</strong><small th:text="${viewer.email}">email</small></div>
-  <details class="ws-profile-menu"><summary class="ws-profile-more" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><svg th:replace="~{fragments :: icon('settings')}"></svg></summary>
+  <details class="ws-profile-menu"><summary class="ws-profile-more" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><svg th:replace="~{fragments :: icon('menu')}"></svg></summary>
    <div class="ws-profile-pop">
     <a th:href="@{/account}"><svg th:replace="~{fragments :: icon('user')}"></svg>Hồ sơ của tôi</a>
     <a th:href="@{/account/password}"><svg th:replace="~{fragments :: icon('shield')}"></svg>Đổi mật khẩu</a>
@@ -82,6 +82,7 @@
   <a th:href="@{/admin/audit}" aria-label="Nhật ký" title="Nhật ký"><svg th:replace="~{fragments :: icon('list')}"></svg></a>
  </th:block>
  <a th:href="@{/}" aria-label="Tìm sân" title="Tìm sân"><svg th:replace="~{fragments :: icon('search')}"></svg></a>
+  <button type="button" class="sn-theme-toggle" data-theme-toggle aria-pressed="true" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối"><svg class="sn-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="sn-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg></button>
  <span class="ws-rail-label" data-ws-current aria-hidden="true" th:text="${viewer.admin ? 'Quản trị' : 'Chủ sân'}">Chủ sân</span>
 </div>
 </aside></th:block>
