@@ -273,3 +273,5 @@ html[data-theme="dark"] body.sn-app:not(.sn-lamp) .workspace-filter-summary span
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) .venue-children summary>span::after{color:var(--dk-green)!important}
 html[data-theme="dark"] .sn-chat-suggestions::before{color:var(--dk-muted)!important}
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) .stars::before{background:linear-gradient(90deg,#f0b429 calc(var(--rating)/5*100%),rgba(255,255,255,.18) calc(var(--rating)/5*100%));-webkit-background-clip:text;background-clip:text}
+/* Browser autofill: readable on dark inputs. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) input:is(:-webkit-autofill,:autofill){-webkit-text-fill-color:var(--dk-ink);caret-color:var(--dk-ink);-webkit-box-shadow:0 0 0 1000px #0e241b inset!important;box-shadow:0 0 0 1000px #0e241b inset!important;transition:background-color 99999s}
