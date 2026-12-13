@@ -166,7 +166,8 @@ class AdminIntegrationTest {
  @Test void adminUiSnapshots() throws Exception {
   if(!Boolean.getBoolean("sanNha.uiSnapshots"))return;
   var dir=Path.of("target/ui-preview");Files.createDirectories(dir);
-  var paths=Map.of("admin-list","/admin","admin-detail","/admin/accounts/"+owner1.getId(),"admin-audit","/admin/audit");
+  var paths=Map.of("admin-list","/admin","admin-detail","/admin/accounts/"+owner1.getId(),"admin-audit","/admin/audit",
+    "admin-owners","/admin/owners","admin-revenue","/admin/revenue","admin-fee-settings","/admin/revenue/settings","admin-payments","/admin/payments");
   for(var e:paths.entrySet()){
    String html=mvc.perform(get(e.getValue()).with(user(operator.getEmail()).roles("ADMIN")))
      .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
