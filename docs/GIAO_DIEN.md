@@ -15,9 +15,9 @@ Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:
 `--pm-primary` (xanh thương hiệu, kèm `--pm-primary-rgb`), `--pm-deep` / `--pm-deep-2` (nền tối), `--pm-accent` (chanh).
 
 ## Logo
-- Biểu tượng: mái nhà ("Nhà") trùm lên mặt sân nhìn từ trên xuống ("Sân"), quả bóng màu chanh. Tự vẽ.
-- Web: `fragments :: logo` (header, footer, sidebar quản lý), `images/logo.svg` và `images/icon-96.png` cho tab trình duyệt.
-- App Android: `mobile/assets/icon*.png` → `dart run flutter_launcher_icons` (trong `mobile/`) sinh icon thích ứng, nền chuyển sắc xanh.
+- Biểu tượng: một nét mái nhà trắng che quả bóng màu chanh ("bóng về nhà"), có vạch sân bên dưới, trên ô nền xanh đậm (`#14523c` → `#061b14`) có vệt sáng nhẹ phía trên. Ít nét, đậm, nên vẫn rõ ở 16px. Tự vẽ.
+- Web: `fragments :: logo` (header, footer, sidebar quản lý), `images/logo.svg` và `images/icon-96.png` cho tab trình duyệt, `images/social/sannha-share.jpg` khi chia sẻ link.
+- App Android: `mobile/assets/icon*.png` → `dart run flutter_launcher_icons` (trong `mobile/`) sinh icon thích ứng (nền xanh đậm, hình nằm trong vùng an toàn) và icon Windows.
 
 ## Hiệu ứng
 - `static/css/motion.css` + `static/vendor/san-nha-motion.js`: nút lên đầu trang, bóng header khi cuộn, số liệu KPI đếm lên.

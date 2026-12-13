@@ -89,7 +89,7 @@ body.sn-app.sn-lamp:not(:has(.workspace-nav)){
   & .brand,& .brand-wordmark{color:#fff}
   & .brand-wordmark small{color:#a9c0b5}
   & .brand-dot{color:#c8f169}
-  & .brand-mark{box-shadow:0 8px 22px -10px rgba(22,184,128,.9)}
+  & .brand-mark{box-shadow:0 8px 22px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.16)}
   & .nav-links > a:not(.btn),& .account-menu summary{color:#dce8e2}
   & .nav-links > a:not(.btn):hover,& .nav-links > a.sn-active:not(.btn),& .account-menu summary:hover{color:#fff;background:rgba(255,255,255,.1)}
   & .nav-links .icon{color:#c8f169}
