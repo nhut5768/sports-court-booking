@@ -80,7 +80,7 @@ body.sn-app .ws-profile > div{flex:1;min-width:0}
 body.sn-app .ws-profile strong,body.sn-app .ws-profile small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.sn-app .ws-profile strong{color:#fff;font-size:.86rem}
 body.sn-app .ws-profile small{color:var(--sb-dim);font-size:.72rem}
-body.sn-app .ws-profile-more{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;color:#b9d3c6}
+body.sn-app .ws-profile-more{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;color:#d4e6dc;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);cursor:pointer;list-style:none}
 body.sn-app .ws-profile-more:hover{background:var(--sb-glass);color:#fff}
 body.sn-app .ws-profile-more .icon{width:17px;height:17px}
 /* Account popover (profile, password, sign out) opening upwards from the profile card. */
@@ -165,3 +165,5 @@ body.sn-app .account-menu .account-menu-panel form .btn:hover{background:#d8f98a
 body.sn-app .account-menu .account-menu-panel form .icon{width:17px;height:17px}
 
 @media(prefers-reduced-motion:reduce){body.sn-app .workspace-nav nav a,body.sn-app .ws-rail a{transition:none}}
+body.sn-app .ws-profile-more::-webkit-details-marker{display:none}
+body.sn-app .ws-profile-menu[open] > .ws-profile-more{background:var(--pm-accent,#c8f169);color:#061b14;box-shadow:none}

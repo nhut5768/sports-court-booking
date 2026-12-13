@@ -61,7 +61,7 @@
  <div class="ws-profile" th:with="nm=${viewer.name == null or viewer.name.isBlank() ? '?' : viewer.name.trim()}">
   <span class="ws-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}">A</span>
   <div><strong th:text="${viewer.name}">Tên</strong><small th:text="${viewer.email}">email</small></div>
-  <details class="ws-profile-menu"><summary class="ws-profile-more" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><svg th:replace="~{fragments :: icon('settings')}"></svg></summary>
+  <details class="ws-profile-menu"><summary class="ws-profile-more" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><svg th:replace="~{fragments :: icon('menu')}"></svg></summary>
    <div class="ws-profile-pop">
     <a th:href="@{/account}"><svg th:replace="~{fragments :: icon('user')}"></svg>Hồ sơ của tôi</a>
     <a th:href="@{/account/password}"><svg th:replace="~{fragments :: icon('shield')}"></svg>Đổi mật khẩu</a>
