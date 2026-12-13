@@ -81,6 +81,31 @@ body.sn-lamp .lamp-beam i:nth-child(4){right:30%;top:58%;animation-delay:-2s}
 body.sn-lamp .lamp-beam i:nth-child(5){right:66%;top:30%;animation-delay:-4s}
 @keyframes sn-lamp-dust{0%{transform:translate(0,0);opacity:0}20%{opacity:.6}100%{transform:translate(-40px,-26px);opacity:0}}
 
+/* Header: dark glass over the photo instead of a white strip, so the top of the
+   page reads as one scene. The extra .sn-lamp outranks the premium white header. */
+body.sn-app.sn-lamp:not(:has(.workspace-nav)){
+  & .site-nav{background:linear-gradient(180deg,rgba(4,20,14,.72),rgba(4,20,14,.38))!important;backdrop-filter:saturate(1.3) blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none}
+  & .brand,& .brand-wordmark{color:#fff}
+  & .brand-wordmark small{color:#a9c0b5}
+  & .brand-dot{color:#c8f169}
+  & .brand-mark{box-shadow:0 8px 22px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.16)}
+  & .nav-links > a:not(.btn),& .account-menu summary{color:#dce8e2}
+  & .nav-links > a:not(.btn):hover,& .nav-links > a.sn-active:not(.btn),& .account-menu summary:hover{color:#fff;background:rgba(255,255,255,.1)}
+  & .nav-links .icon{color:#c8f169}
+  & .nav-links > .btn-primary{background:#c8f169;border-color:#c8f169;color:#061b14;box-shadow:0 10px 24px -14px rgba(200,241,105,.9)}
+  & .nav-links > .btn-primary:hover{background:#d8f98a;border-color:#d8f98a;color:#061b14}
+  & .nav-toggle-label{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+}
+/* Tabler shifts the whole page right by the scrollbar width (:root margin-left from
+   992px). Over the photo that leaves a bare strip beside the header, so the shift is
+   dropped here and the header runs edge to edge. */
+html:has(body.sn-lamp){margin-left:0;margin-right:0}
+body.sn-app.sn-lamp.sn-scrolled:not(:has(.workspace-nav)) .site-nav{background:rgba(4,20,14,.86)!important;box-shadow:0 12px 30px -18px #000}
+@media(max-width:991px){
+  body.sn-app.sn-lamp:not(:has(.workspace-nav)) .nav-links{background:#0c2219;border-color:rgba(255,255,255,.1);box-shadow:0 20px 40px -20px #000}
+}
+
 @media (max-width:767px){
   body.sn-lamp .lamp{top:4px;right:4px;transform:scaleX(-1) scale(.8);transform-origin:50% 0}
   body.sn-lamp .lamp-beam{right:74px;top:58px;width:420px}

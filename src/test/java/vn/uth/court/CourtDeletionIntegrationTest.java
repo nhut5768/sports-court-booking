@@ -98,7 +98,7 @@ class CourtDeletionIntegrationTest {
     String html=mvc.perform(get("/courts/"+second.getId()).param("date",day.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     assertThat(html.indexOf("id=\"court-prices\"")).isGreaterThan(html.indexOf("class=\"court-detail-header\""));
     assertThat(html.indexOf("id=\"court-prices\"")).isLessThan(html.indexOf("id=\"subcourts\""));
-    assertThat(html.substring(html.indexOf("id=\"court-prices\""),html.indexOf("class=\"court-message-action\""))).contains("250.000 VNĐ","320.000 VNĐ");
+    assertThat(html.substring(html.indexOf("id=\"court-prices\""),html.indexOf("id=\"subcourts\""))).contains("250.000 VNĐ","320.000 VNĐ");
     Booking b=service.book(second.getId(),day,18,customer);assertThat(b.getAmount()).isEqualByComparingTo("320000");
   }
   @Test void ownerTemporaryPasswordEndpointIsRevokedAndCustomerCredentialsNeverChange()throws Exception{

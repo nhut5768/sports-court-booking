@@ -25,64 +25,6 @@
 
 <div th:replace="~{fragments :: flash}"></div>
 
-  <div class="workspace-section-note"><svg th:replace="~{fragments :: icon('calendar')}"></svg><span>Mỗi đơn là một cuộc hẹn. Kiểm tra thời hạn giữ chỗ, thanh toán và hoàn tiền để lịch chơi luôn rõ ràng.</span></div>
-
-  <!-- Hướng dẫn -->
-  <section class="my-bookings-guide" aria-label="Thông tin đặt sân">
-    <div>
-      <span class="my-guide-number">01</span>
-      <div>
-        <strong>Xem lại lịch chơi</strong>
-        <p>Ngày, giờ và giá thuê được hiển thị trong từng đơn.</p>
-      </div>
-    </div>
-
-    <div>
-      <span class="my-guide-number">02</span>
-      <div>
-        <strong>Thanh toán 100% qua QR</strong>
-        <p>Xác nhận đến sân rồi chuyển khoản toàn bộ tiền sân.</p>
-      </div>
-    </div>
-
-    <div>
-      <span class="my-guide-number">03</span>
-      <div>
-        <strong>Hủy theo chính sách</strong>
-        <p>Hủy trước giờ chơi từ 3 tiếng được hoàn 90% trong 48 giờ; muộn hơn không hoàn.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Thông báo từ chủ sân -->
-  <section class="surface notice-panel" id="notifications">
-    <div class="my-bookings-panel-heading">
-      <div>
-        <p class="eyebrow text-green mb-2">CẬP NHẬT TỪ CHỦ SÂN</p>
-        <h2 class="mb-0">Thông báo</h2>
-      </div>
-
-      <form th:if="${unreadNotifications > 0}"
-            th:action="@{/notifications/read}"
-            method="post">
-        <button class="btn btn-outline-secondary btn-sm" type="submit">
-          Đánh dấu đã đọc tất cả
-        </button>
-      </form>
-    </div>
-
-    <p class="muted mb-0" th:if="${#lists.isEmpty(notifications)}">Chưa có thông báo. Các cập nhật về đơn đặt sân sẽ xuất hiện tại đây.</p>
-    <ul class="notice-list" th:if="${!#lists.isEmpty(notifications)}">
-      <li th:each="n : ${notifications}"
-          th:classappend="${n.readAt == null} ? 'is-unread'">
-        <a th:href="${n.link != null} ? @{${n.link}} : (${n.booking != null} ? @{/bookings/{id}(id=${n.booking.id})} : @{/bookings})">
-          <span th:text="${n.message}"></span>
-          <small th:text="${#temporals.format(n.createdAt, 'HH:mm dd/MM/yyyy')}"></small>
-        </a>
-      </li>
-    </ul>
-  </section>
-
   <!-- Danh sách đơn -->
   <section class="surface my-bookings-panel">
     <div class="my-bookings-panel-heading">
@@ -124,6 +66,62 @@
     Chọn “Chi tiết” để xem đầy đủ thông tin và thao tác hủy
     nếu đơn còn đủ điều kiện.
   </p>
+
+  <!-- Thông báo từ chủ sân -->
+  <section class="surface notice-panel" id="notifications">
+    <div class="my-bookings-panel-heading">
+      <div>
+        <p class="eyebrow text-green mb-2">CẬP NHẬT TỪ CHỦ SÂN</p>
+        <h2 class="mb-0">Thông báo</h2>
+      </div>
+
+      <form th:if="${unreadNotifications > 0}"
+            th:action="@{/notifications/read}"
+            method="post">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">
+          Đánh dấu đã đọc tất cả
+        </button>
+      </form>
+    </div>
+
+    <p class="muted mb-0" th:if="${#lists.isEmpty(notifications)}">Chưa có thông báo. Các cập nhật về đơn đặt sân sẽ xuất hiện tại đây.</p>
+    <ul class="notice-list" th:if="${!#lists.isEmpty(notifications)}">
+      <li th:each="n : ${notifications}"
+          th:classappend="${n.readAt == null} ? 'is-unread'">
+        <a th:href="${n.link != null} ? @{${n.link}} : (${n.booking != null} ? @{/bookings/{id}(id=${n.booking.id})} : @{/bookings})">
+          <span th:text="${n.message}"></span>
+          <small th:text="${#temporals.format(n.createdAt, 'HH:mm dd/MM/yyyy')}"></small>
+        </a>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Hướng dẫn -->
+  <section class="my-bookings-guide" aria-label="Thông tin đặt sân">
+    <div>
+      <span class="my-guide-number">01</span>
+      <div>
+        <strong>Xem lại lịch chơi</strong>
+        <p>Ngày, giờ và giá thuê được hiển thị trong từng đơn.</p>
+      </div>
+    </div>
+
+    <div>
+      <span class="my-guide-number">02</span>
+      <div>
+        <strong>Thanh toán 100% qua QR</strong>
+        <p>Xác nhận đến sân rồi chuyển khoản toàn bộ tiền sân.</p>
+      </div>
+    </div>
+
+    <div>
+      <span class="my-guide-number">03</span>
+      <div>
+        <strong>Hủy theo chính sách</strong>
+        <p>Hủy trước giờ chơi từ 3 tiếng được hoàn 90% trong 48 giờ; muộn hơn không hoàn.</p>
+      </div>
+    </div>
+  </section>
 
 </main>
 

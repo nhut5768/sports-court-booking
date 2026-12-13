@@ -1,0 +1,51 @@
+/*
+ * Sân Nhà page order and density (loaded last). Pages put the main task first:
+ *  home: hero search -> pick a sport -> courts -> how it works -> owners;
+ *  court detail: name + price + actions -> photos -> sub-court, prices, rules | schedule;
+ *  my bookings: my bookings -> notifications -> guide; owner overview: tasks -> range -> numbers.
+ */
+
+/* ---- Home ---------------------------------------------------------------- */
+body.sn-home .discovery-sports{padding-top:44px}
+body.sn-home .discovery-sports + .home-matches,body.sn-home .discovery-sports + #find{padding-top:40px}
+
+/* ---- Court detail: actions beside the price ------------------------------ */
+.court-detail-header{align-items:flex-start}
+.court-detail-rate{min-width:260px}
+.court-detail-actions{display:grid;gap:8px;margin-top:14px}
+.court-detail-actions form{margin:0}
+.court-detail-actions .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:999px;font-weight:700}
+.court-detail-actions .icon{width:18px;height:18px}
+.court-detail-rate > .court-detail-actions{display:grid}
+/* The left column holds sub-courts, prices and rules; it scrolls with the page (it is taller than the screen). */
+.court-detail-page .court-sidebar{position:static}
+.court-detail-page #court-prices{margin:0}
+.court-detail-page #court-prices h2{margin-bottom:4px}
+.court-price-for{margin:0 0 14px;color:var(--pm-muted,#5f726a);font-size:.9rem}
+.court-detail-page #court-prices .court-tariff-grid{grid-template-columns:1fr;gap:10px}
+.court-detail-page #court-policies{margin-top:20px!important}
+.court-detail-page .court-price-col{margin-bottom:20px}
+/* Left column: prices, sub-court picker, rules. Right column: the schedule, spanning all three. */
+@media(min-width:992px){
+  body.sn-app:not(:has(.workspace-nav)) .court-detail-page .row.g-4:has(> #subcourts){grid-template-rows:auto auto 1fr;
+    & > .court-price-col{grid-column:1;grid-row:1}
+    & > #subcourts{grid-column:1;grid-row:2}
+    & > section.col-lg-8{grid-column:2;grid-row:1 / span 3}
+    & > aside:last-child{grid-column:1;grid-row:3}
+  }
+}
+/* Denser slot grid: four columns on wide screens, so the whole day fits with less scrolling. */
+@media(min-width:1200px){.court-detail-page .slot-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}
+.court-detail-page .court-time-slot{padding:13px 14px}
+.court-detail-page .court-time-slot .btn{min-height:38px;font-size:.8rem}
+@media(max-width:991px){.court-detail-rate{min-width:0}.court-detail-actions{grid-template-columns:1fr 1fr;width:100%}}
+@media(max-width:575px){.court-detail-actions{grid-template-columns:1fr}}
+
+/* ---- My bookings: list first, guide last ---------------------------------- */
+.my-bookings-page .my-bookings-panel{margin-top:8px}
+.my-bookings-page .my-bookings-help{margin:-6px 4px 26px}
+.my-bookings-page .my-bookings-guide{margin-top:8px}
+
+/* ---- Owner overview: the range bar sits above the numbers it filters; slim while closed. ---- */
+body.sn-app .owner-filter-panel:has(> details:not([open])){padding-block:12px!important}
+body.sn-app .owner-filter-panel > details:not([open]) > summary{margin:0}

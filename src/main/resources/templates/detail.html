@@ -61,37 +61,16 @@
       </strong>
 
       <span class="muted">Mỗi khung 60 phút</span>
-    </div>
-  </section>
-  <section id="court-prices" class="surface court-price-panel court-price-overview" aria-labelledby="court-prices-title">
-    <div class="court-price-heading">
-      <div><p class="eyebrow text-green">CHI PHÍ RÕ RÀNG</p><h2 id="court-prices-title">Bảng giá sân</h2>
-        <p class="mb-0">Đang chọn: <strong th:text="${court.name}"></strong></p>
+      <!-- Main actions sit with the price: book a slot, or ask the owner first. -->
+      <div class="court-detail-actions">
+        <a class="btn btn-primary" href="#schedule"><svg th:replace="~{fragments :: icon('calendar')}"></svg>Chọn giờ đặt sân</a>
+        <form sec:authorize="hasRole('CUSTOMER')" th:action="@{/messages/courts/{id}(id=${court.id})}" method="post"><button type="submit" class="btn btn-outline-success w-100"><svg th:replace="~{fragments :: icon('chat')}"></svg>Nhắn tin chủ sân</button></form>
+        <a sec:authorize="isAnonymous()" class="btn btn-outline-success" th:href="@{/login}" title="Đăng nhập tài khoản khách hàng để gửi tin"><svg th:replace="~{fragments :: icon('chat')}"></svg>Nhắn tin chủ sân</a>
       </div>
-      <a href="#subcourts" class="btn btn-outline-success">Chọn sân con và giờ chơi</a>
     </div>
-    <div class="court-tariff-grid">
-      <article class="court-tariff-card" data-default-price>
-        <span>Giá mặc định</span><strong th:text="${#numbers.formatInteger(court.price,1,'POINT')}+' VNĐ / giờ'"></strong>
-        <small>Áp dụng ngoài các khung giá riêng bên cạnh.</small>
-      </article>
-      <article class="court-tariff-card" th:each="rule:${court.priceRules}">
-        <span th:text="|${rule.startHour}:00 – ${rule.endHour}:00|"></span>
-        <strong th:text="${#numbers.formatInteger(rule.price,1,'POINT')}+' VNĐ / giờ'"></strong>
-        <small>Giá theo khung giờ của sân đang chọn.</small>
-      </article>
-    </div>
-    <p class="muted mb-0 mt-3">Giá cụ thể hiển thị tại từng giờ. Hệ thống kiểm tra lại khi xác nhận và lưu giá trong đơn đặt thành công.</p>
   </section>
 
-  <div class="court-message-action">
-    <form sec:authorize="hasRole('CUSTOMER')" th:action="@{/messages/courts/{id}(id=${court.id})}" method="post"><button type="submit" class="btn btn-outline-success">Nhắn tin chủ sân</button><span class="muted">Trao đổi trực tiếp với chủ sân về sân này.</span></form>
-    <a sec:authorize="isAnonymous()" class="btn btn-primary" th:href="@{/login}">Nhắn tin chủ sân</a>
-    <span sec:authorize="isAnonymous()" class="muted">Đăng nhập tài khoản khách hàng để gửi tin.</span>
-  </div>
-
-  <nav class="court-page-tabs" aria-label="Khám phá sân"><a href="#court-gallery">Hình ảnh sân</a><a href="#schedule">Lịch trống &amp; đặt sân</a><a href="#court-about">Thông tin &amp; tiện ích</a><a href="#court-location">Vị trí</a><a href="#reviews">Đánh giá</a></nav>
-
+  <nav class="court-page-tabs" aria-label="Khám phá sân"><a href="#court-gallery">Hình ảnh sân</a><a href="#schedule">Lịch trống &amp; đặt sân</a><a href="#court-prices">Bảng giá</a><a href="#court-about">Thông tin &amp; tiện ích</a><a href="#court-location">Vị trí</a><a href="#reviews">Đánh giá</a></nav>
   <!-- Ảnh chính và thư viện ảnh -->
   <section id="court-gallery" class="court-photo-section" th:classappend="${venueCourt.images != null and venueCourt.images.size() > 1 ? 'has-gallery' : ''}"
            aria-label="Hình ảnh sân">
@@ -173,6 +152,27 @@
   </section>
 
   <div class="row g-4">
+
+    <!-- Prices first (as before), then the sub-court picker; both in the left column beside the schedule. -->
+    <div class="col-lg-4 court-price-col">
+        <section id="court-prices" class="surface court-price-panel court-price-overview" aria-labelledby="court-prices-title">
+          <p class="eyebrow text-green">CHI PHÍ RÕ RÀNG</p>
+          <h2 id="court-prices-title">Bảng giá sân</h2>
+          <p class="court-price-for">Đang chọn: <strong th:text="${court.name}"></strong></p>
+          <div class="court-tariff-grid">
+            <article class="court-tariff-card" data-default-price>
+              <span>Giá mặc định</span><strong th:text="${#numbers.formatInteger(court.price,1,'POINT')}+' VNĐ / giờ'"></strong>
+              <small>Áp dụng ngoài các khung giá riêng bên dưới.</small>
+            </article>
+            <article class="court-tariff-card" th:each="rule:${court.priceRules}">
+              <span th:text="|${rule.startHour}:00 – ${rule.endHour}:00|"></span>
+              <strong th:text="${#numbers.formatInteger(rule.price,1,'POINT')}+' VNĐ / giờ'"></strong>
+              <small>Giá theo khung giờ của sân đang chọn.</small>
+            </article>
+          </div>
+          <p class="muted mb-0 mt-3">Giá cụ thể hiển thị tại từng giờ. Hệ thống kiểm tra lại khi xác nhận và lưu giá trong đơn đặt thành công.</p>
+        </section>
+    </div>
 
     <aside id="subcourts" class="col-lg-4 subcourt-list" aria-label="Chọn sân con">
       <section class="surface">
@@ -475,9 +475,6 @@
     <!-- Giá và chính sách -->
     <aside class="col-lg-4">
       <div class="court-sidebar">
-
-
-
         <section id="court-policies" class="surface mt-4 court-policy-panel">
           <p class="eyebrow text-green">TRƯỚC KHI ĐẶT</p>
           <h2>Thông tin cần biết</h2>
