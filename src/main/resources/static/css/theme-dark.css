@@ -207,3 +207,69 @@ html[data-theme="dark"] body.sn-app:not(.sn-lamp) .account-avatar{background:rgb
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) .account-info-list > div{border-color:var(--dk-line)!important}
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) .reservation-intro{color:var(--dk-muted)!important}
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.slot.unavailable,.slot.unavailable .court-slot-price,.court-slot-state){color:#8fa598!important}
+
+/* ---- Pages outside the preview set (found on a live run) -------------------------------------- */
+/* Disclosure notes ("… được tính thế nào?", setup steps). */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .policy-note{background:rgba(255,255,255,.04)!important;border-color:var(--dk-line-2)!important;color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .policy-note summary{color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .policy-note[open] summary{border-color:var(--dk-line)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .policy-note :is(li,p){color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .policy-note code{background:rgba(0,0,0,.3);color:var(--dk-lime)}
+/* Hour pickers: walk-in booking and the owner calendar. Free = glass, chosen = lime, booked = blue, blocked = amber, past = dim. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot){background:rgba(255,255,255,.045)!important;border-color:var(--dk-line-2)!important;color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot) strong{color:var(--dk-ink)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot) span{color:var(--dk-lime)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot) small{color:var(--dk-muted)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .walkin-slot input{accent-color:var(--dk-lime)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .walkin-slot:has(input:checked){background:rgba(200,241,105,.12)!important;border-color:var(--dk-lime)!important;box-shadow:0 0 0 2px rgba(200,241,105,.2)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot)[data-state="PAST"]{background:rgba(255,255,255,.02)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot)[data-state="BOOKED"]{background:rgba(110,170,255,.09)!important;border-color:rgba(110,170,255,.3)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.walkin-slot,.owner-calendar .slot)[data-state="BLOCKED"]{background:rgba(245,165,36,.09)!important;border-color:rgba(245,165,36,.32)!important}
+/* Chat panel: night glass like the rest; the user's own bubbles stay green, the owner's are tinted lime. */
+html[data-theme="dark"] .sn-assistant{color:var(--dk-ink-2)}
+html[data-theme="dark"] .sn-chat-panel{background:#0c2219!important;border-color:var(--dk-line-2)!important;box-shadow:0 30px 60px -24px #000!important}
+html[data-theme="dark"] .sn-chat-heading{background:linear-gradient(180deg,#14523b,#0d3a2a)!important}
+html[data-theme="dark"] :is(.sn-chat-notice,.sn-chat-tools){background:rgba(255,255,255,.04)!important;color:var(--dk-muted)!important}
+html[data-theme="dark"] :is(.sn-chat-tools button,.sn-chat-suggestions button,.sn-chat-bubble button,.sn-chat-picker-more,.sn-chat-older){background:rgba(255,255,255,.06)!important;border-color:var(--dk-line-2)!important;color:var(--dk-ink)!important}
+html[data-theme="dark"] :is(.sn-chat-tools button,.sn-chat-suggestions button):is(:hover,[aria-pressed=true],.active){border-color:rgba(200,241,105,.45)!important;color:var(--dk-lime)!important}
+html[data-theme="dark"] :is(.sn-chat-peer,.sn-chat-usage,.sn-chat-status,.sn-chat-restored-note,.sn-chat-bottom,.sn-chat-suggestions){color:var(--dk-muted)!important}
+html[data-theme="dark"] :is(.sn-chat-reset,.sn-chat-login,.sn-chat-bottom [data-guided-start],.sn-chat-bottom a){color:var(--dk-green)!important}
+html[data-theme="dark"] .sn-chat-choice{background:rgba(255,255,255,.045)!important;border-color:var(--dk-line-2)!important;color:var(--dk-ink-2)!important}
+html[data-theme="dark"] .sn-chat-choice:hover{background:rgba(255,255,255,.08)!important;border-color:rgba(200,241,105,.4)!important}
+html[data-theme="dark"] .sn-chat-choice strong{color:var(--dk-ink)!important}
+html[data-theme="dark"] .sn-chat-choice span{color:var(--dk-muted)!important}
+html[data-theme="dark"] .sn-chat-messages .sn-chat-bubble,html[data-theme="dark"] .sn-chat-bot{background:rgba(255,255,255,.06)!important;color:var(--dk-ink-2)!important;border:1px solid var(--dk-line)}
+html[data-theme="dark"] .sn-chat-owner{background:rgba(200,241,105,.1)!important;border-color:rgba(200,241,105,.28)!important;color:var(--dk-ink)!important}
+html[data-theme="dark"] .sn-chat-messages .sn-chat-user{background:#1b6547!important;color:#fff!important;border-color:transparent}
+html[data-theme="dark"] .sn-chat-error{background:rgba(255,99,80,.12)!important;color:#ffd0c6!important}
+html[data-theme="dark"] :is(.sn-chat-author,.sn-chat-bubble time){color:var(--dk-muted)!important}
+html[data-theme="dark"] .sn-chat-bubble a{color:var(--dk-lime)!important}
+html[data-theme="dark"] .sn-chat-form textarea{background:rgba(0,0,0,.3)!important;border-color:var(--dk-line-2)!important;color:var(--dk-ink)!important}
+html[data-theme="dark"] .sn-chat-form textarea::placeholder{color:#6f8a7d}
+html[data-theme="dark"] .sn-chat-form textarea:focus{border-color:var(--dk-lime)!important;box-shadow:0 0 0 3px rgba(200,241,105,.14)!important}
+html[data-theme="dark"] .sn-chat-form button{background:var(--dk-lime)!important;color:#061b14!important}
+html[data-theme="dark"] .sn-chat-form button:disabled{opacity:.45}
+/* Site footer copy (small print). */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .site-footer :is(span,small,p){color:#a9bdb3}
+/* Courts without photos: dark placeholder instead of a pale block. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .card-art{background-color:#142d22!important;color:var(--dk-green)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .card-art .photo-placeholder{color:var(--dk-muted)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .court-no-photo{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),#10261d!important;border-color:var(--dk-line-2)!important;color:var(--dk-muted)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .court-no-photo :is(p,span){color:var(--dk-muted)!important}
+/* Past hours: dimmed but still readable. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .court-time-slot:is([data-slot-state="PAST"],.unavailable){opacity:.85!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) :is(.slot.unavailable,.slot.unavailable .court-slot-price,.court-slot-state){color:#a3b8ad!important}
+/* Stat card ornaments: same hues, as translucent tints instead of pastel blocks. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .owner-stat-card:nth-child(1)::before{background-color:rgba(70,212,156,.14)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .owner-stat-card:nth-child(2)::before{background-color:rgba(80,170,230,.16)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .owner-stat-card:nth-child(3)::before{background-color:rgba(245,165,36,.16)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .admin-stats article::after{background:rgba(70,212,156,.1)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .admin-stats article:nth-child(2)::after{background:rgba(80,170,230,.12)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .admin-stats article:nth-child(3)::after{background:rgba(245,165,36,.12)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .admin-stats article:nth-child(4)::after{background:rgba(200,241,105,.12)!important}
+/* Text drawn by CSS (::after) that the light styles colour dark green. */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .workspace-filter-summary::after{color:var(--dk-green)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .workspace-filter-summary span{color:var(--dk-muted)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .venue-children summary>span::after{color:var(--dk-green)!important}
+html[data-theme="dark"] .sn-chat-suggestions::before{color:var(--dk-muted)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .stars::before{background:linear-gradient(90deg,#f0b429 calc(var(--rating)/5*100%),rgba(255,255,255,.18) calc(var(--rating)/5*100%));-webkit-background-clip:text;background-clip:text}
