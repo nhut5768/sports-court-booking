@@ -9,7 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ActiveProfiles;
-@SpringBootTest(properties={"app.demo.seed=false","app.hold-job.enabled=false"})
+@SpringBootTest(properties={"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:autopayschema;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","app.hold-job.enabled=false"})
 @ActiveProfiles("demo")
 /**
  * Production chạy Flyway rồi Hibernate ddl-auto=validate; test thường dùng create-drop nên không thấy lệch kiểu cột.

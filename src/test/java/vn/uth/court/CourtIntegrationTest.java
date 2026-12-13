@@ -31,7 +31,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
-    properties = {"app.demo.seed=false", "app.hold-job.enabled=false", "app.upload-dir=${java.io.tmpdir}/san-nha-tests"})
+    properties = {"app.demo.seed=false","spring.datasource.url=jdbc:h2:mem:courttests;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE", "app.hold-job.enabled=false", "app.upload-dir=${java.io.tmpdir}/san-nha-tests"})
 @ActiveProfiles("demo")
 @AutoConfigureMockMvc
 class CourtIntegrationTest {
