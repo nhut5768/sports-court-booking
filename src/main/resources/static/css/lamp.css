@@ -97,6 +97,10 @@ body.sn-app.sn-lamp:not(:has(.workspace-nav)){
   & .nav-links > .btn-primary:hover{background:#d8f98a;border-color:#d8f98a;color:#061b14}
   & .nav-toggle-label{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 }
+/* Tabler shifts the whole page right by the scrollbar width (:root margin-left from
+   992px). Over the photo that leaves a bare strip beside the header, so the shift is
+   dropped here and the header runs edge to edge. */
+html:has(body.sn-lamp){margin-left:0;margin-right:0}
 body.sn-app.sn-lamp.sn-scrolled:not(:has(.workspace-nav)) .site-nav{background:rgba(4,20,14,.86)!important;box-shadow:0 12px 30px -18px #000}
 @media(max-width:991px){
   body.sn-app.sn-lamp:not(:has(.workspace-nav)) .nav-links{background:#0c2219;border-color:rgba(255,255,255,.1);box-shadow:0 20px 40px -20px #000}
