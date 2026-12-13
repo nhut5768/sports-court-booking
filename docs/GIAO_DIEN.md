@@ -7,8 +7,13 @@ CSS này do nhóm tự viết cho Sân Nhà, không chép mã của template bê
 | Khu vực | Phạm vi CSS | Phong cách |
 |---|---|---|
 | Trang khách (không có `.workspace-nav`) | `body.sn-app:not(:has(.workspace-nav))` | Sáng, thoáng; header trắng mờ dính trên cùng; hero ảnh lớn bo góc với ô tìm kiếm nổi; thẻ sân bo tròn, bóng mềm; lưới môn thể thao dạng bento; footer xanh đậm |
-| Chủ sân / admin (có `.workspace-nav`) | `body.sn-app:has(.workspace-nav)` | Sidebar tối (xanh rêu đậm), mục đang chọn viền chanh; thanh trên nổi bo góc; thẻ KPI có ô biểu tượng màu; bảng gọn, tiêu đề cột in hoa nhỏ |
+| Chủ sân / admin (có `.workspace-nav`) | `body.sn-app:has(.workspace-nav)` | Sidebar nổi (xem dưới); trên máy tính không có thanh trên; thẻ KPI có ô biểu tượng màu; bảng gọn, tiêu đề cột in hoa nhỏ |
 | Font | `static/css/fonts.css`, `static/fonts/` | Public Sans (tự host, OFL 1.1 – xem `static/fonts/LICENSES.md`) |
+
+Các lớp nạp sau `theme-premium.css`, theo thứ tự:
+- `sidebar.css`: sidebar chủ sân/admin (`workspace-nav.html`). Khung xanh đậm bo tròn; mục dạng viên; mục đang mở nối liền sang **cột thao tác nhanh** bên phải (cột đứng yên, cuối có tên trang viết dọc); ô **Tìm chức năng** (bỏ dấu, Enter mở mục đầu, Ctrl K); thẻ việc đang chờ; thẻ hồ sơ, nút bánh răng mở Hồ sơ / Đổi mật khẩu / Đăng xuất. Trên máy tính sidebar thay thanh trên; điện thoại vẫn có thanh trên và menu trượt. Cũng chứa menu **Tài khoản** (mọi vai trò) cùng phong cách.
+- `surfaces.css` + `surfaces-gloss.css`: hệ nền **trắng bóng 3D** dùng chung mọi trang — nền ngọc trai sáng từ trên xuống; thẻ trắng nổi khối (viền sáng trên, mép dưới dày, bóng nhiều lớp); nút bóng; ô nhập lõm. Muốn nền xanh bạc hà phẳng: bỏ dòng nạp `surfaces-gloss.css` trong `fragments :: head`.
+- `layout.css`: thứ tự và mật độ trang — việc chính lên trước: trang chủ (tìm → chọn môn → sân → cách đặt → chủ sân), chi tiết sân (tên + giá + nút đặt/nhắn tin → ảnh → bảng giá, sân con, lưu ý | lịch trống 4 cột), lịch của khách (đơn → thông báo → hướng dẫn), tổng quan chủ sân (việc cần làm → phạm vi → số liệu).
 
 ## Đổi màu
 Chỉ sửa biến `--pm-*` trong `:root` đầu `theme-premium.css`:

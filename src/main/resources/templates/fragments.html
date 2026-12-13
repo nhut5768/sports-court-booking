@@ -43,6 +43,10 @@
   <link rel="stylesheet" th:href="@{/css/fonts.css}">
   <link rel="stylesheet" th:href="@{/css/theme-premium.css}">
   <link rel="stylesheet" th:href="@{/css/motion.css}">
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+  <link rel="stylesheet" th:href="@{/css/surfaces.css}">
+  <link rel="stylesheet" th:href="@{/css/surfaces-gloss.css}">
+  <link rel="stylesheet" th:href="@{/css/layout.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
   <script defer th:src="@{/vendor/san-nha-season.js}"></script>
 </head>
@@ -50,6 +54,7 @@
 <body>
 <svg th:fragment="icon(name)" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${name}">
   <g th:case="'plus'"><path d="M12 5v14M5 12h14"/></g>
+  <g th:case="'logout'"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></g>
   <g th:case="'arrow'"><path d="M5 12h14m-6-6 6 6-6 6"/></g>
   <g th:case="'copy'"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></g>
   <g th:case="'upload'"><path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/></g>
@@ -94,9 +99,9 @@
       <a sec:authorize="hasRole('OWNER')" th:href="@{/owner}"><svg th:replace="~{fragments :: icon('grid')}"></svg>Không gian chủ sân<span class="nav-badge" th:if="${depositAlerts != null and depositAlerts > 0}" th:text="${depositAlerts}" th:aria-label="|${depositAlerts} đơn cần xử lý thanh toán|"></span></a>
       <a sec:authorize="hasAnyRole('CUSTOMER','OWNER')" th:href="@{${viewer != null and viewer.owner ? '/owner/messages' : '/messages'}}" data-open-chat>Tin nhắn<span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
       <details sec:authorize="isAuthenticated()" class="account-menu"><summary><svg th:replace="~{fragments :: icon('user')}"></svg>Tài khoản</summary><div class="account-menu-panel">
-        <span class="account-menu-name" th:text="${viewer?.name}"></span>
-        <a th:href="@{/account}">Hồ sơ của tôi</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner/fees}">Phí duy trì</a><a th:href="@{/account/password}">Đổi mật khẩu</a>
-        <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary w-100" type="submit">Đăng xuất</button></form>
+        <div class="account-menu-head" th:with="nm=${viewer == null or viewer.name == null or viewer.name.isBlank() ? '?' : viewer.name.trim()}"><span class="ws-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}"></span><div><span class="account-menu-name" th:text="${viewer?.name}"></span><small th:text="${viewer?.email}"></small></div></div>
+        <a th:href="@{/account}"><svg th:replace="~{fragments :: icon('user')}"></svg>Hồ sơ của tôi</a><a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}"><svg th:replace="~{fragments :: icon('calendar')}"></svg>Đơn đặt của tôi</a><a sec:authorize="hasRole('OWNER')" th:href="@{/owner/fees}"><svg th:replace="~{fragments :: icon('wallet')}"></svg>Phí duy trì</a><a th:href="@{/account/password}"><svg th:replace="~{fragments :: icon('shield')}"></svg>Đổi mật khẩu</a>
+        <form th:action="@{/logout}" method="post"><button class="btn btn-outline-secondary w-100" type="submit"><svg th:replace="~{fragments :: icon('logout')}"></svg>Đăng xuất</button></form>
       </div></details>
       <a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a>
       <a sec:authorize="isAnonymous()" class="btn btn-primary btn-sm" th:href="@{/register}">Tạo tài khoản</a>

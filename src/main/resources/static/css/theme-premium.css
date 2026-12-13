@@ -304,30 +304,9 @@ body.sn-app:has(.workspace-nav){
   & .nav-links > a:not(.btn):hover,& .nav-links > a.sn-active:not(.btn){color:var(--pm-primary-600);background:var(--pm-primary-50)}
   & .nav-links .icon{color:var(--pm-primary)}
   & .brand-mark{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),linear-gradient(140deg,#14523c,#061b14);border-radius:12px}
-  & .account-menu-panel{border-radius:14px;border:1px solid var(--pm-line);box-shadow:var(--pm-shadow)}
   & .workspace-toolbar{background:#fff;border-top:1px solid var(--pm-line);color:var(--pm-muted)}
 
-  /* Dark sidebar. */
-  & .workspace-nav{background:linear-gradient(180deg,#0d3125 0%,var(--pm-deep-2) 100%);color:#c9dcd2;border:0;box-shadow:0 0 0 1px rgba(255,255,255,.02),12px 0 40px -24px rgba(6,27,20,.6);font-family:var(--pm-font);scrollbar-color:rgba(255,255,255,.18) transparent}
-  & .workspace-brand{border-bottom:1px solid rgba(255,255,255,.08)}
-  & .workspace-brand strong{color:#fff;font-size:1.12rem;font-weight:800;letter-spacing:-.02em}
-  & .workspace-brand small{color:#8fb0a2}
-  & .workspace-brand button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#c9dcd2}
-  & .workspace-brand button:hover{background:rgba(255,255,255,.12);color:#fff}
-  & .workspace-logo{width:40px;height:40px;border-radius:12px;box-shadow:0 8px 18px -8px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.16)}
-  & .workspace-section{color:#6f9585;font-size:.68rem;letter-spacing:.16em;font-weight:700;text-transform:uppercase}
-  & .workspace-nav nav a{position:relative;color:#bcd2c7;font-weight:500;font-size:.9rem;border-radius:12px;min-height:44px;padding:.6rem .9rem;
-    transition:background-color .15s ease,color .15s ease}
-  & .workspace-nav nav a .icon{color:#7fa595;transition:color .15s ease}
-  & .workspace-nav nav a:hover{background:rgba(255,255,255,.06);color:#fff}
-  & .workspace-nav nav a:hover .icon{color:#fff}
-  & .workspace-nav nav a[aria-current=page]{background:linear-gradient(90deg,rgba(200,241,105,.2),rgba(200,241,105,.05));color:#fff;font-weight:700;
-    box-shadow:inset 3px 0 0 var(--pm-accent)}
-  & .workspace-nav nav a[aria-current=page] .icon{color:var(--pm-accent)}
-  & .workspace-note{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;color:#c9dcd2}
-  & .workspace-note .icon{color:var(--pm-accent)}
-  & .workspace-nav a.workspace-note.has-tasks{background:rgba(245,165,36,.14);border-color:rgba(245,165,36,.3);color:#ffe2b0;font-weight:600}
-  & .workspace-note.has-tasks .icon{color:var(--pm-amber)}
+  /* Sidebar (dark panel, quick-action rail) and account menu: see sidebar.css. */
 
   /* Cards, stats and panels. */
   & .surface,& .admin-card,& .owner-stat-card,& .metric-card,& .admin-stats article,& .search-panel,& .cf-card,& .court-card,& .owner-filter-panel,& .workspace-chart{
@@ -375,7 +354,6 @@ body.sn-app:has(.workspace-nav){
 @media(min-width:992px){
   body.sn-app:has(.workspace-nav){
     /* Sidebar from the very top; the header floats as a rounded bar beside it. */
-    & .workspace-nav{left:0;top:0!important;bottom:0;border-radius:0;padding:22px 14px}
     & main.container{max-width:none;margin-left:0;padding-left:calc(var(--ws-sidebar) + 32px)!important;padding-right:32px!important;padding-top:24px!important}
     & .site-footer{padding-left:calc(var(--ws-sidebar) + 8px)}
     & .site-nav{position:sticky;top:0;z-index:30;padding:14px 32px 0 calc(var(--ws-sidebar) + 32px);background:linear-gradient(var(--pm-bg) 70%,rgba(245,247,246,0))!important;box-shadow:none!important}

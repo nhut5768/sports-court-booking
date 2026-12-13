@@ -1,0 +1,21 @@
+/*
+ * Sân Nhà page surfaces: one background system for every page (public, customer, owner, admin).
+ *  60% mint "paper" (--pm-bg), with a soft lime/green light at the top of the page;
+ *  30% white cards on it (they now stand out instead of white-on-white);
+ *  10% deep green + lime for the sidebar, footer, buttons and accents.
+ * Loaded last; it only changes surfaces, never layout.
+ */
+:root{--pm-bg:#f2f6f1;--pm-line:#dfe8e1;--sn-glow:radial-gradient(1100px 560px at -5% -12%,rgba(200,241,105,.22),transparent 62%),radial-gradient(900px 560px at 105% -8%,rgba(10,138,95,.10),transparent 60%)}
+
+/* Public and customer pages. */
+body.sn-app:not(:has(.workspace-nav)){background:var(--sn-glow),var(--pm-bg);background-repeat:no-repeat;background-color:var(--pm-bg)}
+body.sn-app:not(:has(.workspace-nav)) .site-nav{background:rgba(242,246,241,.8)}
+/* Blocks that used the page grey to stand apart on white now use white to stand apart on mint. */
+body.sn-app:not(:has(.workspace-nav)) :is(.booking-steps,.court-quick-facts){background:#fff}
+body.sn-app:not(:has(.workspace-nav)) .hero-search :is(.form-control,.form-select){background-color:#f2f6f1}
+
+/* Owner / admin workspace: same paper and light, the light sits beside the sidebar. */
+body.sn-app:has(.workspace-nav){background:radial-gradient(1000px 520px at 100% -10%,rgba(200,241,105,.2),transparent 62%),radial-gradient(800px 480px at 30% -14%,rgba(10,138,95,.08),transparent 60%),var(--pm-bg)!important;background-repeat:no-repeat!important;background-color:var(--pm-bg)!important}
+@media(max-width:991px){body.sn-app:has(.workspace-nav) .site-nav{background:rgba(242,246,241,.92)}}
+/* Tabler shifts the root by the scrollbar width; that left a pale strip beside the header. */
+html:has(body.sn-app){margin-left:0;margin-right:0;background:var(--pm-bg)}

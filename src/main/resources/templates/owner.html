@@ -79,44 +79,6 @@
     </div>
   </section>
   <!-- Bộ lọc -->
-  <section th:if="${workspaceView=='overview'}" class="owner-stat-grid" aria-label="Tổng quan">
-
-    <article class="owner-stat-card">
-      <span class="owner-stat-label">Đơn hôm nay</span>
-
-      <strong th:text="${insights.todayCount}"></strong>
-
-      <small>Số khung giờ đặt theo ngày chơi hôm nay</small>
-    </article>
-
-    <article class="owner-stat-card">
-      <span class="owner-stat-label">Khung giờ đang giữ chỗ</span>
-
-      <strong th:text="${pendingCount}"></strong>
-
-      <small>Chờ thanh toán, chờ xác nhận và đã thanh toán</small>
-    </article>
-
-    <article class="owner-stat-card">
-      <span class="owner-stat-label">Thanh toán chờ xác nhận</span>
-
-      <strong th:text="${insights.pendingCount}"></strong>
-
-      <small>Toàn bộ đơn đã báo chuyển, cần đối chiếu</small>
-    </article>
-
-    <article class="owner-stat-card owner-stat-revenue">
-      <span class="owner-stat-label">Doanh thu hoàn tất</span>
-
-      <strong
-        th:text="${#numbers.formatInteger(report.rentals, 1, 'POINT')} + 'đ'">
-      </strong>
-
-      <small th:text="|Đang giữ thêm ${#numbers.formatInteger(report.heldDeposits, 1, 'POINT')}đ khách trả trước|">
-      </small>
-    </article>
-
-  </section>
 <section class="surface owner-filter-panel" id="owner-filters"><details th:open="${workspaceView!='overview'}"><summary class="workspace-filter-summary"><strong>Phạm vi theo dõi</strong><span th:text="|${#temporals.format(from,'dd/MM/yyyy')} – ${#temporals.format(to,'dd/MM/yyyy')}|"></span></summary>
     <div class="owner-panel-heading">
       <div>
@@ -228,6 +190,44 @@
       doanh thu tính đơn hoàn tất và phần tiền được giữ lại khi khách hủy (sau khi hoàn tiền).
     </p>
   </details></section>
+  <section th:if="${workspaceView=='overview'}" class="owner-stat-grid" aria-label="Tổng quan">
+
+    <article class="owner-stat-card">
+      <span class="owner-stat-label">Đơn hôm nay</span>
+
+      <strong th:text="${insights.todayCount}"></strong>
+
+      <small>Số khung giờ đặt theo ngày chơi hôm nay</small>
+    </article>
+
+    <article class="owner-stat-card">
+      <span class="owner-stat-label">Khung giờ đang giữ chỗ</span>
+
+      <strong th:text="${pendingCount}"></strong>
+
+      <small>Chờ thanh toán, chờ xác nhận và đã thanh toán</small>
+    </article>
+
+    <article class="owner-stat-card">
+      <span class="owner-stat-label">Thanh toán chờ xác nhận</span>
+
+      <strong th:text="${insights.pendingCount}"></strong>
+
+      <small>Toàn bộ đơn đã báo chuyển, cần đối chiếu</small>
+    </article>
+
+    <article class="owner-stat-card owner-stat-revenue">
+      <span class="owner-stat-label">Doanh thu hoàn tất</span>
+
+      <strong
+        th:text="${#numbers.formatInteger(report.rentals, 1, 'POINT')} + 'đ'">
+      </strong>
+
+      <small th:text="|Đang giữ thêm ${#numbers.formatInteger(report.heldDeposits, 1, 'POINT')}đ khách trả trước|">
+      </small>
+    </article>
+
+  </section>
 
 
   <!-- Trang đơn đặt: nhắc đơn khách báo đã chuyển khoản -->
