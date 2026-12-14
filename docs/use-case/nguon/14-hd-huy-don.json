@@ -1,0 +1,42 @@
+{
+  "kind": "activity",
+  "title": "Sơ đồ hoạt động khách hủy đơn: chưa trả tiền thì hủy ngay, hủy trước 3 tiếng được hoàn 90% trong 48 giờ, muộn hơn không hoàn",
+  "lanes": [{"name": "Khách hàng", "width": 300}, {"name": "Hệ thống Sân Nhà", "width": 500}, {"name": "Chủ sân", "width": 320}],
+  "nodes": [
+    {"id": "s", "type": "start", "lane": 0, "row": 0},
+    {"id": "a1", "type": "action", "lane": 0, "row": 1, "text": "Mở đơn, chọn hủy trước giờ chơi"},
+    {"id": "d1", "type": "decision", "lane": 1, "dx": -90, "row": 2, "text": "Khách đã chuyển tiền?"},
+    {"id": "x1", "type": "action", "lane": 1, "dx": 160, "w": 170, "row": 2, "text": "Hủy đơn, trả lại khung giờ"},
+    {"id": "e1", "type": "end", "lane": 1, "dx": 160, "row": 3},
+    {"id": "d2", "type": "decision", "lane": 1, "dx": -90, "row": 3.6, "text": "Còn từ 3 tiếng trở lên trước giờ chơi?"},
+    {"id": "x2", "type": "action", "lane": 1, "dx": 160, "w": 170, "row": 3.6, "text": "Hủy đơn, không hoàn tiền"},
+    {"id": "e2", "type": "end", "lane": 1, "dx": 160, "row": 4.6},
+    {"id": "a2", "type": "action", "lane": 0, "row": 5, "text": "Nhập tài khoản ngân hàng nhận hoàn"},
+    {"id": "a3", "type": "action", "lane": 1, "dx": -90, "row": 6, "w": 260, "text": "Hủy đơn, trả khung giờ, ghi yêu cầu hoàn 90% hạn 48 giờ, báo chủ sân"},
+    {"id": "d3", "type": "decision", "lane": 2, "row": 7.1, "text": "Đã nhận được tiền khách chuyển?"},
+    {"id": "x3", "type": "action", "lane": 1, "dx": 160, "w": 170, "row": 7.1, "text": "Ghi không có khoản hoàn, báo khách liên hệ"},
+    {"id": "e3", "type": "end", "lane": 1, "dx": 160, "row": 8.1},
+    {"id": "a4", "type": "action", "lane": 2, "row": 8.5, "text": "Chuyển khoản hoàn tiền, bấm đã hoàn (SePay tự ghi nhận nếu đã liên kết)"},
+    {"id": "a5", "type": "action", "lane": 1, "dx": -90, "row": 9.6, "w": 260, "text": "Ghi nhận đã hoàn, báo khách kiểm tra tài khoản"},
+    {"id": "a6", "type": "action", "lane": 0, "row": 10.6, "text": "Nhận tiền hoàn"},
+    {"id": "e4", "type": "end", "lane": 0, "row": 11.6}
+  ],
+  "edges": [
+    {"from": "s", "to": "a1"},
+    {"from": "a1", "to": "d1"},
+    {"from": "d1", "to": "x1", "label": "Không", "route": {"exit": "right"}},
+    {"from": "x1", "to": "e1"},
+    {"from": "d1", "to": "d2", "label": "Có"},
+    {"from": "d2", "to": "x2", "label": "Không", "route": {"exit": "right"}},
+    {"from": "x2", "to": "e2"},
+    {"from": "d2", "to": "a2", "label": "Có"},
+    {"from": "a2", "to": "a3"},
+    {"from": "a3", "to": "d3"},
+    {"from": "d3", "to": "x3", "label": "Không", "route": {"exit": "left"}},
+    {"from": "x3", "to": "e3"},
+    {"from": "d3", "to": "a4", "label": "Có"},
+    {"from": "a4", "to": "a5"},
+    {"from": "a5", "to": "a6"},
+    {"from": "a6", "to": "e4"}
+  ]
+}

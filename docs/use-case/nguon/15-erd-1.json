@@ -1,0 +1,413 @@
+{
+  "kind": "erd",
+  "title": "Sơ đồ thực thể liên kết phần 1: tài khoản, sân, đơn đặt sân, đánh giá, kèo giao lưu và phiếu đặt của trợ lý",
+  "width": 1400,
+  "height": 1530,
+  "tables": [
+    {
+      "name": "court_images",
+      "x": 40,
+      "y": 420,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id",
+        "stored_name",
+        "content_type",
+        "sort_order"
+      ]
+    },
+    {
+      "name": "price_rules",
+      "x": 40,
+      "y": 620,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id",
+        "start_hour",
+        "end_hour",
+        "price"
+      ]
+    },
+    {
+      "name": "blocked_slots",
+      "x": 40,
+      "y": 830,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id",
+        "FK match_id",
+        "play_date",
+        "start_hour",
+        "slot_key"
+      ]
+    },
+    {
+      "name": "courts",
+      "x": 380,
+      "y": 520,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK venue_id",
+        "FK owner_id",
+        "name",
+        "sport, area",
+        "price, min_price",
+        "open_hour, close_hour",
+        "active",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "venues",
+      "x": 720,
+      "y": 40,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK owner_id",
+        "name",
+        "address, area",
+        "latitude, longitude",
+        "last_court_number"
+      ]
+    },
+    {
+      "name": "assistant_booking_quotes",
+      "x": 720,
+      "y": 290,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK customer_id",
+        "FK court_id",
+        "booking_id",
+        "snapshot",
+        "expires_at",
+        "state"
+      ]
+    },
+    {
+      "name": "reviews",
+      "x": 720,
+      "y": 560,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "UK booking_id",
+        "FK court_id",
+        "FK customer_id",
+        "rating, comment",
+        "owner_reply"
+      ]
+    },
+    {
+      "name": "bookings",
+      "x": 720,
+      "y": 800,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id",
+        "FK customer_id",
+        "group_key, request_key",
+        "source, walk_in_*",
+        "play_date, start_hour",
+        "amount, deposit_amount",
+        "status, active_slot_key",
+        "hold_until",
+        "committed_at, deposit_*_at",
+        "refund_status, refund_amount",
+        "refund_due_at, refund_done_at"
+      ]
+    },
+    {
+      "name": "play_matches",
+      "x": 720,
+      "y": 1150,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id",
+        "FK host_id",
+        "FK booking_id",
+        "play_date",
+        "start_hour, end_hour",
+        "total_amount, cost_per_person",
+        "slots_needed, accepted_count",
+        "status"
+      ]
+    },
+    {
+      "name": "accounts",
+      "x": 1060,
+      "y": 40,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "name, email, phone",
+        "password, google_sub",
+        "role, locked",
+        "email_verified",
+        "bank_code, bank_account_no",
+        "owner_approval_status",
+        "owner_terms_version",
+        "security_version",
+        "deleted_at"
+      ]
+    },
+    {
+      "name": "play_match_members",
+      "x": 1060,
+      "y": 1100,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK match_id",
+        "FK account_id",
+        "status, guests",
+        "payment_due_at, paid_at",
+        "refund_status, refund_amount"
+      ]
+    },
+    {
+      "name": "play_match_messages",
+      "x": 1060,
+      "y": 1320,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK match_id",
+        "FK sender_id",
+        "content",
+        "sent_at"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "courts",
+      "fromSide": "left",
+      "fromAt": 0.12,
+      "to": "court_images",
+      "toSide": "right",
+      "toAt": 0.8025,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "courts",
+      "fromSide": "left",
+      "fromAt": 0.55,
+      "to": "price_rules",
+      "toSide": "right",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "courts",
+      "fromSide": "left",
+      "fromAt": 0.9,
+      "to": "blocked_slots",
+      "toSide": "right",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "venues",
+      "fromSide": "left",
+      "fromAt": 0.8,
+      "to": "courts",
+      "toSide": "right",
+      "toAt": 0.05,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 660
+    },
+    {
+      "from": "courts",
+      "fromSide": "right",
+      "fromAt": 0.22,
+      "to": "assistant_booking_quotes",
+      "toSide": "left",
+      "toAt": 0.75,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 690
+    },
+    {
+      "from": "courts",
+      "fromSide": "right",
+      "fromAt": 0.5,
+      "to": "reviews",
+      "toSide": "left",
+      "toAt": 0.462,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "courts",
+      "fromSide": "right",
+      "fromAt": 0.95,
+      "to": "play_matches",
+      "toSide": "left",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 660
+    },
+    {
+      "from": "courts",
+      "fromSide": "right",
+      "fromAt": 0.75,
+      "to": "bookings",
+      "toSide": "left",
+      "toAt": 0.2,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 690
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.1,
+      "to": "venues",
+      "toSide": "right",
+      "toAt": 0.1478,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.3,
+      "to": "assistant_booking_quotes",
+      "toSide": "right",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1000
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.5,
+      "to": "reviews",
+      "toSide": "right",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1015
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.7,
+      "to": "bookings",
+      "toSide": "right",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1030
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.9,
+      "to": "play_matches",
+      "toSide": "right",
+      "toAt": 0.08,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1045
+    },
+    {
+      "from": "accounts",
+      "fromSide": "top",
+      "fromAt": 0.5,
+      "to": "courts",
+      "toSide": "top",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 18
+    },
+    {
+      "from": "bookings",
+      "fromSide": "top",
+      "fromAt": 0.5,
+      "to": "reviews",
+      "toSide": "bottom",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "one"
+    },
+    {
+      "from": "bookings",
+      "fromSide": "bottom",
+      "fromAt": 0.5,
+      "to": "play_matches",
+      "toSide": "top",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "one"
+    },
+    {
+      "from": "play_matches",
+      "fromSide": "right",
+      "fromAt": 0.3,
+      "to": "play_match_members",
+      "toSide": "left",
+      "toAt": 0.6793,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "play_matches",
+      "fromSide": "right",
+      "fromAt": 0.85,
+      "to": "play_match_messages",
+      "toSide": "left",
+      "toAt": 0.2623,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "bottom",
+      "fromAt": 0.5,
+      "to": "play_match_members",
+      "toSide": "top",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "right",
+      "fromAt": 0.5,
+      "to": "play_match_messages",
+      "toSide": "right",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1360
+    },
+    {
+      "from": "play_matches",
+      "fromSide": "bottom",
+      "fromAt": 0.5,
+      "to": "blocked_slots",
+      "toSide": "bottom",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1460
+    }
+  ]
+}

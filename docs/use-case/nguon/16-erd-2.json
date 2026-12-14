@@ -1,0 +1,390 @@
+{
+  "kind": "erd",
+  "title": "Sơ đồ thực thể liên kết phần 2: xác thực, giấy tờ chủ sân, thông báo, nhắn tin, phí duy trì, giao dịch SePay và nhật ký quản trị",
+  "width": 1670,
+  "height": 1440,
+  "tables": [
+    {
+      "name": "otp_rate",
+      "x": 40,
+      "y": 380,
+      "w": 230,
+      "fields": [
+        "PK id",
+        "window_start",
+        "requests"
+      ]
+    },
+    {
+      "name": "stored_uploads",
+      "x": 40,
+      "y": 540,
+      "w": 230,
+      "fields": [
+        "PK object_key",
+        "content"
+      ]
+    },
+    {
+      "name": "admin_control",
+      "x": 40,
+      "y": 680,
+      "w": 230,
+      "fields": [
+        "PK id"
+      ]
+    },
+    {
+      "name": "notifications",
+      "x": 340,
+      "y": 380,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK account_id",
+        "FK booking_id → bookings",
+        "message, link",
+        "created_at",
+        "read_at"
+      ]
+    },
+    {
+      "name": "owner_documents",
+      "x": 340,
+      "y": 640,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK owner_id",
+        "kind (CCCD, giấy phép)",
+        "content_type, size_bytes",
+        "original_name",
+        "content",
+        "uploaded_at"
+      ]
+    },
+    {
+      "name": "email_otp",
+      "x": 340,
+      "y": 900,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK account_id",
+        "purpose",
+        "email",
+        "code_hash",
+        "expires_at, sent_at",
+        "attempts",
+        "consumed"
+      ]
+    },
+    {
+      "name": "admin_audit",
+      "x": 340,
+      "y": 1150,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK actor_id",
+        "target_id",
+        "action",
+        "detail",
+        "created_at"
+      ]
+    },
+    {
+      "name": "court_conversations",
+      "x": 660,
+      "y": 40,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK court_id → courts",
+        "FK customer_id",
+        "FK owner_id",
+        "direct_key",
+        "customer_read_through",
+        "owner_read_through",
+        "ai_paused",
+        "created_at, updated_at"
+      ]
+    },
+    {
+      "name": "accounts",
+      "x": 660,
+      "y": 380,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "name, email, phone",
+        "role, locked",
+        "owner_approval_status",
+        "owner_terms_version",
+        "bank_code, bank_account_no",
+        "(các cột khác: xem phần 1)"
+      ]
+    },
+    {
+      "name": "court_chat_messages",
+      "x": 1000,
+      "y": 40,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK conversation_id",
+        "FK sender_id",
+        "client_id",
+        "content",
+        "message_kind, ai_status",
+        "sent_at"
+      ]
+    },
+    {
+      "name": "fee_charges",
+      "x": 1000,
+      "y": 400,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK owner_id",
+        "FK confirmed_by",
+        "kind, period_key, month_key",
+        "amount",
+        "status",
+        "due_at",
+        "reported_at, confirmed_at",
+        "bank_code, bank_account_no",
+        "revenue, rate, booking_count (cũ)"
+      ]
+    },
+    {
+      "name": "payment_hooks",
+      "x": 1000,
+      "y": 760,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "UK scope_key",
+        "FK owner_id",
+        "key_hint",
+        "created_at, last_event_at"
+      ]
+    },
+    {
+      "name": "payment_transactions",
+      "x": 1000,
+      "y": 1010,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "UK dedup_key",
+        "scope_key",
+        "provider_tx_id",
+        "direction, amount",
+        "content, reference_code",
+        "outcome, target",
+        "received_at"
+      ]
+    },
+    {
+      "name": "fee_settings",
+      "x": 1380,
+      "y": 40,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "monthly_amount",
+        "due_day",
+        "bank_code, bank_account_no",
+        "bank_account_name",
+        "opening_amount (cũ)",
+        "commission_rate (cũ)"
+      ]
+    },
+    {
+      "name": "fee_charge_items",
+      "x": 1380,
+      "y": 400,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK charge_id",
+        "UK booking_id → bookings",
+        "court_id",
+        "play_date",
+        "amount"
+      ]
+    },
+    {
+      "name": "fee_events",
+      "x": 1380,
+      "y": 615,
+      "w": 260,
+      "fields": [
+        "PK id",
+        "FK charge_id",
+        "FK actor_id",
+        "action",
+        "created_at"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.12,
+      "to": "notifications",
+      "toSide": "right",
+      "toAt": 0.1343,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.45,
+      "to": "owner_documents",
+      "toSide": "right",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 605
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.65,
+      "to": "email_otp",
+      "toSide": "right",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 620
+    },
+    {
+      "from": "accounts",
+      "fromSide": "left",
+      "fromAt": 0.85,
+      "to": "admin_audit",
+      "toSide": "right",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 635
+    },
+    {
+      "from": "accounts",
+      "fromSide": "top",
+      "fromAt": 0.3,
+      "to": "court_conversations",
+      "toSide": "bottom",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "top",
+      "fromAt": 0.7,
+      "to": "court_conversations",
+      "toSide": "bottom",
+      "toAt": 0.7,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "court_conversations",
+      "fromSide": "right",
+      "fromAt": 0.3,
+      "to": "court_chat_messages",
+      "toSide": "left",
+      "toAt": 0.3641,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "right",
+      "fromAt": 0.03,
+      "to": "court_chat_messages",
+      "toSide": "bottom",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "right",
+      "fromAt": 0.4,
+      "to": "fee_charges",
+      "toSide": "left",
+      "toAt": 0.2294,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "right",
+      "fromAt": 0.58,
+      "to": "fee_charges",
+      "toSide": "left",
+      "toAt": 0.3657,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "right",
+      "fromAt": 0.85,
+      "to": "payment_hooks",
+      "toSide": "left",
+      "toAt": 0.3,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 960
+    },
+    {
+      "from": "payment_hooks",
+      "fromSide": "bottom",
+      "fromAt": 0.5,
+      "to": "payment_transactions",
+      "toSide": "top",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "fee_charges",
+      "fromSide": "right",
+      "fromAt": 0.15,
+      "to": "fee_charge_items",
+      "toSide": "left",
+      "toAt": 0.2217,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "fee_charges",
+      "fromSide": "right",
+      "fromAt": 0.93,
+      "to": "fee_events",
+      "toSide": "left",
+      "toAt": 0.2343,
+      "fromCard": "one",
+      "toCard": "many"
+    },
+    {
+      "from": "accounts",
+      "fromSide": "bottom",
+      "fromAt": 0.5,
+      "to": "fee_events",
+      "toSide": "bottom",
+      "toAt": 0.5,
+      "fromCard": "one",
+      "toCard": "many",
+      "mid": 1400
+    }
+  ]
+}

@@ -4,41 +4,51 @@ skinparam packageStyle rectangle
 actor "Khách vãng lai" as guest
 actor "Khách hàng" as cust
 actor "VietQR" as qr <<hệ thống>>
+actor "SePay" as sepay <<hệ thống>>
 actor "Bộ hẹn giờ" as timer <<hệ thống>>
 rectangle "Hệ thống Sân Nhà" {
-  usecase "UC15 Tìm sân theo môn, khu vực, ngày" as b1
-  usecase "UC16 Xem chi tiết sân, lịch trống" as b2
-  usecase "UC17 Xem đánh giá của sân" as b3
-  usecase "UC18 Xem chính sách đặt, hủy" as b4
-  usecase "UC19 Chọn khung giờ và đặt sân" as b5
-  usecase "UC20 Kiểm tra khung giờ còn trống" as b6
-  usecase "UC21 Tính tiền theo giá từng giờ" as b7
-  usecase "UC22 Xác nhận chắc chắn đến sân" as b16
-  usecase "UC23 Xem mã QR chuyển cọc" as b8
-  usecase "UC24 Tạo ảnh QR theo số tiền cọc" as b9
-  usecase "UC25 Báo đã chuyển cọc" as b10
-  usecase "UC26 Xem đơn và thông báo" as b11
-  usecase "UC27 Hủy đơn" as b12
-  usecase "UC28 Mất cọc nếu đã báo chuyển cọc" as b13
-  usecase "UC29 Đánh giá sân sau buổi chơi" as b14
-  usecase "UC30 Tự hủy đơn quá hạn giữ chỗ" as b15
+  usecase "UC11 Tìm sân theo môn, khu vực, giá" as b1
+  usecase "UC12 Xem chi tiết sân, ảnh, bản đồ, lịch trống" as b2
+  usecase "UC13 Xem đánh giá của sân" as b3
+  usecase "UC14 Xem chính sách đặt, hủy, hoàn tiền" as b4
+  usecase "UC15 Xem, lọc kèo giao lưu" as b17
+  usecase "UC16 Chọn một hoặc nhiều khung giờ, đặt sân" as b5
+  usecase "UC17 Kiểm tra giờ trống, giữ chỗ 10 phút" as b6
+  usecase "UC18 Tính tiền theo giá từng giờ" as b7
+  usecase "UC19 Xác nhận đến sân, thanh toán 100% qua QR" as b8
+  usecase "UC20 Tạo mã VietQR kèm mã đơn" as b9
+  usecase "UC21 Tự xác nhận khi tiền về (SePay)" as b11
+  usecase "UC22 Báo đã chuyển khoản" as b10
+  usecase "UC23 Xem đơn và thông báo" as b12
+  usecase "UC24 Hủy đơn" as b13
+  usecase "UC25 Nhập tài khoản nhận hoàn 90%" as b14
+  usecase "UC26 Đánh giá sân sau buổi chơi" as b15
+  usecase "UC27 Giữ chỗ vào kèo, dẫn tối đa 5 người" as b18
+  usecase "UC28 Chuyển phần tiền kèo trong 30 phút" as b19
+  usecase "UC29 Rời kèo, nhận hoàn tiền" as b20
+  usecase "UC30 Tự hủy đơn quá 10 phút chưa thanh toán" as b16
 }
 cust --|> guest
 guest -- b1
 guest -- b2
 guest -- b3
 guest -- b4
+guest -- b17
 cust -- b5
-cust -- b16
 cust -- b8
 cust -- b10
-cust -- b11
 cust -- b12
-cust -- b14
+cust -- b13
+cust -- b15
+cust -- b18
+cust -- b19
+cust -- b20
 qr -- b9
-timer -- b15
+sepay -- b11
+timer -- b16
 b5 .> b6 : <<include>>
 b5 .> b7 : <<include>>
 b8 .> b9 : <<include>>
-b13 .> b12 : <<extend>>
+b11 .> b8 : <<extend>>
+b14 .> b13 : <<extend>>
 @enduml

@@ -3,23 +3,27 @@ left to right direction
 skinparam packageStyle rectangle
 actor "Khách vãng lai" as guest
 actor "Khách hàng" as cust
-actor "Trợ lý AI (Groq)" as ai <<hệ thống>>
 actor "Chủ sân" as owner
 actor "Quản trị viên" as admin
+actor "Trợ lý AI (Groq)" as ai <<hệ thống>>
+actor "SePay" as sepay <<hệ thống>>
 actor "Bộ hẹn giờ" as timer <<hệ thống>>
 rectangle "Hệ thống Sân Nhà" {
-  usecase "Hỏi trợ lý AI" as p3
-  usecase "Tìm và xem sân" as p1
+  usecase "Tìm và xem sân, kèo giao lưu" as p1
   usecase "Đăng ký, đăng nhập" as p2
-  usecase "Đặt sân và chuyển cọc" as p4
-  usecase "Hủy đơn, đánh giá sân" as p5
-  usecase "Nhắn tin khách – chủ sân" as p6
-  usecase "Quản lý địa điểm, sân con" as p7
-  usecase "Xử lý đơn, xác nhận cọc" as p8
-  usecase "Doanh thu và phí nền tảng" as p9
-  usecase "Duyệt hồ sơ chủ sân" as p10
-  usecase "Quản trị tài khoản, nhật ký" as p11
-  usecase "Tự hủy đơn quá hạn cọc" as p12
+  usecase "Hỏi trợ lý AI" as p3
+  usecase "Đặt sân, thanh toán 100% qua QR" as p4
+  usecase "Hủy đơn, hoàn tiền, đánh giá" as p5
+  usecase "Tham gia kèo giao lưu" as p6
+  usecase "Nhắn tin, nhận thông báo" as p7
+  usecase "Nộp hồ sơ, điều khoản chủ sân" as p8
+  usecase "Quản lý địa điểm, sân con, giá" as p9
+  usecase "Xử lý đơn, hoàn tiền, đơn khách ngoài" as p10
+  usecase "Mở và quản lý kèo giao lưu" as p11
+  usecase "Doanh thu và phí duy trì tháng" as p12
+  usecase "Duyệt hồ sơ chủ sân" as p13
+  usecase "Quản trị tài khoản, nhật ký" as p14
+  usecase "Tự hủy đơn quá hạn, lập phí tháng" as p15
 }
 cust --|> guest
 guest -- p1
@@ -27,14 +31,18 @@ guest -- p2
 guest -- p3
 ai -- p3
 cust -- p4
+sepay -- p4
 cust -- p5
 cust -- p6
-owner -- p6
+cust -- p7
 owner -- p7
 owner -- p8
 owner -- p9
-admin -- p9
-admin -- p10
-admin -- p11
-timer -- p12
+owner -- p10
+owner -- p11
+owner -- p12
+admin -- p12
+admin -- p13
+admin -- p14
+timer -- p15
 @enduml
