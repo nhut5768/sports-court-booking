@@ -2,40 +2,60 @@
 left to right direction
 skinparam packageStyle rectangle
 actor "Chủ sân" as owner
+actor "SePay" as sepay <<hệ thống>>
 rectangle "Hệ thống Sân Nhà" {
-  usecase "UC48 Xem tổng quan hoạt động" as o1
-  usecase "UC49 Thêm, sửa địa điểm" as o2
-  usecase "UC50 Thêm, sửa sân con" as o3
-  usecase "UC51 Đặt giá theo khung giờ" as o4
-  usecase "UC52 Tải, xóa ảnh sân" as o5
-  usecase "UC53 Khóa, mở sân con" as o6
-  usecase "UC54 Xóa sân con" as o7
-  usecase "UC55 Xem lịch đặt theo ngày" as o8
-  usecase "UC56 Xem, lọc đơn đặt" as o9
-  usecase "UC57 Kiểm tra cọc khách báo" as o10
-  usecase "UC58 Xác nhận đã nhận cọc" as o11
-  usecase "UC59 Từ chối cọc" as o12
-  usecase "UC60 Hoàn tất đơn sau buổi chơi" as o13
-  usecase "UC61 Hủy đơn của khách" as o14
-  usecase "UC62 Trả lời đánh giá" as o15
-  usecase "UC63 Xem doanh thu" as o16
-  usecase "UC64 Xem phí, báo đã nộp phí" as o17
+  usecase "UC50 Chấp nhận điều khoản chủ sân" as o1
+  usecase "UC51 Nộp CCCD, giấy phép kinh doanh" as o2
+  usecase "UC52 Xem trạng thái hồ sơ, gửi lại" as o3
+  usecase "UC53 Xem phí duy trì, báo đã chuyển" as o4
+  usecase "UC54 Xem tổng quan hoạt động" as o5
+  usecase "UC55 Thêm, sửa địa điểm, vị trí bản đồ" as o6
+  usecase "UC56 Thêm, sửa sân con" as o7
+  usecase "UC57 Đặt giá theo khung giờ" as o8
+  usecase "UC58 Tải, xóa ảnh sân (tối đa 8)" as o9
+  usecase "UC59 Khóa giờ, khóa và mở sân con" as o10
+  usecase "UC60 Xóa sân con" as o11
+  usecase "UC61 Xem lịch, lọc đơn đặt" as o12
+  usecase "UC62 Đối soát khoản khách báo chuyển" as o13
+  usecase "UC63 Xác nhận đã nhận tiền" as o14
+  usecase "UC64 Từ chối khoản báo chuyển" as o15
+  usecase "UC65 Ghi đơn khách ngoài" as o16
+  usecase "UC66 Hoàn tất đơn sau buổi chơi" as o17
+  usecase "UC67 Hủy đơn, hoàn toàn bộ cho khách" as o18
+  usecase "UC68 Hoàn tiền cho khách trong 48 giờ" as o19
+  usecase "UC69 Trả lời đánh giá" as o20
+  usecase "UC70 Xem doanh thu" as o21
+  usecase "UC71 Khai báo tài khoản, mã QR nhận tiền" as o22
+  usecase "UC72 Liên kết SePay xác nhận tự động" as o23
+  usecase "UC73 Nhận biến động số dư qua webhook" as o24
+  usecase "UC74 Mở kèo giao lưu trên sân" as o25
+  usecase "UC75 Xác nhận tiền người chơi, đóng kèo" as o26
 }
 owner -- o1
 owner -- o2
 owner -- o3
+owner -- o4
+owner -- o5
 owner -- o6
 owner -- o7
-owner -- o8
-owner -- o9
 owner -- o10
+owner -- o11
+owner -- o12
 owner -- o13
-owner -- o14
-owner -- o15
 owner -- o16
 owner -- o17
-o3 .> o4 : <<include>>
-o3 .> o5 : <<include>>
-o11 .> o10 : <<extend>>
-o12 .> o10 : <<extend>>
+owner -- o18
+owner -- o19
+owner -- o20
+owner -- o21
+owner -- o22
+owner -- o23
+owner -- o25
+owner -- o26
+sepay -- o24
+o7 .> o8 : <<include>>
+o7 .> o9 : <<include>>
+o14 .> o13 : <<extend>>
+o15 .> o13 : <<extend>>
+o23 .> o24 : <<include>>
 @enduml
