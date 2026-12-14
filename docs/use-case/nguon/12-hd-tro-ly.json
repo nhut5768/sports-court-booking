@@ -1,0 +1,275 @@
+{
+  "kind": "activity",
+  "title": "Sơ đồ hoạt động trợ lý AI: che thông tin cá nhân, tra cứu dữ liệu thật, phiếu đặt sân hiệu lực 5 phút và khách xác nhận mới tạo đơn",
+  "lanes": [
+    {
+      "name": "Khách hàng",
+      "width": 290
+    },
+    {
+      "name": "Hệ thống Sân Nhà",
+      "width": 540
+    },
+    {
+      "name": "Nhà cung cấp AI",
+      "width": 300
+    }
+  ],
+  "nodes": [
+    {
+      "id": "s",
+      "type": "start",
+      "lane": 0,
+      "row": 0
+    },
+    {
+      "id": "a1",
+      "type": "action",
+      "lane": 0,
+      "row": 1,
+      "text": "Nhập câu hỏi bằng tiếng Việt"
+    },
+    {
+      "id": "a2",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 2,
+      "w": 280,
+      "text": "Che số điện thoại, email, mã đơn trong câu hỏi"
+    },
+    {
+      "id": "d0",
+      "type": "decision",
+      "lane": 1,
+      "dx": -90,
+      "row": 3,
+      "text": "Quá 8 câu mỗi phút?"
+    },
+    {
+      "id": "x1",
+      "type": "action",
+      "lane": 1,
+      "dx": 180,
+      "w": 170,
+      "row": 3,
+      "text": "Báo khách thử lại sau"
+    },
+    {
+      "id": "e0",
+      "type": "end",
+      "lane": 1,
+      "dx": 180,
+      "row": 4
+    },
+    {
+      "id": "a3",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 4.2,
+      "w": 280,
+      "text": "Ghép ngữ cảnh: tiêu chí đang tìm, sân đang xem, ngày giờ hiện tại"
+    },
+    {
+      "id": "a4",
+      "type": "action",
+      "lane": 2,
+      "row": 5.2,
+      "text": "Groq hiểu ý định, chọn công cụ tra cứu (lỗi hoặc hết hạn mức thì chuyển Gemini)"
+    },
+    {
+      "id": "a5",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 6.4,
+      "w": 280,
+      "text": "Tra cứu dữ liệu thật: sân, giá, lịch trống, đánh giá, chính sách, đơn của khách"
+    },
+    {
+      "id": "a6",
+      "type": "action",
+      "lane": 2,
+      "row": 7.6,
+      "text": "Soạn câu trả lời từ dữ liệu đã tra"
+    },
+    {
+      "id": "a7",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 8.6,
+      "w": 280,
+      "text": "Đối chiếu câu trả lời với dữ liệu, hiển thị cho khách"
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "lane": 0,
+      "row": 9.7,
+      "text": "Muốn đặt sân?"
+    },
+    {
+      "id": "a8",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 10.8,
+      "w": 280,
+      "text": "Lập phiếu đặt sân (sân, ngày, giờ, giá), hiệu lực 5 phút"
+    },
+    {
+      "id": "a9",
+      "type": "action",
+      "lane": 0,
+      "row": 11.8,
+      "text": "Xem phiếu, bấm xác nhận"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "lane": 1,
+      "dx": -90,
+      "row": 12.8,
+      "text": "Phiếu còn hạn, giờ còn trống?"
+    },
+    {
+      "id": "x2",
+      "type": "action",
+      "lane": 1,
+      "dx": 180,
+      "w": 170,
+      "row": 12.8,
+      "text": "Hủy phiếu, mời khách chọn lại"
+    },
+    {
+      "id": "e1",
+      "type": "end",
+      "lane": 1,
+      "dx": 180,
+      "row": 13.8
+    },
+    {
+      "id": "a10",
+      "type": "action",
+      "lane": 1,
+      "dx": -90,
+      "row": 14.1,
+      "w": 280,
+      "text": "Tạo đơn theo luồng đặt sân, giữ chỗ 10 phút, trả liên kết thanh toán"
+    },
+    {
+      "id": "a11",
+      "type": "action",
+      "lane": 0,
+      "row": 15.2,
+      "text": "Mở trang thanh toán của đơn"
+    },
+    {
+      "id": "e2",
+      "type": "end",
+      "lane": 0,
+      "row": 16.2
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "a1"
+    },
+    {
+      "from": "a1",
+      "to": "a2"
+    },
+    {
+      "from": "a2",
+      "to": "d0"
+    },
+    {
+      "from": "d0",
+      "to": "x1",
+      "label": "Có",
+      "route": {
+        "exit": "right"
+      }
+    },
+    {
+      "from": "x1",
+      "to": "e0"
+    },
+    {
+      "from": "d0",
+      "to": "a3",
+      "label": "Không"
+    },
+    {
+      "from": "a3",
+      "to": "a4"
+    },
+    {
+      "from": "a4",
+      "to": "a5"
+    },
+    {
+      "from": "a5",
+      "to": "a6"
+    },
+    {
+      "from": "a6",
+      "to": "a7"
+    },
+    {
+      "from": "a7",
+      "to": "d1"
+    },
+    {
+      "from": "d1",
+      "to": "a1",
+      "label": "Không",
+      "route": {
+        "exit": "left",
+        "x": "L0L+18",
+        "enter": "left"
+      }
+    },
+    {
+      "from": "d1",
+      "to": "a8",
+      "label": "Có"
+    },
+    {
+      "from": "a8",
+      "to": "a9"
+    },
+    {
+      "from": "a9",
+      "to": "d2"
+    },
+    {
+      "from": "d2",
+      "to": "x2",
+      "label": "Không",
+      "route": {
+        "exit": "right"
+      }
+    },
+    {
+      "from": "x2",
+      "to": "e1"
+    },
+    {
+      "from": "d2",
+      "to": "a10",
+      "label": "Có"
+    },
+    {
+      "from": "a10",
+      "to": "a11"
+    },
+    {
+      "from": "a11",
+      "to": "e2"
+    }
+  ]
+}

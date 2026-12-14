@@ -1,0 +1,37 @@
+{
+  "kind": "activity",
+  "title": "Sơ đồ hoạt động nhắn tin giữa khách và chủ sân: giới hạn 30 tin mỗi phút, đẩy tin mới qua SSE, đánh dấu đã đọc",
+  "lanes": [{"name": "Khách hàng", "width": 300}, {"name": "Hệ thống Sân Nhà", "width": 520}, {"name": "Chủ sân", "width": 300}],
+  "nodes": [
+    {"id": "s", "type": "start", "lane": 0, "row": 0},
+    {"id": "a1", "type": "action", "lane": 0, "row": 1, "text": "Bấm nhắn tin trên trang sân"},
+    {"id": "a2", "type": "action", "lane": 1, "dx": 80, "row": 2, "w": 240, "text": "Mở hội thoại sẵn có hoặc tạo mới giữa khách và chủ sân"},
+    {"id": "a3", "type": "action", "lane": 0, "row": 3, "text": "Soạn và gửi tin nhắn"},
+    {"id": "d1", "type": "decision", "lane": 1, "dx": 80, "row": 4, "text": "Quá 30 tin mỗi phút?"},
+    {"id": "x1", "type": "action", "lane": 1, "dx": -160, "w": 170, "row": 4, "text": "Báo gửi quá nhanh, chờ một phút"},
+    {"id": "e0", "type": "end", "lane": 1, "dx": -160, "row": 5},
+    {"id": "a4", "type": "action", "lane": 1, "dx": 80, "row": 5.2, "w": 240, "text": "Lưu tin nhắn, cập nhật hội thoại"},
+    {"id": "a5", "type": "action", "lane": 1, "dx": 80, "row": 6.2, "w": 240, "text": "Đẩy sự kiện SSE tới hai bên (chỉ mang mã hội thoại)"},
+    {"id": "a6", "type": "action", "lane": 2, "row": 7.2, "text": "Thấy tin mới, số tin chưa đọc tăng"},
+    {"id": "a7", "type": "action", "lane": 2, "row": 8.2, "text": "Mở hội thoại để đọc"},
+    {"id": "a8", "type": "action", "lane": 1, "dx": 80, "row": 9.2, "w": 240, "text": "Đánh dấu đã đọc, cập nhật số chưa đọc"},
+    {"id": "d2", "type": "decision", "lane": 2, "row": 10.2, "text": "Trả lời?"},
+    {"id": "e", "type": "end", "lane": 2, "row": 11.2}
+  ],
+  "edges": [
+    {"from": "s", "to": "a1"},
+    {"from": "a1", "to": "a2"},
+    {"from": "a2", "to": "a3"},
+    {"from": "a3", "to": "d1"},
+    {"from": "d1", "to": "x1", "label": "Có", "route": {"exit": "left"}},
+    {"from": "x1", "to": "e0"},
+    {"from": "d1", "to": "a4", "label": "Không"},
+    {"from": "a4", "to": "a5"},
+    {"from": "a5", "to": "a6"},
+    {"from": "a6", "to": "a7"},
+    {"from": "a7", "to": "a8"},
+    {"from": "a8", "to": "d2"},
+    {"from": "d2", "to": "d1", "label": "Có", "route": {"exit": "right", "x": "L2R-16", "enter": "right"}},
+    {"from": "d2", "to": "e", "label": "Không"}
+  ]
+}

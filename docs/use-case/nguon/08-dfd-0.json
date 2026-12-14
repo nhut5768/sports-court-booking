@@ -1,0 +1,187 @@
+{
+  "kind": "dfd",
+  "title": "Sơ đồ luồng dữ liệu mức ngữ cảnh (DFD-0) của hệ thống Sân Nhà",
+  "width": 1560,
+  "height": 1010,
+  "nodes": [
+    {
+      "id": "p0",
+      "type": "process",
+      "num": "0",
+      "text": "Hệ thống đặt sân Sân Nhà",
+      "x": 780,
+      "y": 505,
+      "r": 105
+    },
+    {
+      "id": "kh",
+      "type": "entity",
+      "text": "Khách hàng",
+      "x": 200,
+      "y": 110,
+      "w": 200
+    },
+    {
+      "id": "qtv",
+      "type": "entity",
+      "text": "Quản trị viên",
+      "x": 780,
+      "y": 80,
+      "w": 200
+    },
+    {
+      "id": "cs",
+      "type": "entity",
+      "text": "Chủ sân",
+      "x": 1360,
+      "y": 110,
+      "w": 200
+    },
+    {
+      "id": "gg",
+      "type": "entity",
+      "text": "Google OAuth",
+      "x": 140,
+      "y": 505,
+      "w": 190
+    },
+    {
+      "id": "qr",
+      "type": "entity",
+      "text": "VietQR",
+      "x": 1420,
+      "y": 505,
+      "w": 190
+    },
+    {
+      "id": "ai",
+      "type": "entity",
+      "text": "Nhà cung cấp AI (Groq, Gemini dự phòng)",
+      "x": 200,
+      "y": 900,
+      "w": 230
+    },
+    {
+      "id": "mail",
+      "type": "entity",
+      "text": "Dịch vụ email (Gmail)",
+      "x": 780,
+      "y": 930,
+      "w": 210
+    },
+    {
+      "id": "sp",
+      "type": "entity",
+      "text": "SePay",
+      "x": 1360,
+      "y": 900,
+      "w": 200
+    }
+  ],
+  "flows": [
+    {
+      "from": "kh",
+      "to": "p0",
+      "offset": 14,
+      "label": "Đăng ký, tìm sân, hỏi trợ lý, đặt sân, báo đã chuyển tiền, hủy đơn, tham gia kèo, tin nhắn, đánh giá",
+      "at": 0.45,
+      "wrap": 30
+    },
+    {
+      "from": "p0",
+      "to": "kh",
+      "offset": 14,
+      "label": "Lịch trống, giá, đơn, mã QR, câu trả lời, tin nhắn, thông báo",
+      "at": 0.55,
+      "wrap": 26
+    },
+    {
+      "from": "cs",
+      "to": "p0",
+      "offset": 14,
+      "label": "Hồ sơ CCCD và giấy phép, sân, giá, xác nhận đã nhận tiền, đã hoàn tiền, mở kèo, tin nhắn",
+      "at": 0.45,
+      "wrap": 30
+    },
+    {
+      "from": "p0",
+      "to": "cs",
+      "offset": 14,
+      "label": "Đơn mới, yêu cầu hoàn tiền, doanh thu, khoản phí, tin nhắn, thông báo",
+      "at": 0.55,
+      "wrap": 26
+    },
+    {
+      "from": "qtv",
+      "to": "p0",
+      "offset": 14,
+      "label": "Duyệt hồ sơ, khóa tài khoản, cấu hình và xác nhận phí",
+      "at": 0.5,
+      "wrap": 24
+    },
+    {
+      "from": "p0",
+      "to": "qtv",
+      "offset": 14,
+      "label": "Hồ sơ chờ duyệt, phí quá hạn, nhật ký quản trị",
+      "at": 0.5,
+      "wrap": 22
+    },
+    {
+      "from": "gg",
+      "to": "p0",
+      "offset": 14,
+      "label": "Danh tính Google"
+    },
+    {
+      "from": "p0",
+      "to": "gg",
+      "offset": 14,
+      "label": "Yêu cầu xác thực"
+    },
+    {
+      "from": "p0",
+      "to": "qr",
+      "offset": 14,
+      "label": "Tài khoản nhận, số tiền, nội dung chuyển khoản",
+      "wrap": 30
+    },
+    {
+      "from": "qr",
+      "to": "p0",
+      "offset": 14,
+      "label": "Ảnh mã QR"
+    },
+    {
+      "from": "p0",
+      "to": "ai",
+      "offset": 14,
+      "label": "Câu hỏi đã che thông tin cá nhân, ngữ cảnh, dữ liệu tra được",
+      "at": 0.5,
+      "wrap": 26
+    },
+    {
+      "from": "ai",
+      "to": "p0",
+      "offset": 14,
+      "label": "Ý định, lệnh tra cứu, câu trả lời",
+      "at": 0.5,
+      "wrap": 22
+    },
+    {
+      "from": "p0",
+      "to": "mail",
+      "label": "Địa chỉ email, mã OTP",
+      "wrap": 22,
+      "side": 1
+    },
+    {
+      "from": "sp",
+      "to": "p0",
+      "label": "Giao dịch chuyển khoản: số tiền, nội dung",
+      "at": 0.5,
+      "wrap": 24,
+      "side": 1
+    }
+  ]
+}
