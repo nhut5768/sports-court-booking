@@ -77,21 +77,24 @@
 @media (max-width:576px){.community-cta{margin-left:0}.community-sport{margin-left:0;width:100%}.community-sport select{width:100%}}
 
 /* Giao diện tối (mặc định) */
-html[data-theme="dark"] body.sn-community .community-tabs>a,
-html[data-theme="dark"] body.sn-community .community-like,
-html[data-theme="dark"] body.sn-community .community-action,
-html[data-theme="dark"] body.sn-community .community-kinds button,
-html[data-theme="dark"] body.sn-community :is(.community-sport select,.community-form select,.community-form input,.community-form textarea,.community-comment-form textarea,.community-reply textarea){border-color:var(--dk-line-2);background:transparent;color:var(--dk-ink)}
-html[data-theme="dark"] body.sn-community .community-tabs>a.is-active{background:var(--dk-green);border-color:var(--dk-green);color:#06130d}
-html[data-theme="dark"] body.sn-community .community-week{background:var(--dk-card-2);border-color:var(--dk-line-2)}
-html[data-theme="dark"] body.sn-community .community-week small{color:var(--dk-muted)}
-html[data-theme="dark"] body.sn-community .community-rank{background:var(--dk-green);color:#06130d}
-html[data-theme="dark"] body.sn-community .community-badge{background:rgba(255,255,255,.08);color:var(--dk-ink-2)}
-html[data-theme="dark"] body.sn-community .community-badge.is-played{background:rgba(70,212,156,.16);color:var(--dk-green)}
-html[data-theme="dark"] body.sn-community .community-badge.is-owner{background:rgba(200,241,105,.14);color:var(--dk-lime)}
-html[data-theme="dark"] body.sn-community .community-badge.is-hidden{background:rgba(248,113,113,.16);color:#fca5a5}
-html[data-theme="dark"] body.sn-community .community-kinds button.is-active{background:rgba(70,212,156,.16);border-color:var(--dk-green);color:var(--dk-green)}
-html[data-theme="dark"] body.sn-community .community-replies{border-left-color:var(--dk-line-2)}
-html[data-theme="dark"] body.sn-community .community-reply summary{color:var(--dk-green)}
-html[data-theme="dark"] body.sn-community .community-form-error{color:#fca5a5}
-html[data-theme="dark"] .community-share-cta{border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-community .community-tabs>a,
+html[data-theme="dark"] body.sn-app.sn-community .community-like,
+html[data-theme="dark"] body.sn-app.sn-community .community-action,
+html[data-theme="dark"] body.sn-app.sn-community .community-kinds button,
+html[data-theme="dark"] body.sn-app.sn-community :is(.community-sport select,.community-form select,.community-form input,.community-form textarea,.community-comment-form textarea,.community-reply textarea){border-color:var(--dk-line-2);background:transparent;color:var(--dk-ink)}
+/* theme-dark.css tô mọi "main a" màu xanh và cho span/small/li kế thừa màu (nạp sau): dùng body.sn-app.sn-community để thắng; chữ tab đang chọn vẫn cần !important. */
+html[data-theme="dark"] body.sn-app.sn-community .community-tabs>a.is-active,
+html[data-theme="dark"] body.sn-app.sn-community .community-tabs>a.is-active:hover{background:var(--dk-green);border-color:var(--dk-green);color:#06130d!important}
+html[data-theme="dark"] body.sn-app.sn-community .community-week{background:var(--dk-card-2);border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-community .community-week small{color:var(--dk-muted)}
+html[data-theme="dark"] body.sn-app.sn-community .community-rank{background:var(--dk-green);color:#06130d}
+html[data-theme="dark"] body.sn-app.sn-community .community-badge{background:rgba(255,255,255,.08);color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app.sn-community .community-badge.is-played{background:rgba(70,212,156,.16);color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-community .community-badge.is-owner{background:rgba(200,241,105,.14);color:var(--dk-lime)}
+html[data-theme="dark"] body.sn-app.sn-community .community-badge.is-hidden{background:rgba(248,113,113,.16);color:#fca5a5}
+html[data-theme="dark"] body.sn-app.sn-community .community-kinds button.is-active{background:rgba(70,212,156,.16);border-color:var(--dk-green);color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-community .community-replies{border-left-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-community .community-reply summary{color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-community .community-form-error{color:#fca5a5}
+html[data-theme="dark"] body.sn-app .community-share-cta{border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-community .community-more{color:#fff}
