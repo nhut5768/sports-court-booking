@@ -19,6 +19,7 @@
   <nav aria-label="Sân và kèo">
    <a th:href="@{/owner/venues}" data-view="courts" title="Địa điểm &amp; sân con"><svg th:replace="~{fragments :: icon('court')}"></svg><span>Địa điểm &amp; sân con</span></a>
    <a th:href="@{/owner/matches}" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('users')}"></svg><span>Kèo giao lưu</span><span class="nav-badge" th:if="${t != null and t.matchPayments > 0}" th:text="${t.matchPayments}" th:aria-label="|${t.matchPayments} người chơi chờ xác nhận tiền|"></span></a>
+   <a th:href="@{/community}" title="Cộng đồng"><svg th:replace="~{fragments :: icon('heart')}"></svg><span>Cộng đồng</span></a>
   </nav>
   <p class="workspace-section">TIỀN</p>
   <nav aria-label="Tiền">
