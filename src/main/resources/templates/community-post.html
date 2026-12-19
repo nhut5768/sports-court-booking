@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head(${post.title})}"></head>
+<body class="sn-app sn-community">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space community-page community-detail">
+  <a class="back-link" th:href="@{/community}">← Cộng đồng</a>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <article class="surface community-post">
+    <div th:replace="~{community-parts :: byline(${post})}"></div>
+    <h1 th:text="${post.title}"></h1>
+    <p class="community-body" th:text="${post.body}"></p>
+
+    <div class="community-gallery" th:if="${!#lists.isEmpty(post.media)}" th:classappend="|is-${#lists.size(post.media)}|">
+      <th:block th:each="m : ${post.media}">
+        <video th:if="${m.video}" th:src="@{${m.url()}}" controls playsinline preload="metadata"></video>
+        <a th:unless="${m.video}" th:href="@{${m.url()}}" target="_blank" rel="noopener">
+          <img th:src="@{${m.url()}}" th:alt="|Ảnh trong bài ${post.title}|" loading="lazy" decoding="async">
+        </a>
+      </th:block>
+    </div>
+
+    <div th:replace="~{community-parts :: actions(${post}, true)}"></div>
+
+    <div class="community-share-links" data-share-links th:with="url=${publicUrl} + '/community/' + ${post.id}">
+      <span class="muted">Chia sẻ nhanh:</span>
+      <a th:href="|https://www.facebook.com/sharer/sharer.php?u=${#uris.escapeQueryParam(url)}|" target="_blank" rel="noopener">Facebook</a>
+      <a th:href="|https://zalo.me/share?url=${#uris.escapeQueryParam(url)}|" target="_blank" rel="noopener">Zalo</a>
+      <button type="button" class="community-link-button" data-copy-link th:attr="data-url=${url}">Chép link</button>
+    </div>
+
+    <div class="community-owner-tools">
+      <form th:if="${canDelete}" th:action="@{/community/{id}/delete(id=${post.id})}" method="post"
+            data-confirm="Xóa bài viết này? Ảnh, video, lượt thích và bình luận sẽ bị xóa theo.">
+        <button class="btn btn-outline-danger btn-sm" type="submit">Xóa bài</button>
+      </form>
+      <form sec:authorize="hasAnyRole('CUSTOMER','OWNER')" th:if="${viewer != null and viewer.id != post.authorId and post.visible()}"
+            th:action="@{/community/{id}/report(id=${post.id})}" method="post"
+            data-confirm="Báo cáo bài này là nội dung xấu, spam hoặc vi phạm?">
+        <button class="community-link-button" type="submit"><svg th:replace="~{fragments :: icon('flag')}"></svg>Báo cáo</button>
+      </form>
+    </div>
+  </article>
+
+  <section class="surface community-comments" id="comments" aria-labelledby="comments-title">
+    <h2 id="comments-title" th:text="|Bình luận (${post.comments})|">Bình luận</h2>
+
+    <form th:if="${canInteract and post.visible()}" class="community-comment-form" th:action="@{/community/{id}/comments(id=${post.id})}" method="post">
+      <label class="visually-hidden" for="comment-body">Bình luận của bạn</label>
+      <textarea id="comment-body" name="body" rows="2" maxlength="500" required placeholder="Viết bình luận..."></textarea>
+      <button class="btn btn-primary btn-sm" type="submit">Gửi</button>
+    </form>
+    <p class="muted" sec:authorize="isAnonymous()"><a th:href="@{/login}">Đăng nhập</a> để thích và bình luận.</p>
+
+    <p class="muted" th:if="${#lists.isEmpty(comments)}">Chưa có bình luận nào.</p>
+    <ul class="community-thread">
+      <li th:each="c : ${comments}" th:id="|comment-${c.id}|">
+        <div th:replace="~{community-parts :: comment(${c})}"></div>
+        <ul class="community-replies" th:if="${!#lists.isEmpty(c.replies)}">
+          <li th:each="r : ${c.replies}" th:id="|comment-${r.id}|"><div th:replace="~{community-parts :: comment(${r})}"></div></li>
+        </ul>
+        <details class="community-reply" th:if="${canInteract and post.visible()}">
+          <summary>Trả lời</summary>
+          <form th:action="@{/community/{id}/comments(id=${post.id})}" method="post">
+            <input type="hidden" name="parent" th:value="${c.id}">
+            <label class="visually-hidden" th:for="|reply-${c.id}|">Trả lời bình luận</label>
+            <textarea th:id="|reply-${c.id}|" name="body" rows="2" maxlength="500" required th:placeholder="|Trả lời ${c.authorName}...|"></textarea>
+            <button class="btn btn-outline-success btn-sm" type="submit">Gửi trả lời</button>
+          </form>
+        </details>
+      </li>
+    </ul>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

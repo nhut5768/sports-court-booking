@@ -49,6 +49,8 @@ public class SecurityConfig {
                     .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/sepay/webhook").permitAll()
                     // Kèo giao lưu: list and detail are public; joining and chat need an account; owners open matches under /owner.
                     .requestMatchers(org.springframework.http.HttpMethod.GET, "/matches", "/matches/{id:\\d+}").permitAll()
+                    // Cộng đồng: bảng tin và trang bài ai cũng xem được (link chia sẻ ra Zalo, Facebook); đăng, thích, bình luận cần tài khoản.
+                    .requestMatchers(org.springframework.http.HttpMethod.GET, "/community", "/community/{id:\\d+}").permitAll()
                     .requestMatchers(
                         "/",
                         "/courts/**",

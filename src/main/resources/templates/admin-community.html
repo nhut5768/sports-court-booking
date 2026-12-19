@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kiểm duyệt cộng đồng')}"></head>
+<body class="sn-app sn-admin-accounts">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<nav th:replace="~{admin-nav :: menu}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading"><h1>Kiểm duyệt cộng đồng</h1>
+<p>Bài viết và bình luận bị người dùng báo cáo. Nội dung có từ 3 báo cáo trở lên tự ẩn chờ bạn xem. Cho hiện lại sẽ xóa các báo cáo cũ.</p></section>
+<section class="admin-card">
+  <p class="muted" th:if="${#lists.isEmpty(items)}">Chưa có nội dung nào bị báo cáo.</p>
+  <div class="table-responsive" th:if="${!#lists.isEmpty(items)}">
+    <table class="table">
+      <thead><tr><th>Loại</th><th>Nội dung</th><th>Người đăng</th><th>Báo cáo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${items}">
+          <td th:text="${i.kind == 'POST' ? 'Bài viết' : 'Bình luận'}"></td>
+          <td><a th:href="@{/community/{id}(id=${i.postId})}" th:text="${#strings.abbreviate(i.title, 90)}"></a></td>
+          <td th:text="${i.authorName}"></td>
+          <td th:text="${i.reports}"></td>
+          <td th:text="${i.status == 'VISIBLE' ? 'Đang hiện' : 'Đang ẩn'}"></td>
+          <td>
+            <form th:action="@{/admin/community/{kind}/{id}(kind=${#strings.toLowerCase(i.kind)},id=${i.id})}" method="post">
+              <input type="hidden" name="action" th:value="${i.status == 'VISIBLE' ? 'hide' : 'show'}">
+              <button class="btn btn-sm" th:classappend="${i.status == 'VISIBLE'} ? 'btn-outline-danger' : 'btn-outline-success'" type="submit"
+                      th:text="${i.status == 'VISIBLE' ? 'Ẩn' : 'Cho hiện lại'}"></button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
