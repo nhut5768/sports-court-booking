@@ -16,6 +16,7 @@ rectangle "Hệ thống Sân Nhà" {
   usecase "Hủy đơn, hoàn tiền, đánh giá" as p5
   usecase "Tham gia kèo giao lưu" as p6
   usecase "Nhắn tin, nhận thông báo" as p7
+  usecase "Xem, đăng bài, tương tác Cộng đồng" as p16
   usecase "Nộp hồ sơ, điều khoản chủ sân" as p8
   usecase "Quản lý địa điểm, sân con, giá" as p9
   usecase "Xử lý đơn, hoàn tiền, đơn khách ngoài" as p10
@@ -23,6 +24,7 @@ rectangle "Hệ thống Sân Nhà" {
   usecase "Doanh thu và phí duy trì tháng" as p12
   usecase "Duyệt hồ sơ chủ sân" as p13
   usecase "Quản trị tài khoản, nhật ký" as p14
+  usecase "Kiểm duyệt nội dung cộng đồng" as p17
   usecase "Tự hủy đơn quá hạn, lập phí tháng" as p15
 }
 cust --|> guest
@@ -36,6 +38,8 @@ cust -- p5
 cust -- p6
 cust -- p7
 owner -- p7
+cust -- p16
+owner -- p16
 owner -- p8
 owner -- p9
 owner -- p10
@@ -44,5 +48,6 @@ owner -- p12
 admin -- p12
 admin -- p13
 admin -- p14
+admin -- p17
 timer -- p15
 @enduml
