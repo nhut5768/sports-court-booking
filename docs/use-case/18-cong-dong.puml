@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách vãng lai" as guest
+actor "Thành viên (khách hàng, chủ sân)" as member
+actor "Quản trị viên" as admin
+' layout: right admin
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC94 Xem bảng tin cộng đồng" as c1
+  usecase "UC95 Xem chi tiết bài viết" as c2
+  usecase "UC96 Chia sẻ bài ra Facebook, Zalo" as c3
+  usecase "UC97 Đăng bài kèm ảnh hoặc video ngắn" as c4
+  usecase "UC98 Gắn trận đã chơi xong (khách hàng)" as c5
+  usecase "UC99 Gắn sân của mình (chủ sân)" as c6
+  usecase "UC100 Thả tim bài viết" as c7
+  usecase "UC101 Bình luận, trả lời bình luận" as c8
+  usecase "UC102 Báo cáo nội dung vi phạm" as c9
+  usecase "UC103 Xóa bài, bình luận của mình" as c10
+  usecase "UC104 Nhận thông báo tim, bình luận" as c11
+  usecase "UC105 Ẩn, hiện lại nội dung bị báo cáo" as c12
+}
+member --|> guest
+guest -- c1
+guest -- c2
+guest -- c3
+member -- c4
+c5 .> c4 : <<extend>>
+c6 .> c4 : <<extend>>
+member -- c7
+member -- c8
+member -- c9
+member -- c10
+member -- c11
+admin -- c12
+@enduml
