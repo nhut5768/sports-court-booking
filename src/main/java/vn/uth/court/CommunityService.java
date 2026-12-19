@@ -28,6 +28,14 @@ public class CommunityService {
   public static final int MAX_COMMENTS_PER_HOUR = 30;
   public static final int HIDE_AFTER_REPORTS = 3;
   public static final int PAGE_SIZE = 10;
+  /** Bảng tin: :sport rỗng nghĩa là mọi môn. Câu SQL cố định, mọi giá trị đi qua tham số. */
+  private static final String FEED_NEW_SQL = "select p.id from community_posts p"
+      + " where p.status='VISIBLE' and (:sport='' or p.sport=:sport)"
+      + " order by p.id desc limit :limit offset :offset";
+  private static final String FEED_HOT_SQL = "select p.id from community_posts p"
+      + " left join community_post_likes l on l.post_id=p.id and l.created_at>=:since"
+      + " where p.status='VISIBLE' and (:sport='' or p.sport=:sport)"
+      + " group by p.id order by count(l.id) desc, p.id desc limit :limit offset :offset";
   static final Set<Integer> LIKE_MILESTONES = Set.of(1, 10, 50, 100, 500);
   static final Map<String, String> TABS = new LinkedHashMap<>();
   static {
@@ -122,15 +130,12 @@ public class CommunityService {
   public Page feed(String tab, String sport, Account viewer, int page) {
     int p = Math.max(0, Math.min(page, 200));
     var params = new MapSqlParams().put("sport", sport).put("limit", PAGE_SIZE + 1).put("offset", p * PAGE_SIZE);
-    String where = "p.status='VISIBLE'" + (sport.isEmpty() ? "" : " and p.sport=:sport");
     List<Long> ids;
     if ("hot".equals(tab)) {
       params.put("since", Timestamp.valueOf(booking.now().minusDays(7)));
-      ids = named.queryForList("select p.id from community_posts p left join community_post_likes l on l.post_id=p.id and l.created_at>=:since"
-          + " where " + where + " group by p.id order by count(l.id) desc, p.id desc limit :limit offset :offset", params.map, Long.class);
+      ids = named.queryForList(FEED_HOT_SQL, params.map, Long.class);
     } else {
-      ids = named.queryForList("select p.id from community_posts p where " + where
-          + " order by p.id desc limit :limit offset :offset", params.map, Long.class);
+      ids = named.queryForList(FEED_NEW_SQL, params.map, Long.class);
     }
     boolean more = ids.size() > PAGE_SIZE;
     return new Page(load(more ? ids.subList(0, PAGE_SIZE) : ids, viewer), more);
@@ -140,7 +145,7 @@ public class CommunityService {
   public List<Post> weekTop(String sport, Account viewer) {
     var params = new MapSqlParams().put("sport", sport).put("since", Timestamp.valueOf(booking.now().minusDays(7)));
     var ids = named.queryForList("select p.id from community_posts p join community_post_likes l on l.post_id=p.id and l.created_at>=:since"
-        + " where p.status='VISIBLE'" + (sport.isEmpty() ? "" : " and p.sport=:sport")
+        + " where p.status='VISIBLE' and (:sport='' or p.sport=:sport)"
         + " group by p.id order by count(l.id) desc, p.id desc limit 3", params.map, Long.class);
     return load(ids, viewer);
   }
@@ -456,16 +461,18 @@ public class CommunityService {
   @Transactional
   public void moderate(String kind, Long id, boolean visible, Account admin) {
     if (admin == null || !admin.isAdmin()) throw new AccessDeniedException("Chỉ quản trị viên kiểm duyệt nội dung.");
-    String table = switch (kind) {
-      case "POST" -> "community_posts";
-      case "COMMENT" -> "community_comments";
+    boolean post = switch (kind) {
+      case "POST" -> true;
+      case "COMMENT" -> false;
       default -> throw new IllegalArgumentException("Loại nội dung không hợp lệ.");
     };
-    int changed = visible
-        ? db.update("update " + table + " set status='VISIBLE'" + ("POST".equals(kind) ? ",hidden_reason=null" : "") + " where id=?", id)
-        : db.update("update " + table + " set status='HIDDEN'" + ("POST".equals(kind) ? ",hidden_reason='ADMIN'" : "") + " where id=?", id);
-    if (changed == 0) throw new NotFoundException("Không tìm thấy nội dung.");
-    if (visible) db.update("delete from community_reports where " + ("POST".equals(kind) ? "post_id" : "comment_id") + "=?", id);
+    String sql;
+    if (post) sql = visible ? "update community_posts set status='VISIBLE',hidden_reason=null where id=?"
+        : "update community_posts set status='HIDDEN',hidden_reason='ADMIN' where id=?";
+    else sql = visible ? "update community_comments set status='VISIBLE' where id=?"
+        : "update community_comments set status='HIDDEN' where id=?";
+    if (db.update(sql, id) == 0) throw new NotFoundException("Không tìm thấy nội dung.");
+    if (visible) db.update(post ? "delete from community_reports where post_id=?" : "delete from community_reports where comment_id=?", id);
   }
 
   // ---------- tiện ích ----------
