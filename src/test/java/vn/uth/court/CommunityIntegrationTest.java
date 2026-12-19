@@ -251,6 +251,11 @@ class CommunityIntegrationTest {
   assertThat(count("select count(*) from community_posts where id=?",other)).isZero();
  }
 
+ @Test void ownerWorkspaceMenuLinksToCommunity()throws Exception{
+  String workspace=page("/owner",as(owner));
+  assertThat(workspace).contains("aria-label=\"Sân và kèo\"").contains("href=\"/community\" title=\"Cộng đồng\"");
+ }
+
  @Test void deletingAnAccountRemovesItsPostsCommentsLikesAndReports(){
   Long mine=share(p3,"Bài của Dũng",file("a.png","image/png",PNG));
   Long theirs=share(p1,"Bài của Bình");
