@@ -205,6 +205,10 @@
           <p class="mb-0">
             Chủ sân đã xác nhận hoàn tất và thu tiền cho đơn này.
           </p>
+          <div class="community-share-cta mt-3" th:if="${!ownerView}">
+            <p class="mb-2">Trận hôm nay thế nào? Đăng ảnh, clip ngắn hoặc kinh nghiệm lên Cộng đồng. Bài sẽ mang nhãn <strong>Đã chơi tại sân này</strong>.</p>
+            <a class="btn btn-primary btn-sm" th:href="@{/community/new(booking=${booking.id})}">Chia sẻ lên Cộng đồng</a>
+          </div>
         </th:block>
       </section>
 

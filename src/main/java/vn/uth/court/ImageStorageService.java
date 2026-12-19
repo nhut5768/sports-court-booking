@@ -17,6 +17,9 @@ public class ImageStorageService {
 
   private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
 
+  /** Video ngắn trong bài cộng đồng: khoảng 30 giây quay bằng điện thoại. */
+  public static final long MAX_VIDEO_BYTES = 20L * 1024 * 1024;
+
   private static final Set<String> NAMES =
       Set.of(".jpg", ".jpeg", ".png", ".webp");
 
@@ -79,9 +82,14 @@ public class ImageStorageService {
       throw new IllegalArgumentException("Ảnh vượt quá 10 MB.");
     }
 
-    validateStoredName(storedName);
+    validateStoredName(dir, storedName);
+    if (database) detect(file);
+    persist(dir, storedName, file);
+  }
+
+  private void persist(Path dir, String storedName, MultipartFile file) {
+    validateStoredName(dir, storedName);
     if (database) {
-      detect(file);
       try {
         uploads.save(new StoredUpload(objectKey(dir, storedName), file.getBytes()));
         return;
@@ -112,7 +120,7 @@ public class ImageStorageService {
   }
 
   private Path resolveIn(Path dir, String storedName) {
-    validateStoredName(storedName);
+    validateStoredName(dir, storedName);
 
     Path destination = dir.resolve(storedName).normalize();
 
@@ -151,7 +159,7 @@ public class ImageStorageService {
       try(var entries=Files.list(dir)){
         entries.filter(p->Files.isRegularFile(p,java.nio.file.LinkOption.NOFOLLOW_LINKS)).forEach(p->{
           String name=p.getFileName().toString();
-          try{validateStoredName(name);keys.add(objectKey(dir,name));}catch(NotFoundException ignored){}
+          try{validateStoredName(dir,name);keys.add(objectKey(dir,name));}catch(NotFoundException ignored){}
         });
       }catch(IOException ex){throw new IllegalStateException("Không đọc được danh sách ảnh riêng để xóa.",ex);}
     }
@@ -163,7 +171,7 @@ public class ImageStorageService {
   }
 
   private void deleteIn(Path dir, String storedName) {
-    validateStoredName(storedName);
+    validateStoredName(dir, storedName);
     if (database) uploads.deleteById(objectKey(dir, storedName));
 
     try {
@@ -201,15 +209,76 @@ public class ImageStorageService {
         .normalize();
   }
 
-  private void validateStoredName(String storedName) {
+  private void validateStoredName(Path dir, String storedName) {
+    // Video chỉ được phép trong thư mục bài cộng đồng; ảnh sân và QR vẫn chỉ nhận ảnh.
+    String types = dir.startsWith(root.resolve("posts")) ? "jpg|png|webp|mp4|mov|webm" : "jpg|png|webp";
     if (storedName == null
         || !storedName.matches(
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
                 + "[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                + "[0-9a-fA-F]{12}\\.(jpg|png|webp)")) {
+                + "[0-9a-fA-F]{12}\\.(" + types + ")")) {
       throw new NotFoundException("Không tìm thấy ảnh.");
     }
   }
+
+  /**
+   * Kiểm tra một tệp của bài cộng đồng theo chữ ký đầu tệp: ảnh JPEG/PNG/WEBP tối đa 10 MB,
+   * hoặc video MP4/MOV/WEBM tối đa 20 MB. Trả về tên lưu ngẫu nhiên và kiểu nội dung.
+   */
+  public PostMedia preparePostMedia(MultipartFile file) {
+    if (file == null || file.isEmpty()) throw new IllegalArgumentException("Tệp ảnh hoặc video đang trống.");
+    byte[] header;
+    try (InputStream input = file.getInputStream()) {
+      header = input.readNBytes(12);
+    } catch (IOException exception) {
+      throw new IllegalArgumentException("Không đọc được tệp.", exception);
+    }
+    Detected video = detectVideo(header);
+    if (video != null) {
+      if (file.getSize() > MAX_VIDEO_BYTES) throw new IllegalArgumentException("Video vượt quá 20 MB.");
+      return new PostMedia(UUID.randomUUID() + "." + video.ext(), video.mediaType(), true);
+    }
+    if (file.getSize() > MAX_IMAGE_BYTES) throw new IllegalArgumentException("Ảnh vượt quá 10 MB.");
+    Detected image;
+    try {
+      image = detect(file);
+    } catch (IllegalArgumentException exception) {
+      throw new IllegalArgumentException("Chỉ nhận ảnh JPEG, PNG, WEBP hoặc video MP4, MOV, WEBM.", exception);
+    }
+    return new PostMedia(UUID.randomUUID() + "." + image.ext(), image.mediaType(), false);
+  }
+
+  private static Detected detectVideo(byte[] h) {
+    // MP4 và MOV: hộp "ftyp" ở byte 4; nhãn "qt  " là video QuickTime của iPhone.
+    if (h.length >= 12 && h[4] == 'f' && h[5] == 't' && h[6] == 'y' && h[7] == 'p') {
+      boolean quickTime = h[8] == 'q' && h[9] == 't';
+      return quickTime ? new Detected("mov", "video/quicktime") : new Detected("mp4", "video/mp4");
+    }
+    // WEBM (Matroska/EBML)
+    if (h.length >= 4 && h[0] == 0x1A && h[1] == 0x45 && h[2] == (byte) 0xDF && h[3] == (byte) 0xA3) {
+      return new Detected("webm", "video/webm");
+    }
+    return null;
+  }
+
+  public void writePostMedia(Long postId, String storedName, MultipartFile file) {
+    persist(postDir(postId), storedName, file);
+  }
+
+  public Path resolvePostMedia(Long postId, String storedName) {
+    return resolveIn(postDir(postId), storedName);
+  }
+
+  public void deletePostMedia(Long postId, String storedName) {
+    deleteIn(postDir(postId), storedName);
+  }
+
+  private Path postDir(Long postId) {
+    if (postId == null || postId <= 0) throw new IllegalArgumentException("Mã bài viết không hợp lệ.");
+    return root.resolve("posts").resolve(String.valueOf(postId)).normalize();
+  }
+
+  public record PostMedia(String storedName, String contentType, boolean video) {}
 
   private Detected detect(MultipartFile file) {
     byte[] header;

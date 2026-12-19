@@ -20,7 +20,10 @@ public class AccountPurgeService {
   Map.entry("play_matches","Kèo giao lưu"),Map.entry("play_match_members","Người chơi trong kèo"),Map.entry("play_match_messages","Tin nhắn nhóm kèo"),
   Map.entry("reviews","Đánh giá"),Map.entry("notifications","Thông báo của các bên liên quan"),
   Map.entry("court_conversations","Hội thoại của các bên liên quan"),Map.entry("court_chat_messages","Tin nhắn"),
-  Map.entry("admin_audit","Nhật ký cũ liên quan"));
+  Map.entry("admin_audit","Nhật ký cũ liên quan"),
+  Map.entry("community_posts","Bài viết cộng đồng"),Map.entry("community_post_media","Ảnh và video trong bài viết"),
+  Map.entry("community_comments","Bình luận cộng đồng"),Map.entry("community_post_likes","Lượt thích bài viết"),
+  Map.entry("community_reports","Báo cáo nội dung cộng đồng"));
  private final JdbcTemplate db;
  private final NamedParameterJdbcTemplate named;
  private final AccountSessions sessions;
@@ -33,6 +36,7 @@ public class AccountPurgeService {
   keys.addAll(db.queryForList("select concat('payment-qr/',id,'/',payment_qr) from accounts where id=? and payment_qr is not null",String.class,id));
   keys.addAll(db.queryForList("select object_key from stored_uploads where object_key like ?",String.class,"payment-qr/"+id+"/%"));
   for(Long court:courts)keys.addAll(db.queryForList("select object_key from stored_uploads where object_key like ?",String.class,"courts/"+court+"/%"));
+  keys.addAll(db.queryForList("select concat('posts/',m.post_id,'/',m.stored_name) from community_post_media m join community_posts p on p.id=m.post_id where p.author_id=?",String.class,id));
   return keys;
  }
  /** One table removed by a deletion: fixed SQL, with the account id always bound as :id. */
@@ -45,8 +49,16 @@ public class AccountPurgeService {
  private static final String CONVERSATIONS="select id from court_conversations where customer_id=:id or owner_id=:id or court_id in ("+COURTS+")";
  private static final String CHARGES="select id from fee_charges where owner_id=:id";
  private static final String MATCHES="select id from play_matches where host_id=:id or court_id in ("+COURTS+") or booking_id in ("+BOOKINGS+")";
+ private static final String POSTS="select id from community_posts where author_id=:id";
+ /** The account's comments, every comment on its posts and every reply to its comments. */
+ private static final String COMMENTS="select id from community_comments where author_id=:id or post_id in ("+POSTS+") or parent_id in (select id from community_comments where author_id=:id)";
  /** Explicit dependency order: children before the rows they reference. */
  private static final List<Scope> SCOPE=List.of(
+  scope("community_reports","reporter_id=:id or post_id in ("+POSTS+") or comment_id in ("+COMMENTS+")"),
+  scope("community_post_likes","account_id=:id or post_id in ("+POSTS+")"),
+  scope("community_comments","id in ("+COMMENTS+")"),
+  scope("community_post_media","post_id in ("+POSTS+")"),
+  scope("community_posts","author_id=:id"),
   scope("assistant_booking_quotes","customer_id=:id or court_id in ("+COURTS+") or booking_id in ("+BOOKINGS+")"),
   scope("court_chat_messages","conversation_id in ("+CONVERSATIONS+") or sender_id=:id"),
   scope("court_conversations","id in ("+CONVERSATIONS+")"),
@@ -94,8 +106,10 @@ public class AccountPurgeService {
   db.update("update accounts set owner_reviewed_by=null where owner_reviewed_by=?",id);
   db.update("update accounts set deleted_by=null where deleted_by=?",id);
   db.update("update courts set deleted_by=null where deleted_by=?",id);
-  // Materialize IDs before deleting: avoids MySQL's target-table subquery restriction.
+  // Other people's posts keep their words but lose the link to this account's courts and bookings.
   var params=Map.of("id",id);
+  named.update("update community_posts set court_id=null,played_booking_id=null where author_id<>:id and (court_id in ("+COURTS+") or played_booking_id in ("+BOOKINGS+"))",params);
+  // Materialize IDs before deleting: avoids MySQL's target-table subquery restriction.
   for(var table:SCOPE){
    var ids=named.queryForList(table.ids(),params,Object.class);
    for(Object key:ids)named.update(table.delete(),Map.of("key",key));

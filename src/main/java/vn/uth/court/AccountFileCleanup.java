@@ -22,9 +22,11 @@ public class AccountFileCleanup {
     // Never remove an object that has a current reference.
     Long used=db.queryForObject("select count(*) from court_images where stored_name=?",Long.class,parts[2]);
     used+=db.queryForObject("select count(*) from accounts where payment_qr=?",Long.class,parts[2]);
+    used+=db.queryForObject("select count(*) from community_post_media where stored_name=?",Long.class,parts[2]);
     if(used==0){
      if(parts[0].equals("courts"))storage.delete(id,parts[2]);
      else if(parts[0].equals("payment-qr"))storage.deletePaymentQr(id,parts[2]);
+     else if(parts[0].equals("posts"))storage.deletePostMedia(id,parts[2]);
      else throw new IllegalArgumentException("Invalid private upload namespace");
      db.update("delete from stored_uploads where object_key=?",key);
     }

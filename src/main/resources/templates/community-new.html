@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Đăng bài cộng đồng')}"></head>
+<body class="sn-app sn-community">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space community-page">
+  <a class="back-link" th:href="@{/community}">← Cộng đồng</a>
+  <div class="community-heading">
+    <div>
+      <p class="eyebrow text-green">ĐĂNG BÀI</p>
+      <h1>Chia sẻ với cộng đồng</h1>
+      <p class="muted mb-0">Mỗi bài có tiêu đề, phần giới thiệu và tối đa 4 ảnh hoặc 1 video ngắn.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <form class="surface community-form" th:action="@{/community}" method="post" enctype="multipart/form-data" data-community-form
+        th:attr="data-max-video-mb=${maxVideoMb}">
+    <fieldset class="community-kinds">
+      <legend>Bạn muốn đăng gì?</legend>
+      <button type="button" data-kind data-title="Pha bóng đẹp hôm nay" data-body="Kể nhanh về pha bóng trong clip...">Pha bóng đẹp</button>
+      <button type="button" data-kind data-title="Mẹo cho người mới" data-body="Điều bạn ước mình biết sớm hơn khi mới chơi...">Mẹo cho người mới</button>
+      <button type="button" data-kind data-title="Review sân" data-body="Mặt sân, ánh đèn, chỗ gửi xe, giá cả thế nào?">Review sân</button>
+      <button type="button" data-kind data-title="Tìm đồng đội" data-body="Cần thêm mấy người, trình độ nào, chơi khi nào?">Tìm đồng đội</button>
+    </fieldset>
+
+    <label th:if="${!#lists.isEmpty(played)}">Gắn trận bạn đã chơi (bài sẽ có nhãn "Đã chơi tại")
+      <select name="booking" data-played>
+        <option value="">Không gắn trận nào</option>
+        <option th:each="o : ${played}" th:value="${o.bookingId}" th:text="${o.label()}" th:attr="data-sport=${o.sport}"
+                th:selected="${selectedBooking != null and selectedBooking == o.bookingId}"></option>
+      </select>
+    </label>
+    <label th:if="${!#lists.isEmpty(courts)}">Gắn sân của bạn
+      <select name="court" data-played>
+        <option value="">Không gắn sân</option>
+        <option th:each="c : ${courts}" th:value="${c.id}" th:text="${c.name}" th:attr="data-sport=${c.sport}"
+                th:selected="${selectedCourt != null and selectedCourt == c.id}"></option>
+      </select>
+    </label>
+    <label>Môn
+      <select name="sport" required data-sport>
+        <option value="">Chọn môn</option>
+        <option th:each="s : ${sports}" th:value="${s}" th:text="${s}" th:selected="${s == draftSport}"></option>
+      </select>
+      <small class="muted">Khi gắn trận hoặc sân, môn lấy theo sân đó.</small>
+    </label>
+    <label>Tiêu đề
+      <input type="text" name="title" required th:maxlength="${maxTitle}" th:value="${draftTitle}" placeholder="VD: Mẹo đánh cầu cao tay cho người mới" data-title>
+    </label>
+    <label>Giới thiệu
+      <textarea name="body" rows="5" required th:maxlength="${maxBody}" th:text="${draftBody}" placeholder="Kể kinh nghiệm hoặc mô tả trận đấu của bạn" data-body></textarea>
+      <small class="muted" data-counter th:attr="data-max=${maxBody}"></small>
+    </label>
+    <label>Ảnh hoặc video
+      <input type="file" name="media" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" data-media>
+      <small class="muted" th:text="|Tối đa 4 ảnh (mỗi ảnh 10 MB) hoặc 1 video dưới 30 giây (tối đa ${maxVideoMb} MB).|"></small>
+    </label>
+    <p class="community-form-error" role="alert" data-media-error hidden></p>
+    <div class="community-preview" data-preview></div>
+    <div class="community-form-actions">
+      <button class="btn btn-primary" type="submit" data-submit>Đăng bài</button>
+      <a class="btn btn-outline-secondary" th:href="@{/community}">Hủy</a>
+    </div>
+  </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
