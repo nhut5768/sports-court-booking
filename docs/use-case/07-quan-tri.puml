@@ -2,32 +2,46 @@
 left to right direction
 skinparam packageStyle rectangle
 actor "Quản trị viên" as admin
+actor "SePay" as sepay <<hệ thống>>
+actor "Bộ hẹn giờ" as timer <<hệ thống>>
 rectangle "Hệ thống Sân Nhà" {
-  usecase "UC65 Xem tổng quan hệ thống" as q1
-  usecase "UC66 Duyệt, từ chối hồ sơ chủ sân" as q2
-  usecase "UC67 Tìm, xem tài khoản" as q3
-  usecase "UC68 Sửa thông tin tài khoản" as q4
-  usecase "UC69 Khóa, mở khóa tài khoản" as q5
-  usecase "UC70 Thu hồi phiên đăng nhập" as q6
-  usecase "UC71 Xóa tài khoản" as q7
-  usecase "UC72 Dọn ảnh, tệp của tài khoản" as q13
-  usecase "UC73 Xem nhật ký quản trị" as q8
-  usecase "UC74 Cấu hình mức phí nền tảng" as q9
-  usecase "UC75 Xem trước, chốt phí tháng" as q10
-  usecase "UC76 Tính hoa hồng theo doanh thu" as q11
-  usecase "UC77 Xác nhận đã thu phí" as q12
+  usecase "UC76 Xem tổng quan hệ thống" as q1
+  usecase "UC77 Xem hồ sơ, giấy tờ chủ sân" as q2
+  usecase "UC78 Duyệt, từ chối hồ sơ chủ sân" as q3
+  usecase "UC79 Lập phí duy trì tháng đầu" as q4
+  usecase "UC80 Tìm, xem tài khoản" as q5
+  usecase "UC81 Sửa thông tin tài khoản" as q6
+  usecase "UC82 Khóa, mở khóa tài khoản" as q7
+  usecase "UC83 Thu hồi phiên đăng nhập" as q8
+  usecase "UC84 Xóa tài khoản" as q9
+  usecase "UC85 Dọn ảnh, tệp của tài khoản" as q10
+  usecase "UC86 Xem nhật ký quản trị" as q11
+  usecase "UC87 Cấu hình phí duy trì, hạn nộp" as q12
+  usecase "UC88 Lập phí tháng cho chủ sân" as q13
+  usecase "UC89 Tự lập phí đầu tháng" as q14
+  usecase "UC90 Xác nhận đã thu phí" as q15
+  usecase "UC91 Tự xác nhận phí qua SePay" as q16
+  usecase "UC92 Xem chủ sân quá hạn phí" as q17
+  usecase "UC93 Liên kết SePay cho tài khoản nhận phí" as q18
 }
 admin -- q1
 admin -- q2
 admin -- q3
-admin -- q4
 admin -- q5
+admin -- q6
 admin -- q7
-admin -- q8
 admin -- q9
-admin -- q10
+admin -- q11
 admin -- q12
-q5 .> q6 : <<include>>
-q7 .> q13 : <<include>>
-q10 .> q11 : <<include>>
+admin -- q13
+admin -- q15
+admin -- q17
+admin -- q18
+timer -- q14
+sepay -- q16
+q3 .> q4 : <<include>>
+q7 .> q8 : <<include>>
+q9 .> q10 : <<include>>
+q14 .> q13 : <<extend>>
+q16 .> q15 : <<extend>>
 @enduml

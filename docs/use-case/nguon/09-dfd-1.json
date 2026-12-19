@@ -1,0 +1,719 @@
+{
+  "kind": "dfd",
+  "title": "Sơ đồ luồng dữ liệu mức 1 (DFD-1) của hệ thống Sân Nhà: 10 tiến trình, 8 kho dữ liệu",
+  "width": 1640,
+  "height": 2480,
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "process",
+      "num": "1",
+      "text": "Tài khoản và xác thực",
+      "x": 800,
+      "y": 150,
+      "r": 72
+    },
+    {
+      "id": "p2",
+      "type": "process",
+      "num": "2",
+      "text": "Tra cứu sân",
+      "x": 800,
+      "y": 390,
+      "r": 72
+    },
+    {
+      "id": "p3",
+      "type": "process",
+      "num": "3",
+      "text": "Trợ lý AI",
+      "x": 800,
+      "y": 630,
+      "r": 72
+    },
+    {
+      "id": "p4",
+      "type": "process",
+      "num": "4",
+      "text": "Đặt sân và thanh toán",
+      "x": 800,
+      "y": 870,
+      "r": 72
+    },
+    {
+      "id": "p5",
+      "type": "process",
+      "num": "5",
+      "text": "Hủy đơn và hoàn tiền",
+      "x": 800,
+      "y": 1110,
+      "r": 72
+    },
+    {
+      "id": "p6",
+      "type": "process",
+      "num": "6",
+      "text": "Kèo giao lưu",
+      "x": 800,
+      "y": 1350,
+      "r": 72
+    },
+    {
+      "id": "p7",
+      "type": "process",
+      "num": "7",
+      "text": "Nhắn tin và thông báo",
+      "x": 800,
+      "y": 1590,
+      "r": 72
+    },
+    {
+      "id": "p8",
+      "type": "process",
+      "num": "8",
+      "text": "Quản lý sân và đơn",
+      "x": 800,
+      "y": 1830,
+      "r": 72
+    },
+    {
+      "id": "p9",
+      "type": "process",
+      "num": "9",
+      "text": "Hồ sơ chủ sân và phí duy trì",
+      "x": 800,
+      "y": 2070,
+      "r": 72
+    },
+    {
+      "id": "p10",
+      "type": "process",
+      "num": "10",
+      "text": "Đối soát giao dịch SePay",
+      "x": 800,
+      "y": 2310,
+      "r": 72
+    },
+    {
+      "id": "kh",
+      "type": "entity",
+      "text": "Khách hàng",
+      "x": 150,
+      "y": 870,
+      "w": 190,
+      "h": 1590,
+      "tall": true
+    },
+    {
+      "id": "cs",
+      "type": "entity",
+      "text": "Chủ sân",
+      "x": 1480,
+      "y": 1470,
+      "w": 190,
+      "h": 1350,
+      "tall": true
+    },
+    {
+      "id": "qtv",
+      "type": "entity",
+      "text": "Quản trị viên",
+      "x": 150,
+      "y": 2070,
+      "w": 190
+    },
+    {
+      "id": "sp",
+      "type": "entity",
+      "text": "SePay",
+      "x": 150,
+      "y": 2310,
+      "w": 190
+    },
+    {
+      "id": "gg",
+      "type": "entity",
+      "text": "Google OAuth",
+      "x": 1120,
+      "y": 65,
+      "w": 200
+    },
+    {
+      "id": "mail",
+      "type": "entity",
+      "text": "Dịch vụ email (Gmail)",
+      "x": 1120,
+      "y": 235,
+      "w": 200
+    },
+    {
+      "id": "ai",
+      "type": "entity",
+      "text": "Nhà cung cấp AI (Groq, Gemini dự phòng)",
+      "x": 1330,
+      "y": 630,
+      "w": 230
+    },
+    {
+      "id": "qr",
+      "type": "entity",
+      "text": "VietQR",
+      "x": 1120,
+      "y": 780,
+      "w": 200
+    },
+    {
+      "id": "s0",
+      "type": "store",
+      "num": "D1",
+      "text": "Tài khoản và mã OTP",
+      "x": 480,
+      "y": 62,
+      "w": 250
+    },
+    {
+      "id": "s1",
+      "type": "store",
+      "num": "D2",
+      "text": "Sân và bảng giá",
+      "x": 480,
+      "y": 302,
+      "w": 250
+    },
+    {
+      "id": "s2",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 1120,
+      "y": 390,
+      "w": 250
+    },
+    {
+      "id": "s3",
+      "type": "store",
+      "num": "D2",
+      "text": "Sân và bảng giá",
+      "x": 480,
+      "y": 542,
+      "w": 250
+    },
+    {
+      "id": "s4",
+      "type": "store",
+      "num": "D8",
+      "text": "Phiếu đặt của trợ lý",
+      "x": 480,
+      "y": 718,
+      "w": 250
+    },
+    {
+      "id": "s5",
+      "type": "store",
+      "num": "D2",
+      "text": "Sân và bảng giá",
+      "x": 480,
+      "y": 958,
+      "w": 250
+    },
+    {
+      "id": "s6",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 1120,
+      "y": 958,
+      "w": 250
+    },
+    {
+      "id": "s7",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 480,
+      "y": 1198,
+      "w": 250
+    },
+    {
+      "id": "s8",
+      "type": "store",
+      "num": "D4",
+      "text": "Kèo giao lưu",
+      "x": 480,
+      "y": 1438,
+      "w": 250
+    },
+    {
+      "id": "s9",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 1120,
+      "y": 1438,
+      "w": 250
+    },
+    {
+      "id": "s10",
+      "type": "store",
+      "num": "D5",
+      "text": "Tin nhắn và thông báo",
+      "x": 480,
+      "y": 1678,
+      "w": 250
+    },
+    {
+      "id": "s11",
+      "type": "store",
+      "num": "D2",
+      "text": "Sân và bảng giá",
+      "x": 480,
+      "y": 1742,
+      "w": 250
+    },
+    {
+      "id": "s12",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 480,
+      "y": 1918,
+      "w": 250
+    },
+    {
+      "id": "s13",
+      "type": "store",
+      "num": "D1",
+      "text": "Tài khoản và mã OTP",
+      "x": 1120,
+      "y": 2158,
+      "w": 250
+    },
+    {
+      "id": "s14",
+      "type": "store",
+      "num": "D7",
+      "text": "Hồ sơ và phí duy trì",
+      "x": 480,
+      "y": 2168,
+      "w": 250
+    },
+    {
+      "id": "s15",
+      "type": "store",
+      "num": "D6",
+      "text": "Giao dịch thanh toán",
+      "x": 1120,
+      "y": 2310,
+      "w": 250
+    },
+    {
+      "id": "s16",
+      "type": "store",
+      "num": "D3",
+      "text": "Đơn đặt sân và đánh giá",
+      "x": 1120,
+      "y": 2398,
+      "w": 250
+    },
+    {
+      "id": "s17",
+      "type": "store",
+      "num": "D4",
+      "text": "Kèo giao lưu",
+      "x": 480,
+      "y": 2398,
+      "w": 250
+    },
+    {
+      "id": "s18",
+      "type": "store",
+      "num": "D7",
+      "text": "Hồ sơ và phí duy trì",
+      "x": 480,
+      "y": 2240,
+      "w": 250
+    }
+  ],
+  "flows": [
+    {
+      "from": "kh",
+      "to": "p1",
+      "offset": 13,
+      "label": "Đăng ký, đăng nhập, mã OTP",
+      "wrap": 24
+    },
+    {
+      "from": "p1",
+      "to": "kh",
+      "offset": 13,
+      "label": "Phiên đăng nhập, kết quả xác thực",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p2",
+      "offset": 13,
+      "label": "Khu vực, môn, ngày giờ",
+      "wrap": 24
+    },
+    {
+      "from": "p2",
+      "to": "kh",
+      "offset": 13,
+      "label": "Sân, giá, lịch trống, đánh giá",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p3",
+      "offset": 13,
+      "label": "Câu hỏi, xác nhận phiếu",
+      "wrap": 24
+    },
+    {
+      "from": "p3",
+      "to": "kh",
+      "offset": 13,
+      "label": "Câu trả lời, phiếu đặt sân",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p4",
+      "offset": 13,
+      "label": "Khung giờ chọn, báo đã chuyển tiền",
+      "wrap": 24
+    },
+    {
+      "from": "p4",
+      "to": "kh",
+      "offset": 13,
+      "label": "Đơn, mã QR, trạng thái",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p5",
+      "offset": 13,
+      "label": "Yêu cầu hủy, tài khoản nhận hoàn",
+      "wrap": 24
+    },
+    {
+      "from": "p5",
+      "to": "kh",
+      "offset": 13,
+      "label": "Kết quả hủy, khoản hoàn",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p6",
+      "offset": 13,
+      "label": "Tham gia, rời kèo, báo đã trả",
+      "wrap": 24
+    },
+    {
+      "from": "p6",
+      "to": "kh",
+      "offset": 13,
+      "label": "Kèo đang mở, phần tiền chia",
+      "wrap": 24
+    },
+    {
+      "from": "kh",
+      "to": "p7",
+      "offset": 13,
+      "label": "Tin nhắn gửi",
+      "wrap": 24
+    },
+    {
+      "from": "p7",
+      "to": "kh",
+      "offset": 13,
+      "label": "Tin nhắn mới, thông báo",
+      "wrap": 24
+    },
+    {
+      "from": "p4",
+      "to": "cs",
+      "offset": 13,
+      "label": "Đơn mới cần xác nhận",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p4",
+      "offset": 13,
+      "label": "Xác nhận đã nhận tiền",
+      "wrap": 24
+    },
+    {
+      "from": "p5",
+      "to": "cs",
+      "offset": 13,
+      "label": "Yêu cầu hoàn tiền",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p5",
+      "offset": 13,
+      "label": "Đã hoàn, chưa nhận được tiền",
+      "wrap": 24
+    },
+    {
+      "from": "p6",
+      "to": "cs",
+      "offset": 13,
+      "label": "Thành viên, tiền đã thu",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p6",
+      "offset": 13,
+      "label": "Mở, đóng kèo",
+      "wrap": 24
+    },
+    {
+      "from": "p7",
+      "to": "cs",
+      "offset": 13,
+      "label": "Tin nhắn mới, thông báo",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p7",
+      "offset": 13,
+      "label": "Tin nhắn trả lời",
+      "wrap": 24
+    },
+    {
+      "from": "p8",
+      "to": "cs",
+      "offset": 13,
+      "label": "Lịch sân, doanh thu",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p8",
+      "offset": 13,
+      "label": "Địa điểm, sân, giá, ảnh, đơn tại quầy",
+      "wrap": 24
+    },
+    {
+      "from": "p9",
+      "to": "cs",
+      "offset": 13,
+      "label": "Kết quả duyệt, khoản phí",
+      "wrap": 24
+    },
+    {
+      "from": "cs",
+      "to": "p9",
+      "offset": 13,
+      "label": "CCCD, giấy phép, báo đã nộp phí",
+      "wrap": 24
+    },
+    {
+      "from": "qtv",
+      "to": "p9",
+      "offset": 13,
+      "label": "Duyệt hồ sơ, khóa tài khoản, xác nhận phí",
+      "wrap": 24
+    },
+    {
+      "from": "p9",
+      "to": "qtv",
+      "offset": 13,
+      "label": "Hồ sơ chờ duyệt, phí quá hạn",
+      "wrap": 24
+    },
+    {
+      "from": "sp",
+      "to": "p10",
+      "label": "Giao dịch chuyển khoản (webhook)",
+      "wrap": 20,
+      "side": -1
+    },
+    {
+      "from": "cs",
+      "to": "p1",
+      "both": true,
+      "label": "Đăng ký chủ sân, đồng ý điều khoản",
+      "wrap": 22,
+      "fromPt": [
+        1560,
+        795
+      ],
+      "via": [
+        [
+          1560,
+          150
+        ]
+      ],
+      "side": -1
+    },
+    {
+      "from": "p1",
+      "to": "s0",
+      "both": true,
+      "label": "Tài khoản, mã OTP băm",
+      "wrap": 18
+    },
+    {
+      "from": "p1",
+      "to": "gg",
+      "both": true,
+      "label": "Danh tính Google",
+      "wrap": 18
+    },
+    {
+      "from": "p1",
+      "to": "mail",
+      "label": "Mã OTP qua email",
+      "wrap": 18
+    },
+    {
+      "from": "s1",
+      "to": "p2",
+      "label": "Sân, giá",
+      "wrap": 18
+    },
+    {
+      "from": "s2",
+      "to": "p2",
+      "label": "Khung đã đặt, đánh giá",
+      "wrap": 18
+    },
+    {
+      "from": "s3",
+      "to": "p3",
+      "label": "Sân, giá, lịch",
+      "wrap": 18
+    },
+    {
+      "from": "p3",
+      "to": "ai",
+      "both": true,
+      "label": "Câu hỏi đã che ⇄ ý định, câu trả lời",
+      "wrap": 20
+    },
+    {
+      "from": "p3",
+      "to": "s4",
+      "both": true,
+      "label": "Phiếu 5 phút",
+      "wrap": 18
+    },
+    {
+      "from": "p3",
+      "to": "p4",
+      "label": "Phiếu đã xác nhận",
+      "wrap": 12,
+      "side": -1
+    },
+    {
+      "from": "s5",
+      "to": "p4",
+      "label": "Giá theo giờ",
+      "wrap": 18
+    },
+    {
+      "from": "p4",
+      "to": "s6",
+      "both": true,
+      "label": "Đơn, khóa khung giờ",
+      "wrap": 18
+    },
+    {
+      "from": "p4",
+      "to": "qr",
+      "both": true,
+      "label": "Số tiền ⇄ ảnh QR",
+      "wrap": 18
+    },
+    {
+      "from": "p5",
+      "to": "s7",
+      "both": true,
+      "label": "Trạng thái đơn, khoản hoàn",
+      "wrap": 18
+    },
+    {
+      "from": "p6",
+      "to": "s8",
+      "both": true,
+      "label": "Kèo, thành viên",
+      "wrap": 18
+    },
+    {
+      "from": "p6",
+      "to": "s9",
+      "label": "Khóa khung giờ",
+      "wrap": 18
+    },
+    {
+      "from": "p7",
+      "to": "s10",
+      "both": true,
+      "label": "Hội thoại, tin nhắn, thông báo",
+      "wrap": 18
+    },
+    {
+      "from": "p8",
+      "to": "s11",
+      "both": true,
+      "label": "Sân, giá, ảnh",
+      "wrap": 18
+    },
+    {
+      "from": "p8",
+      "to": "s12",
+      "both": true,
+      "label": "Đơn, doanh thu",
+      "wrap": 18
+    },
+    {
+      "from": "p9",
+      "to": "s13",
+      "both": true,
+      "label": "Trạng thái duyệt, khóa",
+      "wrap": 18
+    },
+    {
+      "from": "p9",
+      "to": "s14",
+      "both": true,
+      "label": "Giấy tờ, khoản phí",
+      "wrap": 18
+    },
+    {
+      "from": "p10",
+      "to": "s15",
+      "both": true,
+      "label": "Giao dịch đã khớp",
+      "wrap": 18
+    },
+    {
+      "from": "p10",
+      "to": "s16",
+      "label": "Xác nhận đơn, ghi nhận hoàn",
+      "wrap": 18
+    },
+    {
+      "from": "p10",
+      "to": "s17",
+      "label": "Xác nhận phần tiền kèo",
+      "wrap": 18
+    },
+    {
+      "from": "p10",
+      "to": "s18",
+      "label": "Xác nhận đã thu phí",
+      "wrap": 18
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "kind": "activity",
+  "title": "Sơ đồ hoạt động quy trình CI/CD: kiểm thử, kiểm tra schema MySQL và SonarCloud chạy song song, duyệt production, triển khai có sao lưu và tự rollback, lỗi thì tạo BUG trên Jira",
+  "lanes": [
+    {
+      "name": "Nhóm phát triển",
+      "width": 290
+    },
+    {
+      "name": "GitHub Actions",
+      "width": 520
+    },
+    {
+      "name": "VPS sannha.site",
+      "width": 520
+    }
+  ],
+  "nodes": [
+    {
+      "id": "s",
+      "type": "start",
+      "lane": 0,
+      "row": 0
+    },
+    {
+      "id": "a1",
+      "type": "action",
+      "lane": 0,
+      "row": 1,
+      "text": "Đẩy nhánh, mở pull request vào main"
+    },
+    {
+      "id": "a2",
+      "type": "action",
+      "lane": 1,
+      "dx": -95,
+      "row": 2,
+      "w": 270,
+      "text": "Chạy song song: kiểm thử, schema MySQL (Testcontainers), SonarCloud"
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "lane": 1,
+      "dx": -95,
+      "row": 3,
+      "text": "Tất cả đạt?"
+    },
+    {
+      "id": "a3",
+      "type": "action",
+      "lane": 0,
+      "row": 4,
+      "text": "Review, merge pull request vào main"
+    },
+    {
+      "id": "a4",
+      "type": "action",
+      "lane": 1,
+      "dx": -95,
+      "row": 5,
+      "w": 270,
+      "text": "Chạy lại ba bước kiểm tra trên main, build image Docker"
+    },
+    {
+      "id": "a5",
+      "type": "action",
+      "lane": 0,
+      "row": 6,
+      "text": "Người phụ trách duyệt môi trường production"
+    },
+    {
+      "id": "a6",
+      "type": "action",
+      "lane": 1,
+      "dx": -95,
+      "row": 7,
+      "w": 270,
+      "text": "Gửi image và script triển khai lên VPS qua SSH"
+    },
+    {
+      "id": "a7",
+      "type": "action",
+      "lane": 2,
+      "dx": -95,
+      "row": 8,
+      "w": 270,
+      "text": "Sao lưu cơ sở dữ liệu, chuyển sang image mới, dọn bản sao lưu cũ"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "lane": 2,
+      "dx": -95,
+      "row": 9.1,
+      "text": "Khởi động ổn định?"
+    },
+    {
+      "id": "v1",
+      "type": "action",
+      "lane": 2,
+      "dx": 170,
+      "w": 150,
+      "row": 9.1,
+      "text": "Tự rollback về image trước"
+    },
+    {
+      "id": "a8",
+      "type": "action",
+      "lane": 1,
+      "dx": -95,
+      "row": 10.2,
+      "w": 270,
+      "text": "Smoke test: /health trả đúng mã commit vừa triển khai"
+    },
+    {
+      "id": "d3",
+      "type": "decision",
+      "lane": 1,
+      "dx": -95,
+      "row": 11.3,
+      "text": "Đạt?"
+    },
+    {
+      "id": "j1",
+      "type": "action",
+      "lane": 1,
+      "dx": 155,
+      "w": 180,
+      "row": 11.3,
+      "text": "Tạo hoặc cập nhật BUG trên Jira KAN"
+    },
+    {
+      "id": "e1",
+      "type": "end",
+      "lane": 1,
+      "dx": 155,
+      "row": 12.3
+    },
+    {
+      "id": "e2",
+      "type": "end",
+      "lane": 1,
+      "dx": -95,
+      "row": 12.4
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "a1"
+    },
+    {
+      "from": "a1",
+      "to": "a2"
+    },
+    {
+      "from": "a2",
+      "to": "d1"
+    },
+    {
+      "from": "d1",
+      "to": "a1",
+      "label": "Không, sửa lỗi",
+      "route": {
+        "exit": "left",
+        "x": "L0L+18",
+        "enter": "left"
+      }
+    },
+    {
+      "from": "d1",
+      "to": "a3",
+      "label": "Có"
+    },
+    {
+      "from": "a3",
+      "to": "a4"
+    },
+    {
+      "from": "a4",
+      "to": "a5"
+    },
+    {
+      "from": "a5",
+      "to": "a6"
+    },
+    {
+      "from": "a6",
+      "to": "a7"
+    },
+    {
+      "from": "a7",
+      "to": "d2"
+    },
+    {
+      "from": "d2",
+      "to": "v1",
+      "label": "Không",
+      "route": {
+        "exit": "right"
+      }
+    },
+    {
+      "from": "v1",
+      "to": "j1",
+      "route": {
+        "y": "r10.75"
+      }
+    },
+    {
+      "from": "d2",
+      "to": "a8",
+      "label": "Có"
+    },
+    {
+      "from": "a8",
+      "to": "d3"
+    },
+    {
+      "from": "d3",
+      "to": "j1",
+      "label": "Không",
+      "route": {
+        "exit": "right"
+      }
+    },
+    {
+      "from": "j1",
+      "to": "e1"
+    },
+    {
+      "from": "d3",
+      "to": "e2",
+      "label": "Có"
+    }
+  ]
+}
