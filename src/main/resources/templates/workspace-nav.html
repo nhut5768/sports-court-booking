@@ -52,6 +52,7 @@
   <p class="workspace-section">GIÁM SÁT</p>
   <nav aria-label="Giám sát">
    <a th:href="@{/admin/audit}" title="Nhật ký"><svg th:replace="~{fragments :: icon('list')}"></svg><span>Nhật ký</span></a>
+   <a th:href="@{/admin/community}" title="Kiểm duyệt cộng đồng"><svg th:replace="~{fragments :: icon('alert')}"></svg><span>Kiểm duyệt cộng đồng</span></a>
   </nav>
   <a class="workspace-note" th:href="@{/admin} + '#todo'" th:classappend="${t != null and t.total() > 0} ? 'has-tasks'">
    <svg th:replace="~{fragments :: icon('check')}"></svg>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Dòng tác giả: tên, nhãn chủ sân / đã chơi tại, môn và thời gian đăng. -->
+<div th:fragment="byline(post)" class="community-byline">
+  <span class="ws-avatar" aria-hidden="true" th:with="nm=${post.authorName == null or post.authorName.isBlank() ? '?' : post.authorName.trim()}"
+        th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}"></span>
+  <div>
+    <strong th:text="${post.authorName}"></strong>
+    <span class="community-badge is-owner" th:if="${post.ownerPost()}">Chủ sân</span>
+    <span class="community-badge is-played" th:if="${post.played()}"
+          th:text="|Đã chơi tại ${post.courtName} · ${#temporals.format(post.playedDate, 'dd/MM/yyyy')}|"></span>
+    <small class="muted d-block" th:text="|${post.sport} · ${#temporals.format(post.createdAt, 'HH:mm dd/MM/yyyy')}|"></small>
+  </div>
+  <span class="community-badge is-hidden" th:unless="${post.visible()}">Đang ẩn</span>
+</div>
+
+<!-- Thích, bình luận, chia sẻ và nút dẫn về đặt sân. -->
+<div th:fragment="actions(post, detail)" class="community-actions">
+  <form th:action="@{/community/{id}/like(id=${post.id})}" method="post" data-like>
+    <button type="submit" class="community-like" th:classappend="${post.liked} ? 'is-liked'" th:attr="aria-pressed=${post.liked}"
+            th:disabled="${!post.visible()}">
+      <svg th:replace="~{fragments :: icon('heart')}"></svg><span data-like-count th:text="${post.likes}">0</span><span class="visually-hidden"> lượt thích</span>
+    </button>
+  </form>
+  <a class="community-action" th:href="@{/community/{id}(id=${post.id})} + '#comments'">
+    <svg th:replace="~{fragments :: icon('chat')}"></svg><span th:text="${post.comments}">0</span><span class="visually-hidden"> bình luận</span>
+  </a>
+  <button type="button" class="community-action" data-share th:attr="data-url=@{/community/{id}(id=${post.id})},data-title=${post.title}">
+    <svg th:replace="~{fragments :: icon('share')}"></svg><span>Chia sẻ</span>
+  </button>
+  <a class="btn btn-outline-success btn-sm community-cta" th:if="${post.courtId != null}" th:href="@{/courts/{id}(id=${post.courtId})}">Đặt sân này</a>
+  <a class="btn btn-outline-success btn-sm community-cta" th:if="${post.courtId == null and detail}" th:href="@{/matches(sport=${post.sport})}">Tìm kèo môn này</a>
+</div>
+<!-- Một bình luận: tên, nhãn, nội dung, xóa và báo cáo. -->
+  <div th:fragment="comment(c)" class="community-comment">
+    <p class="community-comment-head">
+      <strong th:text="${c.authorName}"></strong>
+      <span class="community-badge is-owner" th:if="${c.ownerComment()}">Chủ sân</span>
+      <span class="community-badge" th:if="${c.authorId == post.authorId}">Tác giả</span>
+      <small class="muted" th:text="${#temporals.format(c.createdAt, 'HH:mm dd/MM/yyyy')}"></small>
+    </p>
+    <p class="community-comment-body" th:text="${c.body}"></p>
+    <div class="community-comment-tools">
+      <form th:if="${viewer != null and (viewer.admin or viewer.id == c.authorId or viewer.id == post.authorId)}"
+            th:action="@{/community/comments/{id}/delete(id=${c.id})}" method="post" data-confirm="Xóa bình luận này?">
+        <button class="community-link-button" type="submit">Xóa</button>
+      </form>
+      <form th:if="${viewer != null and !viewer.admin and viewer.id != c.authorId}"
+            th:action="@{/community/comments/{id}/report(id=${c.id})}" method="post" data-confirm="Báo cáo bình luận này?">
+        <button class="community-link-button" type="submit">Báo cáo</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

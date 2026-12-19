@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Cộng đồng')}"></head>
+<body class="sn-app sn-community">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space community-page">
+  <div class="community-heading">
+    <div>
+      <p class="eyebrow text-green">CỘNG ĐỒNG SÂN NHÀ</p>
+      <h1>Chia sẻ sau mỗi trận</h1>
+      <p class="muted mb-0">Ảnh, clip ngắn, mẹo cho người mới và review sân từ chính người chơi. Bài có nhãn <strong>Đã chơi tại</strong> là trải nghiệm thật từ đơn đặt sân.</p>
+    </div>
+    <a th:if="${canPost}" class="btn btn-primary" th:href="@{/community/new}">+ Đăng bài</a>
+    <a sec:authorize="isAnonymous()" class="btn btn-primary" th:href="@{/login}">Đăng nhập để đăng bài</a>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <nav class="community-tabs" aria-label="Lọc bài viết">
+    <a th:each="t : ${tabs}" th:href="@{/community(tab=${t.key},sport=${sport})}" th:text="${t.value}"
+       th:classappend="${t.key == tab} ? 'is-active'" th:attr="aria-current=${t.key == tab} ? 'page' : null"></a>
+    <form method="get" th:action="@{/community}" class="community-sport">
+      <input type="hidden" name="tab" th:value="${tab}">
+      <label class="visually-hidden" for="community-sport">Môn</label>
+      <select id="community-sport" name="sport" data-auto-submit>
+        <option value="">Tất cả các môn</option>
+        <option th:each="s : ${sports}" th:value="${s}" th:text="${s}" th:selected="${s == sport}"></option>
+      </select>
+      <noscript><button class="btn btn-outline-secondary btn-sm" type="submit">Lọc</button></noscript>
+    </form>
+  </nav>
+
+  <div class="community-layout">
+    <section class="community-feed" aria-label="Bài viết">
+      <section th:if="${!#lists.isEmpty(weekTop)}" class="community-week" aria-labelledby="week-title">
+        <h2 id="week-title">Nổi bật tuần này</h2>
+        <ol>
+          <li th:each="w, i : ${weekTop}">
+            <a th:href="@{/community/{id}(id=${w.id})}">
+              <span class="community-rank" th:text="${i.count}"></span>
+              <span><strong th:text="${w.title}"></strong><small th:text="|${w.likes} lượt thích · ${w.authorName}|"></small></span>
+            </a>
+          </li>
+        </ol>
+      </section>
+
+      <p class="surface muted" th:if="${#lists.isEmpty(feed.posts)}">Chưa có bài viết nào ở đây. Hãy là người đầu tiên chia sẻ!</p>
+      <article class="surface community-card" th:each="post : ${feed.posts}" th:id="|post-${post.id}|">
+        <div th:replace="~{community-parts :: byline(${post})}"></div>
+        <h2><a th:href="@{/community/{id}(id=${post.id})}" th:text="${post.title}"></a></h2>
+        <p class="community-excerpt" th:text="${post.excerpt()}"></p>
+        <a class="community-cover" th:if="${post.cover() != null}" th:href="@{/community/{id}(id=${post.id})}"
+           th:with="c=${post.cover()}" th:aria-label="|Xem bài ${post.title}|">
+          <video th:if="${c.video}" th:src="@{${c.url()}}" muted playsinline loop preload="metadata" data-feed-video></video>
+          <img th:unless="${c.video}" th:src="@{${c.url()}}" alt="" loading="lazy" decoding="async">
+          <span class="community-more" th:if="${#lists.size(post.media) > 1}" th:text="|+${#lists.size(post.media) - 1} ảnh|"></span>
+        </a>
+        <div th:replace="~{community-parts :: actions(${post}, false)}"></div>
+      </article>
+
+      <nav class="pager" th:if="${page > 0 or feed.hasMore}">
+        <a class="btn btn-outline-secondary btn-sm" th:if="${page > 0}" th:href="@{/community(tab=${tab},sport=${sport},page=${page - 1})}">Trước</a>
+        <span class="muted" th:text="|Trang ${page + 1}|"></span>
+        <a class="btn btn-outline-secondary btn-sm" th:if="${feed.hasMore}" th:href="@{/community(tab=${tab},sport=${sport},page=${page + 1})}">Xem thêm</a>
+      </nav>
+    </section>
+
+    <aside class="community-side">
+      <section class="surface" th:if="${!#lists.isEmpty(activity)}" aria-labelledby="activity-title">
+        <h2 id="activity-title">Hoạt động trên bài của bạn</h2>
+        <ul class="community-activity">
+          <li th:each="a : ${activity}" th:classappend="${a.unread} ? 'is-unread'">
+            <a th:href="@{${a.link}}" th:text="${a.message}"></a>
+            <small class="muted" th:text="${#temporals.format(a.createdAt, 'HH:mm dd/MM')}"></small>
+          </li>
+        </ul>
+      </section>
+      <section class="surface community-tips">
+        <h2>Đăng gì cho hay?</h2>
+        <ul>
+          <li><strong>Pha bóng đẹp:</strong> clip ngắn dưới 30 giây.</li>
+          <li><strong>Mẹo cho người mới:</strong> điều bạn ước mình biết sớm hơn.</li>
+          <li><strong>Review sân:</strong> mặt sân, ánh đèn, chỗ gửi xe.</li>
+          <li><strong>Tìm đồng đội:</strong> rủ thêm người cho trận tới.</li>
+        </ul>
+        <a class="btn btn-outline-success btn-sm" th:href="@{/matches}">Xem kèo giao lưu</a>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+
+</body>
+</html>
