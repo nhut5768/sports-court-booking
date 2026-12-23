@@ -16,7 +16,7 @@
       <label class="teammates-check" th:each="k : ${kinds}">
         <input type="radio" name="kind" th:value="${k.key}" th:checked="${k.key == kind}" required> <span th:text="${k.value}"></span>
       </label>
-      <small class="muted">Tìm đồng đội: nhóm còn thiếu người. Tìm đội đối thủ: đội bạn đã đủ, cần một đội khác đá giao hữu.</small>
+      <small class="muted">Tìm đồng đội: nhóm còn thiếu người, tin nhận đúng số người cần rồi tự đóng. Set kèo đấu đội (Tìm đội đối thủ): đội bạn đã đủ người, cần một đội khác gặp giao hữu; tin nhận đúng một đội, hai đội trưởng chat rồi đặt sân chia đôi. Muốn vào kèo đấu đội đã có sân, xem tab Kèo đấu đội ở trang Kèo giao lưu.</small>
     </fieldset>
     <label>Môn
       <select name="sport" required><option value="">Chọn môn</option>

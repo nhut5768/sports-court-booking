@@ -44,6 +44,9 @@ public class PlayMatch {
   @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean privateGroup;
   /** Tin ghép đội của nhóm (null nếu không phải kèo nhóm hoặc tin đã bị xóa). */
   @Column(name = "team_request_id") private Long teamRequestId;
+  /** Kèo đấu đội: 2 chỗ, mỗi chỗ là một đội; teamSize là số người mỗi đội chủ sân dự kiến. */
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean teamMatch;
+  @Column(name = "team_size") private Integer teamSize;
   @Column(length = 20) private String bankCode;
   @Column(length = 19) private String bankAccountNo;
   @Column(length = 100) private String bankAccountName;
@@ -83,6 +86,10 @@ public class PlayMatch {
   public void setNote(String v) { note = v; }
   public boolean isPrivateGroup() { return privateGroup; }
   public void setPrivateGroup(boolean v) { privateGroup = v; }
+  public boolean isTeamMatch() { return teamMatch; }
+  public void setTeamMatch(boolean v) { teamMatch = v; }
+  public Integer getTeamSize() { return teamSize; }
+  public void setTeamSize(Integer v) { teamSize = v; }
   public Long getTeamRequestId() { return teamRequestId; }
   public void setTeamRequestId(Long v) { teamRequestId = v; }
   public BigDecimal getMediaFee() { return mediaFee; }

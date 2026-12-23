@@ -13,8 +13,13 @@
     <a sec:authorize="hasRole('OWNER')" class="btn btn-primary" th:href="@{/owner/matches}">+ Mở kèo trên sân của bạn</a>
   </div>
   <div th:replace="~{fragments :: flash}"></div>
+  <nav class="match-tabs" aria-label="Loại kèo">
+    <a th:href="@{/matches}" th:classappend="${tab == 'players'} ? 'is-active'" th:attr="aria-current=${tab == 'players'} ? 'page' : null">Ghép người</a>
+    <a th:href="@{/matches(tab='teams')}" th:classappend="${tab == 'teams'} ? 'is-active'" th:attr="aria-current=${tab == 'teams'} ? 'page' : null">Kèo đấu đội</a>
+  </nav>
 
   <form class="surface match-filters" method="get" th:action="@{/matches}" aria-label="Lọc kèo">
+    <input type="hidden" name="tab" th:if="${tab == 'teams'}" value="teams">
     <label>Tìm sân, địa chỉ
       <input type="search" name="q" maxlength="60" th:value="${q}" placeholder="Tên sân, đường, quận">
     </label>
@@ -37,7 +42,7 @@
       <input type="number" name="maxCost" min="0" step="1000" inputmode="numeric" th:value="${maxCost}" placeholder="VD: 80000">
     </label>
     <button class="btn btn-primary" type="submit">Lọc kèo</button>
-    <a th:if="${filtered}" class="btn btn-outline-secondary" th:href="@{/matches}">Xóa lọc</a>
+    <a th:if="${filtered}" class="btn btn-outline-secondary" th:href="${tab == 'teams'} ? @{/matches(tab='teams')} : @{/matches}">Xóa lọc</a>
   </form>
 
   <section th:if="${!#lists.isEmpty(mine)}" class="surface match-mine" aria-labelledby="mine-title">
@@ -51,7 +56,9 @@
     </ul>
   </section>
 
-  <p class="surface muted" th:if="${#lists.isEmpty(matches)}">Chưa có kèo đang mở khớp bộ lọc. Khi chủ sân mở kèo mới, Sân Nhà sẽ gửi thông báo gợi ý cho bạn.</p>
+  <p class="surface muted" th:if="${#lists.isEmpty(matches) and tab != 'teams'}">Chưa có kèo đang mở khớp bộ lọc. Khi chủ sân mở kèo mới, Sân Nhà sẽ gửi thông báo gợi ý cho bạn.</p>
+  <p class="surface muted" th:if="${tab == 'teams'}">Kèo đấu đội: 2 đội gặp nhau, mỗi đội trưởng chuyển nửa tiền sân cho chủ sân. Kèo do chủ sân mở đã có sân, nhận là chơi; đội chưa có sân thì đăng tin set kèo để đội khác thách đấu. <a th:href="@{/teammates/new(kind='OPPONENT')}">+ Set kèo đấu đội</a></p>
+  <p class="surface muted" th:if="${tab == 'teams' and #lists.isEmpty(matches) and #lists.isEmpty(setKeo)}">Chưa có kèo đấu đội hay tin set kèo khớp bộ lọc.</p>
   <section class="match-grid" th:if="${!#lists.isEmpty(matches)}" aria-label="Danh sách kèo">
     <article class="surface match-card" th:each="v : ${matches}">
       <p class="eyebrow" th:text="|${v.court.sport} · ${v.court.area}|"></p>
@@ -59,12 +66,29 @@
       <dl>
         <div><dt>Thời gian</dt><dd th:text="|${v.date} · ${v.time}|"></dd></div>
         <div><dt>Trình độ</dt><dd th:text="${v.match.levelLabel()}"></dd></div>
-        <div><dt>Còn chỗ</dt><dd th:text="|${v.match.remaining()} / ${v.match.slotsNeeded} người|"></dd></div>
-        <div><dt>Mỗi người</dt><dd><span th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ'"></span><small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight (tùy chọn)</small></dd></div>
+        <div th:if="${v.match.teamMatch}"><dt>Còn chỗ</dt><dd th:text="|${v.match.remaining()} / ${v.match.slotsNeeded} đội · ${v.match.teamSize} người/đội|"></dd></div>
+        <div th:if="${v.match.teamMatch}"><dt>Mỗi đội</dt><dd th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ'"></dd></div>
+        <div th:unless="${v.match.teamMatch}"><dt>Còn chỗ</dt><dd th:text="|${v.match.remaining()} / ${v.match.slotsNeeded} người|"></dd></div>
+        <div th:unless="${v.match.teamMatch}"><dt>Mỗi người</dt><dd><span th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ'"></span><small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight (tùy chọn)</small></dd></div>
         <div><dt>Chủ kèo</dt><dd th:text="${v.hostName}"></dd></div>
       </dl>
-      <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${v.match.id})}">Xem kèo</a>
+      <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${v.match.id})}" th:text="${v.match.teamMatch} ? 'Xem và nhận kèo' : 'Xem kèo'"></a>
     </article>
+  </section>
+  <section th:if="${!#lists.isEmpty(setKeo)}" class="match-setkeo" aria-labelledby="setkeo-title">
+    <h2 id="setkeo-title">Đội đang set kèo (chưa có sân)</h2>
+    <div class="match-grid">
+      <article class="surface match-card" th:each="r : ${setKeo}">
+        <p class="eyebrow" th:text="|${r.sport} · ${r.area == null ? 'Khu nào cũng được' : r.area}|"></p>
+        <h2><a th:href="@{/teammates/{id}(id=${r.id})}" th:text="|${r.need()} · ${r.levelLabel()}|"></a></h2>
+        <dl>
+          <div><dt>Thời gian</dt><dd th:text="|${r.dateLabel()} · ${r.timeLabel()}|"></dd></div>
+          <div><dt>Đội trưởng</dt><dd th:text="${r.authorName}"></dd></div>
+          <div><dt>Tiền sân</dt><dd>Chia đôi khi hai đội chốt sân</dd></div>
+        </dl>
+        <a class="btn btn-outline-success btn-sm" th:href="@{/teammates/{id}(id=${r.id})}">Xem và thách đấu</a>
+      </article>
+    </div>
   </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

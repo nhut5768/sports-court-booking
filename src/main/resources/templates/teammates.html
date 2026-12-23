@@ -12,7 +12,8 @@
     </div>
     <div class="teammates-actions" th:if="${isCustomer}">
       <a class="btn btn-primary" th:href="@{/teammates/new(kind='TEAMMATES')}">+ Tìm đồng đội</a>
-      <a class="btn btn-outline-success" th:href="@{/teammates/new(kind='OPPONENT')}">+ Tìm đội đối thủ</a>
+      <a class="btn btn-outline-success" th:href="@{/teammates/new(kind='OPPONENT')}">+ Set kèo đấu đội</a>
+      <a class="btn btn-outline-secondary" th:href="@{/matches(tab='teams')}">Kèo đấu đội có sẵn sân</a>
     </div>
   </div>
   <div th:replace="~{fragments :: flash}"></div>

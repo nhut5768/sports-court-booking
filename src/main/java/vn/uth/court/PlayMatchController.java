@@ -19,10 +19,11 @@ public class PlayMatchController {
   private final AccountService accounts;
   private final BookingService booking;
   private final AutoPaymentService autoPayments;
+  private final TeamService teams;
 
   public PlayMatchController(PlayMatchService service, AccountService accounts, BookingService booking,
-      AutoPaymentService autoPayments) {
-    this.service = service; this.accounts = accounts; this.booking = booking; this.autoPayments = autoPayments;
+      AutoPaymentService autoPayments, TeamService teams) {
+    this.service = service; this.accounts = accounts; this.booking = booking; this.autoPayments = autoPayments; this.teams = teams;
   }
 
   private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
@@ -37,7 +38,8 @@ public class PlayMatchController {
   String list(@RequestParam(defaultValue = "") String sport, @RequestParam(defaultValue = "") String area,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam(defaultValue = "") String level, @RequestParam(defaultValue = "") String time,
-      @RequestParam(defaultValue = "") String maxCost, @RequestParam(defaultValue = "") String q, Principal p, Model m) {
+      @RequestParam(defaultValue = "") String maxCost, @RequestParam(defaultValue = "") String q,
+      @RequestParam(defaultValue = "") String tab, Principal p, Model m) {
     service.expireOverdue();
     String s = AppConstants.SPORTS.contains(sport) ? sport : "";
     String a = AssistantSearchService.validArea(area) ? area.strip() : "";
@@ -45,7 +47,15 @@ public class PlayMatchController {
     String t = PlayMatchService.TIMES.containsKey(time) ? time : "";
     BigDecimal max = amount(maxCost);
     String keyword = q.strip().length() > 60 ? q.strip().substring(0, 60) : q.strip();
-    m.addAttribute("matches", service.open(new PlayMatchService.Filter(s, a, date, l, t, max, keyword)));
+    // Hai tab: "Ghép người" (từng người vào lấp chỗ) và "Kèo đấu đội" (kèo đấu đội của chủ sân + tin set kèo của các đội chưa có sân).
+    boolean teamTab = "teams".equals(tab);
+    m.addAttribute("tab", teamTab ? "teams" : "players");
+    m.addAttribute("matches", service.open(new PlayMatchService.Filter(s, a, date, l, t, max, keyword)).stream()
+        .filter(v -> v.match().isTeamMatch() == teamTab).toList());
+    m.addAttribute("setKeo", teamTab
+        ? teams.open(s, a, date, "OPPONENT").stream().filter(r -> t.isEmpty() || t.equals(r.timeSlot()))
+            .filter(r -> l.isEmpty() || "ANY".equals(r.level()) || l.equals(r.level())).toList()
+        : java.util.List.of());
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);
     m.addAttribute("levels", PlayMatch.LEVELS);
@@ -94,6 +104,7 @@ public class PlayMatchController {
     m.addAttribute("refundable", refundable);
     m.addAttribute("leaveRefund", membership == null ? PlayMatchService.leaveRefund(match) : PlayMatchService.leaveRefund(match, membership));
     m.addAttribute("maxGuests", Math.max(0, Math.min(PlayMatchService.MAX_GUESTS, match.remaining() - 1)));
+    m.addAttribute("maxTeamPlayers", PlayMatchService.MAX_SLOTS);
     var states = new java.util.HashMap<Long, String>();
     var labels = new java.util.HashMap<Long, String>();
     var qrs = new java.util.HashMap<Long, String>();
@@ -160,9 +171,9 @@ public class PlayMatchController {
   String createForOwner(@RequestParam Long court, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam int startHour, @RequestParam int endHour, @RequestParam(defaultValue = "ANY") String level,
       @RequestParam int players, @RequestParam(required = false) String note, @RequestParam(defaultValue = "false") boolean media,
-      Principal p, RedirectAttributes r) {
+      @RequestParam(defaultValue = "PLAYERS") String type, Principal p, RedirectAttributes r) {
     try {
-      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note, media);
+      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note, media, "TEAMS".equals(type));
       r.addFlashAttribute("success", "Đã mở kèo và gửi thông báo gợi ý tới khách trên Sân Nhà. Các giờ của kèo đã được giữ, khách khác không đặt trùng.");
       return "redirect:/matches/" + match.getId();
     } catch (IllegalArgumentException e) {
@@ -183,11 +194,11 @@ public class PlayMatchController {
 
   @PostMapping("/matches/{id}/join")
   String join(@PathVariable Long id, @RequestParam(required = false) String message, @RequestParam(defaultValue = "0") int guests,
-      @RequestParam(defaultValue = "false") boolean media,
-      Principal p, RedirectAttributes r) {
+      @RequestParam(defaultValue = "false") boolean media, @RequestParam(required = false) String teamName,
+      @RequestParam(required = false) Integer teamPlayers, Principal p, RedirectAttributes r) {
     try {
-      var seat = service.request(id, viewer(p), message, guests, media);
-      String seats = seat.getGuests() > 0 ? " " + seat.seats() + " chỗ (bạn và " + seat.getGuests() + " người đi cùng)" : " chỗ";
+      var seat = service.request(id, viewer(p), message, guests, media, teamName, teamPlayers);
+      String seats = seat.getTeamPlayers() != null ? " chỗ cho đội" : seat.getGuests() > 0 ? " " + seat.seats() + " chỗ (bạn và " + seat.getGuests() + " người đi cùng)" : " chỗ";
       r.addFlashAttribute("success", "AWAITING_PAYMENT".equals(seat.getStatus())
           ? "Đã giữ" + seats + ". Chuyển " + Vnd.format(PlayMatchService.due(seat.getMatch(), seat)) + " trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
           : seat.getGuests() > 0 ? "Bạn và " + seat.getGuests() + " người đi cùng đã vào kèo." : "Bạn đã vào kèo.");

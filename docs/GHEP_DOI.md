@@ -6,7 +6,7 @@ Bốn chức năng thêm ở migration `V37__ghep_doi_lap_san_uy_tin.sql`. Tất
 
 Khách tạo **hồ sơ người chơi** (`player_profiles`): môn, trình độ, khu vực, buổi rảnh (sáng < 12h, chiều 12–17h, tối từ 17h), có nhận lời mời ghép hay không, có nhận báo sân trống hay không.
 
-Khách đăng **tin** (`team_requests`) loại `TEAMMATES` (tìm đồng đội) hoặc `OPPONENT` (tìm đội đối thủ): môn, trình độ, khu, ngày, buổi, số người cần. Mỗi người tối đa 5 tin đang mở; ngày chơi trong 30 ngày tới.
+Khách đăng **tin** (`team_requests`) loại `TEAMMATES` (tìm đồng đội) hoặc `OPPONENT` (set kèo đấu đội, tức tìm đội đối thủ): môn, trình độ, khu, ngày, buổi, số người cần. Mỗi người tối đa 5 tin đang mở; ngày chơi trong 30 ngày tới.
 
 Điểm hợp (tối đa 90, quy ra phần trăm):
 
@@ -24,9 +24,21 @@ Khi đăng tin, 5 người hợp nhất từ 60% trở lên (đã bật nhận l
 
 **Lời mời** (`team_invites`): chủ tin mời người chơi, hoặc người khác xin ghép vào tin. Chỉ người nhận được đồng ý hay từ chối. Số điện thoại của hai bên chỉ hiện sau khi lời mời được đồng ý.
 
+**Mỗi tin nhận đúng số người cần.**
+
+| | Tìm đồng đội (`TEAMMATES`) | Set kèo đấu đội (`OPPONENT`) |
+|---|---|---|
+| Ai vào | Từng người: xin ghép, hoặc được người đăng mời | Đội khác **thách đấu** và khai số người của đội (`team_invites.team_players`) |
+| Gợi ý | Người chơi hợp (chỉ người đăng thấy) | Đội khác đang set kèo cùng môn, ngày và buổi, kèm nút "Thách đấu"; đội cùng quân số xếp trước |
+| Báo khi đăng | 5 người chơi hợp nhất, độ hợp từ 60% | Người đăng của 5 tin set kèo hợp nhất, độ hợp từ 60% |
+| Nhận tối đa | Đúng số người tin cần | 1 đội |
+| Khi đủ | Tin tự đóng ("đã đủ người") | Tin tự đóng ("đã có đội đối thủ"). Tin set kèo cùng môn, cùng ngày của đội vừa được nhận cũng đóng. |
+
+Khi tin tự đóng, các lời mời còn chờ tự chuyển thành từ chối và người gửi được báo. Người đăng set kèo không mời được từng người chơi. Kèo đấu đội đã có sân do chủ sân mở nằm ở `/matches?tab=teams`, cùng với các tin set kèo đang mở.
+
 ### Nhóm chat và đặt sân chia tiền
 
-Khi tin có ít nhất một lời mời được đồng ý, chủ tin và những người đã được đồng ý thành **một nhóm**. Một tin tìm đối thủ (`OPPONENT`) cũng vậy: nhóm gồm hai đội trưởng.
+Khi tin có ít nhất một lời mời được đồng ý, chủ tin và những người đã được đồng ý thành **một nhóm**. Với tin set kèo (`OPPONENT`), nhóm gồm hai đội trưởng và tiền sân chia đôi.
 
 **Chat nhóm** (`team_messages`). Chỉ thành viên đọc và gửi được. Nút "Mở nhóm chat" nằm trên trang tin. Nhóm cũng hiện trong khung Chat Sân Nhà, mục "Nhóm ghép đội". API dùng `/api/teams/chats` và `/api/teams/{id}/messages`, giống chat kèo. Mỗi tin nhắn dài tối đa 1.000 ký tự. Tin đã đóng vẫn chat được. Từ 7 ngày sau ngày chơi, nhóm không gửi thêm được.
 
@@ -90,4 +102,4 @@ Dưới 10 đơn trong 3 tuần thì trang ghi rõ là chưa đủ dữ liệu �
 
 ## Kiểm thử
 
-`TeamIntegrationTest` có 8 ca và `TeamGroupIntegrationTest` có 4 ca (chat nhóm, đặt sân chia tiền, quá hạn và chuyển thay, hủy). Cả hai chạy trên H2. CI kiểm tra migration trên MySQL.
+`TeamIntegrationTest` có 8 ca. `TeamGroupIntegrationTest` có 4 ca: chat nhóm, đặt sân chia tiền, quá hạn và chuyển thay, hủy. `TeamMatchIntegrationTest` có 3 ca: kèo đấu đội của chủ sân, set kèo nhận một đội, tìm đồng đội nhận đúng số người. Các test chạy trên H2. CI kiểm tra migration trên MySQL.

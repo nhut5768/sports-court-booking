@@ -14,22 +14,27 @@
       <div><dt>Thời gian</dt><dd th:text="|${r.dateLabel()} · ${r.timeLabel()}|"></dd></div>
       <div><dt>Khu vực</dt><dd th:text="${r.area == null ? 'Khu nào cũng được' : r.area}"></dd></div>
       <div><dt>Người đăng</dt><dd><span th:text="${r.authorName}"></span> <span class="teammates-tier" th:text="${authorTier}"></span></dd></div>
-      <div><dt>Trạng thái</dt><dd th:text="${open ? 'Đang mở' : 'Đã đóng'}"></dd></div>
+      <div><dt>Trạng thái</dt><dd th:text="${open ? 'Đang mở' : (r.kind == 'OPPONENT' and group ? 'Đã có đội đối thủ' : (group and #lists.size(groupMembers) > r.players ? 'Đã đủ người' : 'Đã đóng'))}"></dd></div>
     </dl>
     <p class="community-body" th:if="${r.note != null}" th:text="${r.note}"></p>
     <form th:if="${author and open}" th:action="@{/teammates/{id}/close(id=${r.id})}" method="post" onsubmit="return confirm('Đóng tin này? Người khác sẽ không xin ghép được nữa.');">
       <button class="btn btn-outline-secondary btn-sm" type="submit">Đóng tin</button>
     </form>
     <form th:if="${!author and open and isCustomer and #lists.isEmpty(invites)}" class="teammates-join" th:action="@{/teammates/{id}/join(id=${r.id})}" method="post">
-      <label>Lời nhắn cho người đăng <small class="muted">(không bắt buộc)</small>
-        <input type="text" name="message" maxlength="200" placeholder="VD: Mình chơi trung bình, rảnh từ 18h.">
+      <label th:if="${r.kind == 'OPPONENT'}">Đội bạn mấy người
+        <input type="number" name="players" min="1" max="20" th:value="${r.players}" required>
       </label>
-      <button class="btn btn-primary" type="submit">Xin ghép</button>
+      <label>Lời nhắn cho người đăng <small class="muted">(không bắt buộc)</small>
+        <input type="text" name="message" maxlength="200" th:placeholder="${r.kind == 'OPPONENT'} ? 'VD: Đội mình đá trung bình, chốt sân gần Thủ Đức nhé.' : 'VD: Mình chơi trung bình, rảnh từ 18h.'">
+      </label>
+      <button class="btn btn-primary" type="submit" th:text="${r.kind == 'OPPONENT'} ? 'Thách đấu' : 'Xin ghép'"></button>
     </form>
   </section>
 
+  <p class="surface muted small" th:if="${author and open and !group}" th:text="${r.kind == 'OPPONENT'} ? 'Tin nhận đúng một đội. Khi bạn nhận lời thách đấu của một đội (hoặc đội khác nhận lời bạn), hai đội trưởng vào chung nhóm chat, rồi đặt sân và chia đôi tiền sân ở đây.' : |Tin nhận đúng ${r.players} người rồi tự đóng. Khi có người đồng ý ghép, nhóm chat và nút đặt sân chia tiền sẽ hiện ở đây.|"></p>
+
   <section class="surface teammates-group" th:if="${group}" id="group" aria-labelledby="group-title">
-    <h2 id="group-title" th:text="|Nhóm của bạn · ${#lists.size(groupMembers)} người|"></h2>
+    <h2 id="group-title" th:text="${r.kind == 'OPPONENT'} ? 'Kèo đấu đội của bạn · 2 đội trưởng' : |Nhóm của bạn · ${#lists.size(groupMembers)} người|"></h2>
     <p class="teammates-reasons"><span th:each="gm : ${groupMembers}" th:text="${gm.author()} ? |${gm.name()} (người đăng)| : ${gm.name()}"></span></p>
     <p><button type="button" class="btn btn-primary btn-sm" th:data-open-match-chat="${r.id}" th:data-match-title="|${r.kindLabel()} · ${r.sport}|" th:data-match-when="|${r.dateLabel()} · ${r.timeLabel()}|" data-chat-base="team">💬 Mở nhóm chat</button></p>
     <div class="teammates-booked" th:if="${booked != null}">
@@ -48,6 +53,7 @@
       <li th:each="i : ${invites}">
         <span>
           <strong th:text="|${i.fromName} → ${i.toName}|"></strong>
+          <small class="muted" th:if="${i.teamPlayers != null}" th:text="|đội ${i.teamPlayers} người|"></small>
           <span class="teammates-status" th:text="${i.statusLabel()}"></span>
           <small class="muted d-block" th:if="${i.message != null}" th:text="${i.message}"></small>
           <span class="teammates-phone" th:if="${i.phone != null}">Số điện thoại: <a th:href="'tel:' + ${i.phone}" th:text="${i.phone}"></a></span>
@@ -91,11 +97,15 @@
         <li th:each="o : ${related}">
           <a th:href="@{/teammates/{id}(id=${o.request().id})}" th:text="|${o.request().authorName} · ${o.request().need()} · ${o.request().timeLabel()}|"></a>
           <span class="teammates-fit-sm" th:text="${o.fit().percent()} + '%'"></span>
+          <form th:if="${author and r.kind == 'OPPONENT'}" th:action="@{/teammates/{id}/join(id=${o.request().id})}" method="post">
+            <input type="hidden" name="players" th:value="${r.players}">
+            <button class="btn btn-outline-success btn-sm" type="submit">Thách đấu</button>
+          </form>
         </li>
       </ul>
     </section>
     <section class="surface" th:if="${open}" aria-labelledby="kèo-title">
-      <h2 id="kèo-title">Kèo giao lưu đang mở</h2>
+      <h2 id="kèo-title" th:text="${r.kind == 'OPPONENT'} ? 'Kèo đấu đội có sẵn sân' : 'Kèo giao lưu đang mở'"></h2>
       <p class="muted small" th:if="${#lists.isEmpty(matches)}">Chưa có kèo cùng môn, cùng ngày và buổi.</p>
       <ul class="teammates-list" th:unless="${#lists.isEmpty(matches)}">
         <li th:each="mf : ${matches}">
