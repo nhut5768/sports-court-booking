@@ -40,6 +40,10 @@ public class PlayMatch {
   @Column(length = 500) private String note;
   /** Phí chụp hình / quay video highlight khi chủ sân bật dịch vụ cho kèo này; null = không có dịch vụ. */
   @Column(precision = 12, scale = 0) private BigDecimal mediaFee;
+  /** Kèo riêng của nhóm ghép đội (đặt sân chia tiền): không hiện công khai, chỉ thành viên nhóm vào được. */
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean privateGroup;
+  /** Tin ghép đội của nhóm (null nếu không phải kèo nhóm hoặc tin đã bị xóa). */
+  @Column(name = "team_request_id") private Long teamRequestId;
   @Column(length = 20) private String bankCode;
   @Column(length = 19) private String bankAccountNo;
   @Column(length = 100) private String bankAccountName;
@@ -77,6 +81,10 @@ public class PlayMatch {
   public void setCostPerPerson(BigDecimal v) { costPerPerson = v; }
   public String getNote() { return note; }
   public void setNote(String v) { note = v; }
+  public boolean isPrivateGroup() { return privateGroup; }
+  public void setPrivateGroup(boolean v) { privateGroup = v; }
+  public Long getTeamRequestId() { return teamRequestId; }
+  public void setTeamRequestId(Long v) { teamRequestId = v; }
   public BigDecimal getMediaFee() { return mediaFee; }
   public void setMediaFee(BigDecimal v) { mediaFee = v; }
   /** Chủ sân nhận đặt chụp hình / quay highlight cho kèo này. */

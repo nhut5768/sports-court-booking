@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface PlayMatchRepository extends JpaRepository<PlayMatch, Long> {
   Optional<PlayMatch> findByBookingId(Long bookingId);
+  List<PlayMatch> findByTeamRequestIdOrderByIdDesc(Long teamRequestId);
 
   @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
   @Query("select m from PlayMatch m where m.id = :id")
@@ -20,7 +21,7 @@ public interface PlayMatchRepository extends JpaRepository<PlayMatch, Long> {
    */
   @Query("""
       select m from PlayMatch m join m.court c left join c.venue v left join m.booking b
-      where m.status = 'OPEN' and m.acceptedCount < m.slotsNeeded
+      where m.status = 'OPEN' and m.privateGroup = false and m.acceptedCount < m.slotsNeeded
         and (b is null or b.status in ('DEPOSIT_SENT','CONFIRMED'))
         and (m.playDate > :today or (m.playDate = :today and m.startHour > :hour))
         and (:sport = '' or c.sport = :sport)

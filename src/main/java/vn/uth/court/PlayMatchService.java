@@ -32,6 +32,8 @@ public class PlayMatchService {
   public static final BigDecimal MEDIA_FEE = BigDecimal.valueOf(200_000);
   /** Số giờ sau buổi chơi chủ sân phải gửi link video/ảnh; quá hạn người chơi được yêu cầu hoàn phí dịch vụ. */
   public static final int MEDIA_DELIVERY_HOURS = 48;
+  /** Kèo nhóm: thêm bấy nhiêu phút sau hạn chuyển tiền của một người để trưởng nhóm chuyển thay, rồi mới hủy giữ sân. */
+  public static final int GROUP_GRACE_MINUTES = 15;
   /** dd/MM/yyyy: an ISO date followed by an hour would look like a private number run to the assistant's PII scrub. */
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
   /** Booking states in which an old customer-hosted match is still playable. */
@@ -94,12 +96,18 @@ public class PlayMatchService {
     else if (m.remaining() == 0) state = "FULL";
     else state = "OPEN";
     String label = switch (state) {
-      case "CLOSED" -> "Chủ kèo đã đóng kèo";
+      case "CLOSED" -> m.isPrivateGroup() ? "Đã hủy đặt sân" : "Chủ kèo đã đóng kèo";
       case "BOOKING_CANCELLED" -> "Đơn sân không còn hiệu lực";
       case "ENDED" -> "Đã tới giờ chơi";
       case "FULL" -> "Đã đủ người";
       default -> "Còn " + m.remaining() + " chỗ";
     };
+    if (m.isPrivateGroup() && Set.of("OPEN", "FULL").contains(state)) {
+      // Kèo nhóm không nhận người ngoài: trạng thái là tiến độ chuyển tiền của các thành viên.
+      long paid = members.countByMatchIdAndStatus(m.getId(), "ACCEPTED");
+      state = "GROUP";
+      label = paid >= m.getSlotsNeeded() ? "Đã chốt sân cho nhóm" : "Nhóm đang chuyển tiền: " + paid + "/" + m.getSlotsNeeded() + " người";
+    }
     return new View(m, m.getPlayDate().toString(), m.getStartHour() + "h–" + m.getEndHour() + "h", m.getTotalAmount(),
         m.ownerHosted() ? "Chủ sân" : displayName(m.getHost()), state, label, start);
   }
@@ -177,6 +185,183 @@ public class PlayMatchService {
     return m;
   }
 
+  // ---------- kèo riêng của nhóm ghép đội: đặt sân chia tiền ----------
+
+  /** Một chỗ trong kèo nhóm, kèm thông tin chuyển khoản khi người xem là trưởng nhóm (để chuyển thay). */
+  public record GroupSeat(PlayMatchMember member, Payment payment) {
+    public String name() { return member.displayName(); }
+    public boolean paid() { return "ACCEPTED".equals(member.getStatus()); }
+  }
+
+  /**
+   * Nhóm ghép đội đặt sân chia tiền: giữ các giờ [startHour, endHour) trên sân như kèo của chủ sân, chia đều tiền sân cho
+   * mọi thành viên; mỗi người có {@link #PAY_MINUTES} phút chuyển phần mình vào tài khoản chủ sân, quá hạn thì trưởng nhóm
+   * có thêm {@link #GROUP_GRACE_MINUTES} phút để chuyển thay, không thì việc giữ sân bị hủy và ai đã chuyển được hoàn đủ.
+   */
+  @Transactional
+  public PlayMatch createForTeam(Account organizer, long teamRequestId, List<Account> group, Long courtId, LocalDate date, int startHour, int endHour) {
+    if (group.size() < 2) throw new IllegalArgumentException("Nhóm cần ít nhất 2 người đã đồng ý ghép mới đặt sân chia tiền được.");
+    if (group.stream().noneMatch(a -> a.getId().equals(organizer.getId()))) throw new AccessDeniedException("Chỉ thành viên nhóm được đặt sân cho nhóm.");
+    var court = booking.requireCourt(courtId);
+    if (court.isDeleted() || !court.getActive()) throw new IllegalArgumentException("Sân này đang tạm ngừng nhận đặt.");
+    var owner = court.getOwner();
+    if (owner == null || owner.isLocked() || !owner.canManageCourts() || !owner.hasBankAccount())
+      throw new IllegalArgumentException("Sân này chưa nhận chia tiền qua Sân Nhà. Chọn sân khác, hoặc một người đặt sân như bình thường.");
+    if (startHour < 0 || endHour > 24 || endHour <= startHour || endHour - startHour > MAX_HOURS)
+      throw new IllegalArgumentException("Chọn khung giờ liền nhau từ 1 đến " + MAX_HOURS + " tiếng.");
+    booking.checkDate(date);
+    BigDecimal total = BigDecimal.ZERO;
+    for (int h = startHour; h < endHour; h++) total = total.add(booking.priceFor(court, h));
+    var now = booking.now();
+    var m = new PlayMatch();
+    m.setHost(owner);
+    m.setCourt(court);
+    m.setPlayDate(date);
+    m.setStartHour(startHour);
+    m.setEndHour(endHour);
+    m.setTotalAmount(total);
+    m.setLevel("ANY");
+    m.setSlotsNeeded(group.size());
+    m.setAcceptedCount(group.size());
+    m.setCostPerPerson(share(total, group.size()));
+    m.setNote("Nhóm ghép đội đặt sân chia tiền (" + group.size() + " người).");
+    m.setBankCode(owner.getBankCode());
+    m.setBankAccountNo(owner.getBankAccountNo());
+    m.setBankAccountName(owner.getBankAccountName());
+    m.setPrivateGroup(true);
+    m.setTeamRequestId(teamRequestId);
+    m.setStatus("OPEN");
+    m.setCreatedAt(now);
+    m.setUpdatedAt(now);
+    matches.saveAndFlush(m);
+    booking.holdForMatch(m, owner);
+    var v = view(m);
+    var due = payBy(v);
+    for (Account a : group) {
+      var p = new PlayMatchMember();
+      p.setMatch(m);
+      p.setAccount(a);
+      p.setOrganizer(a.getId().equals(organizer.getId()));
+      p.setStatus("AWAITING_PAYMENT");
+      p.setCreatedAt(now);
+      p.setDecidedAt(now);
+      p.setPaymentDueAt(due);
+      members.save(p);
+      notify(a, m, (p.isOrganizer() ? "Bạn đã giữ " : displayName(organizer) + " đã giữ ") + describe(v) + " cho nhóm, " + Vnd.format(total) + " chia "
+          + group.size() + " người. Chuyển " + Vnd.format(m.getCostPerPerson()) + " cho chủ sân trước " + due.format(WHEN) + " để chốt sân.");
+    }
+    members.flush();
+    notify(owner, m, "Nhóm ghép đội " + group.size() + " người giữ " + describe(v) + ", mỗi người chuyển " + Vnd.format(m.getCostPerPerson())
+        + " vào tài khoản của bạn. Xác nhận khi người chơi báo chuyển (hoặc bật SePay để tự xác nhận).");
+    return m;
+  }
+
+  /** Kèo nhóm đang hiệu lực (chưa hủy, chưa qua giờ chơi) của một tin ghép đội. */
+  @Transactional(readOnly = true)
+  public Optional<PlayMatch> activeForTeam(long teamRequestId) {
+    return matches.findByTeamRequestIdOrderByIdDesc(teamRequestId).stream()
+        .filter(m -> !"CLOSED".equals(m.getStatus()) && startOf(m).isAfter(booking.now())).findFirst();
+  }
+
+  /** Kèo nhóm gần nhất của tin (kể cả đã hủy hoặc đã chơi), để hiện trên trang tin. */
+  @Transactional(readOnly = true)
+  public Optional<View> latestForTeam(long teamRequestId) {
+    return matches.findByTeamRequestIdOrderByIdDesc(teamRequestId).stream().findFirst().map(this::view);
+  }
+
+  /** Mọi người trong nhóm đã chuyển đủ: báo cả nhóm và chủ sân rằng sân đã chốt. */
+  private void groupPaid(PlayMatch m) {
+    if (!m.isPrivateGroup()) return;
+    var all = members(m);
+    if (all.isEmpty() || !all.stream().allMatch(x -> "ACCEPTED".equals(x.getStatus()))) return;
+    var v = view(m);
+    for (var x : all) notify(x.getAccount(), m, "Cả nhóm đã chuyển đủ tiền. Sân " + describe(v) + " đã chốt cho nhóm, hẹn gặp ở sân!");
+    notify(m.getHost(), m, "Nhóm ghép đội đã chuyển đủ " + Vnd.format(m.getCostPerPerson().multiply(BigDecimal.valueOf(all.size())))
+        + " cho " + describe(v) + ". Sân đã chốt cho nhóm.");
+  }
+
+  /** Chỗ của từng thành viên kèo nhóm; trưởng nhóm thấy mã chuyển khoản của người chưa chuyển để chuyển thay. */
+  @Transactional(readOnly = true)
+  public List<GroupSeat> groupSeats(PlayMatch m, Account viewer) {
+    if (!m.isPrivateGroup()) return List.of();
+    boolean organizer = membership(m, viewer).map(PlayMatchMember::isOrganizer).orElse(false);
+    return members(m).stream().filter(PlayMatchMember::holdsSeat)
+        .map(p -> new GroupSeat(p, organizer && !p.getAccount().getId().equals(viewer.getId()) ? payment(m, p) : null)).toList();
+  }
+
+  /** Trưởng nhóm báo đã chuyển thay phần của một thành viên (chủ sân vẫn xác nhận, hoặc SePay tự xác nhận). */
+  @Transactional
+  public void reportPaymentFor(Long matchId, Long memberId, Account actor) {
+    expireOverdue();
+    var m = lock(matchId);
+    if (!m.isPrivateGroup() || !membership(m, actor).map(PlayMatchMember::isOrganizer).orElse(false))
+      throw new AccessDeniedException("Chỉ trưởng nhóm được chuyển thay.");
+    var p = member(m, memberId);
+    if (!"AWAITING_PAYMENT".equals(p.getStatus())) throw new IllegalArgumentException("Người này không còn khoản cần chuyển.");
+    p.setStatus("PAYMENT_SENT");
+    p.setPaymentReportedAt(booking.now());
+    members.save(p);
+    var v = view(m);
+    notify(m.getHost(), m, displayName(actor) + " báo đã chuyển thay " + Vnd.format(due(m, p)) + " phần của " + displayName(p.getAccount())
+        + " cho " + describe(v) + ". Kiểm tra tài khoản rồi xác nhận.");
+    notify(p.getAccount(), m, displayName(actor) + " đã chuyển thay phần tiền sân của bạn cho " + describe(v) + ".");
+  }
+
+  /**
+   * Trưởng nhóm hủy đặt sân. Chưa chốt (còn người chưa chuyển): ai đã chuyển được hoàn đủ. Đã chốt: hủy trước giờ chơi từ
+   * {@link AppConstants#REFUND_CUTOFF_HOURS} tiếng thì mỗi người được hoàn {@link AppConstants#REFUND_PERCENT}%, muộn hơn thì không hoàn.
+   */
+  @Transactional
+  public void cancelGroup(Long matchId, Account actor) {
+    var m = lock(matchId);
+    if (!m.isPrivateGroup() || !membership(m, actor).map(PlayMatchMember::isOrganizer).orElse(false))
+      throw new AccessDeniedException("Chỉ trưởng nhóm được hủy đặt sân cho nhóm.");
+    if ("CLOSED".equals(m.getStatus())) throw new IllegalArgumentException("Đặt sân này đã hủy.");
+    var v = view(m);
+    if (!v.start().isAfter(booking.now())) throw new IllegalArgumentException("Đã tới giờ chơi, không hủy được nữa.");
+    boolean settled = members(m).stream().filter(PlayMatchMember::holdsSeat).allMatch(x -> "ACCEPTED".equals(x.getStatus()));
+    boolean early = !v.start().isBefore(booking.now().plusHours(AppConstants.REFUND_CUTOFF_HOURS));
+    closeGroup(m, settled ? (early ? "PARTIAL" : "NONE") : "FULL",
+        displayName(actor) + " đã hủy đặt sân " + describe(v) + " của nhóm.");
+  }
+
+  /**
+   * Đóng kèo nhóm, trả lại giờ sân và lập khoản hoàn cho người đã chuyển: FULL hoàn đủ, PARTIAL hoàn
+   * {@link AppConstants#REFUND_PERCENT}%, NONE không hoàn (mất tiền).
+   */
+  private void closeGroup(PlayMatch m, String refund, String why) {
+    m.setStatus("CLOSED");
+    m.setUpdatedAt(booking.now());
+    matches.save(m);
+    booking.releaseMatch(m);
+    var v = view(m);
+    for (var p : members(m)) {
+      if (!p.holdsSeat()) continue;
+      String extra = "";
+      if (p.moneySent()) {
+        if ("NONE".equals(refund)) {
+          p.setForfeited(true);
+          extra = " Hủy sát giờ chơi nên số tiền đã chuyển không được hoàn.";
+        } else {
+          p.setRefundAmount("PARTIAL".equals(refund) ? BookingService.refundFor(due(m, p)) : due(m, p));
+          p.setRefundStatus(Booking.REFUND_WAITING_ACCOUNT);
+          p.setRefundRequestedAt(booking.now());
+          extra = " Bạn được hoàn " + Vnd.format(p.getRefundAmount()) + ": mở trang đặt sân và nhập tài khoản nhận hoàn tiền, chủ sân chuyển trong vòng "
+              + AppConstants.REFUND_DEADLINE_HOURS + " giờ.";
+        }
+        members.save(p);
+      }
+      notify(p.getAccount(), m, why + extra);
+    }
+    notify(m.getHost(), m, why + " Các giờ sân đã được mở lại." + ("NONE".equals(refund) ? "" : " Hoàn tiền cho người đã chuyển khi họ nhập tài khoản."));
+  }
+
+  /** Kèo nhóm chỉ thành viên và chủ sân xem được; kèo thường ai cũng xem được. */
+  @Transactional(readOnly = true)
+  public boolean canView(PlayMatch m, Account a) {
+    return !m.isPrivateGroup() || isHost(m, a) || membership(m, a).isPresent();
+  }
+
   /** Gợi ý kèo mới cho mọi khách: một thông báo dẫn tới trang kèo. */
   private void announce(PlayMatch m) {
     var v = view(m);
@@ -194,6 +379,10 @@ public class PlayMatchService {
       var m = matches.lockById(stale.getMatch().getId()).orElseThrow();
       var p = members.findById(stale.getId()).orElseThrow();
       if (!"AWAITING_PAYMENT".equals(p.getStatus()) || p.getPaymentDueAt().isAfter(booking.now())) continue;
+      if (m.isPrivateGroup()) {
+        if (!"CLOSED".equals(m.getStatus()) && groupOverdue(m, p)) released++;
+        continue;
+      }
       release(m, p);
       p.setStatus("EXPIRED");
       p.setDecidedAt(booking.now());
@@ -204,6 +393,28 @@ public class PlayMatchService {
       released++;
     }
     return released;
+  }
+
+  /**
+   * Kèo nhóm: một người quá hạn chuyển tiền. Lần đầu báo trưởng nhóm còn {@link #GROUP_GRACE_MINUTES} phút để chuyển thay;
+   * hết thời gian đó (hoặc đã tới giờ chơi) thì hủy giữ sân và hoàn đủ cho ai đã chuyển. Trả về true khi đã hủy.
+   */
+  private boolean groupOverdue(PlayMatch m, PlayMatchMember p) {
+    var now = booking.now();
+    var v = view(m);
+    var cutoff = p.getPaymentDueAt().plusMinutes(GROUP_GRACE_MINUTES);
+    if (now.isAfter(cutoff) || !v.start().isAfter(now)) {
+      closeGroup(m, "FULL", "Quá hạn mà " + displayName(p.getAccount()) + " chưa chuyển phần tiền sân nên việc giữ " + describe(v) + " cho nhóm đã bị hủy.");
+      return true;
+    }
+    if (p.getGraceNotifiedAt() == null) {
+      p.setGraceNotifiedAt(now);
+      members.save(p);
+      members(m).stream().filter(PlayMatchMember::isOrganizer).findFirst().ifPresent(o -> notify(o.getAccount(), m,
+          (o.getId().equals(p.getId()) ? "Bạn" : displayName(p.getAccount())) + " chưa chuyển " + Vnd.format(due(m, p)) + " cho " + describe(v) + ". Bạn còn " + GROUP_GRACE_MINUTES
+              + " phút (tới " + cutoff.format(WHEN) + ") để chuyển thay, mã QR có trên trang đặt sân; quá hạn việc giữ sân bị hủy."));
+    }
+    return false;
   }
 
   private void release(PlayMatch m, PlayMatchMember p) {
@@ -241,7 +452,7 @@ public class PlayMatchService {
   public List<Group> groups(Account a) {
     if (a == null) return List.of();
     return matches.involving(a.getId(), PageRequest.of(0, 20)).stream()
-        .filter(m -> canChat(m, a)).map(this::view).filter(v -> !"ENDED".equals(v.state()))
+        .filter(m -> !m.isPrivateGroup() && canChat(m, a)).map(this::view).filter(v -> !"ENDED".equals(v.state()))
         .map(v -> new Group(v.match().getId(), v.title(), v.date() + " · " + v.time(), isHost(v.match(), a), v.stateLabel())).toList();
   }
 
@@ -500,6 +711,7 @@ public class PlayMatchService {
     expireOverdue();
     var m = lock(matchId);
     if (isHost(m, a)) throw new IllegalArgumentException("Bạn là chủ kèo này.");
+    if (m.isPrivateGroup()) throw new IllegalArgumentException("Đây là sân đặt riêng của một nhóm ghép đội, không nhận người ngoài.");
     var v = view(m);
     if (!v.open()) throw new IllegalArgumentException("Kèo không còn nhận người: " + v.stateLabel() + ".");
     if (media && !m.offersMedia()) throw new IllegalArgumentException("Kèo này không có dịch vụ chụp hình / quay video highlight.");
@@ -606,10 +818,12 @@ public class PlayMatchService {
       p.setPaidAt(booking.now());
       members.save(p);
       notify(p.getAccount(), m, "Chủ kèo đã nhận tiền của bạn. Bạn chính thức tham gia kèo " + describe(v) + ".");
+      groupPaid(m);
     } else {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentReportedAt(null);
       p.setPaymentDueAt(payBy(v));
+      p.setGraceNotifiedAt(null);
       members.save(p);
       notify(p.getAccount(), m, "Chủ kèo chưa nhận được tiền cho kèo " + describe(v) + ". Kiểm tra lại giao dịch và báo chuyển trong " + PAY_MINUTES + " phút.");
     }
@@ -646,6 +860,7 @@ public class PlayMatchService {
     members.save(p);
     notify(p.getAccount(), m, "Chủ kèo đã nhận " + Vnd.format(due) + " của bạn. Bạn chính thức tham gia kèo " + describe(v) + ".");
     notify(m.getHost(), m, "Đã tự xác nhận nhận " + Vnd.format(amount) + " của " + who + " cho kèo " + describe(v) + ".");
+    groupPaid(m);
     return AutoPaymentService.Outcome.matched(target, "Đã xác nhận " + who + " vào kèo #" + m.getId() + ".");
   }
 
@@ -736,6 +951,8 @@ public class PlayMatchService {
   public PlayMatchMember leave(Long matchId, Account actor, BookingService.RefundAccount refundTo) {
     expireOverdue();
     var m = lock(matchId);
+    if (m.isPrivateGroup())
+      throw new IllegalArgumentException("Sân đặt chung cho cả nhóm nên không rời riêng được. Không đi được thì báo nhóm; trưởng nhóm có thể hủy đặt sân cho cả nhóm.");
     var p = membership(m, actor).filter(x -> x.holdsSeat() || "PENDING".equals(x.getStatus()))
         .orElseThrow(() -> new IllegalArgumentException("Bạn chưa ở trong kèo này."));
     var v = view(m);

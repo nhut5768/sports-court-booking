@@ -428,6 +428,124 @@ public class TeamService {
     }
   }
 
+  // ---------- nhóm: thành viên, chat nhóm, đặt sân chia tiền ----------
+
+  public static final int MAX_MESSAGE = 1000;
+  /** Nhóm chat còn hiện bấy nhiêu ngày sau ngày chơi. */
+  public static final int CHAT_DAYS_AFTER = 7;
+
+  public record Member(long accountId, String name, boolean author) {}
+
+  /** Thành viên nhóm: chủ tin và những người có lời mời đã đồng ý (mọi lời mời đều có chủ tin ở một đầu). */
+  @Transactional(readOnly = true)
+  public List<Member> members(Request r) {
+    Map<Long, Member> out = new LinkedHashMap<>();
+    out.put(r.authorId(), new Member(r.authorId(), r.authorName(), true));
+    db.query("select a.id,a.name from team_invites i join accounts a on a.id=(case when i.from_id=? then i.to_id else i.from_id end)"
+        + " where i.request_id=? and i.status='ACCEPTED' and a.deleted_at is null order by i.decided_at,i.id",
+        rs -> { out.putIfAbsent(rs.getLong(1), new Member(rs.getLong(1), given(rs.getString(2)), false)); }, r.authorId(), r.id());
+    return new ArrayList<>(out.values());
+  }
+
+  public boolean isMember(Request r, Account a) {
+    return a != null && members(r).stream().anyMatch(x -> x.accountId() == a.getId());
+  }
+
+  /** Nhóm có từ hai người (đã có người đồng ý ghép). */
+  public boolean hasGroup(Request r) { return members(r).size() >= 2; }
+
+  private Request groupOf(long requestId, Account viewer) {
+    Request r = get(requestId);
+    if (!isMember(r, viewer) || !hasGroup(r)) throw new AccessDeniedException("Chỉ thành viên nhóm (chủ tin và người đã đồng ý ghép) mới vào nhóm chat.");
+    return r;
+  }
+
+  /** Nhóm chat ghép đội của người xem, cho khung Chat Sân Nhà; nhóm hết hiện sau ngày chơi {@link #CHAT_DAYS_AFTER} ngày. */
+  @Transactional(readOnly = true)
+  public List<PlayMatchService.Group> chats(Account viewer) {
+    if (viewer == null) return List.of();
+    List<Long> ids = db.queryForList("select distinct r.id from team_requests r join team_invites i on i.request_id=r.id and i.status='ACCEPTED'"
+        + " where (r.author_id=? or i.from_id=? or i.to_id=?) and r.play_date>=? order by r.id desc limit 20", Long.class,
+        viewer.getId(), viewer.getId(), viewer.getId(), Date.valueOf(booking.today().minusDays(CHAT_DAYS_AFTER)));
+    List<PlayMatchService.Group> out = new ArrayList<>();
+    for (Long id : ids) {
+      Request r = get(id);
+      if (!isMember(r, viewer)) continue;
+      String state = matches.latestForTeam(r.id()).filter(v -> !"CLOSED".equals(v.state())).map(PlayMatchService.View::stateLabel)
+          .orElse(members(r).size() + " người");
+      out.add(new PlayMatchService.Group(r.id(), r.kindLabel() + " " + r.sport() + (blank(r.area()) ? "" : " · " + r.area()),
+          r.dateLabel() + " · " + r.timeLabel(), r.authorId() == viewer.getId(), state));
+    }
+    return out;
+  }
+
+  @Transactional(readOnly = true)
+  public List<PlayMatchService.Line> messages(long requestId, Account viewer, long after) {
+    groupOf(requestId, viewer);
+    String sql = "select m.id,a.name,m.sender_id,m.content,m.created_at from team_messages m join accounts a on a.id=m.sender_id where m.request_id=?";
+    List<PlayMatchService.Line> rows = after > 0
+        ? db.query(sql + " and m.id>? order by m.id limit 100", (rs, i) -> line(rs, viewer), requestId, after)
+        : new ArrayList<>(db.query(sql + " order by m.id desc limit 50", (rs, i) -> line(rs, viewer), requestId));
+    if (after <= 0) Collections.reverse(rows);
+    return rows;
+  }
+
+  private static PlayMatchService.Line line(java.sql.ResultSet rs, Account viewer) throws java.sql.SQLException {
+    return new PlayMatchService.Line(rs.getLong(1), given(rs.getString(2)), rs.getLong(3) == viewer.getId(), rs.getString(4),
+        rs.getTimestamp(5).toLocalDateTime().atZone(AppConstants.ZONE).toInstant().toString());
+  }
+
+  @Transactional
+  public PlayMatchService.Line post(long requestId, Account viewer, String content) {
+    Request r = groupOf(requestId, viewer);
+    if (r.date().isBefore(booking.today().minusDays(CHAT_DAYS_AFTER))) throw new IllegalArgumentException("Nhóm chat này đã đóng.");
+    String body = text(content, MAX_MESSAGE, "Tin nhắn");
+    if (body == null) throw new IllegalArgumentException("Tin nhắn trống.");
+    return insertMessage(requestId, viewer, body);
+  }
+
+  private PlayMatchService.Line insertMessage(long requestId, Account sender, String body) {
+    var at = booking.now();
+    var key = new GeneratedKeyHolder();
+    db.update(c -> {
+      PreparedStatement ps = c.prepareStatement("insert into team_messages(request_id,sender_id,content,created_at) values (?,?,?,?)", Statement.RETURN_GENERATED_KEYS);
+      ps.setLong(1, requestId);
+      ps.setLong(2, sender.getId());
+      ps.setString(3, body);
+      ps.setTimestamp(4, Timestamp.valueOf(at));
+      return ps;
+    }, key);
+    return new PlayMatchService.Line(Objects.requireNonNull(key.getKey()).longValue(), given(sender.getName()), true, body,
+        at.atZone(AppConstants.ZONE).toInstant().toString());
+  }
+
+  /** Lượt đặt sân chia tiền gần nhất của nhóm (đang giữ, đã chốt hoặc đã hủy). */
+  @Transactional(readOnly = true)
+  public Optional<PlayMatchService.View> groupBooking(Request r) { return matches.latestForTeam(r.id()); }
+
+  /**
+   * Một thành viên đặt sân cho cả nhóm: giữ sân và chia đều tiền sân cho mọi thành viên, mỗi người chuyển phần mình cho chủ sân
+   * (xem {@link PlayMatchService#createForTeam}). Tin ghép đội đóng lại (không nhận thêm người) và nhóm chat nhận một dòng báo.
+   */
+  @Transactional
+  public long bookForGroup(long requestId, Account viewer, long courtId, int startHour, int hours) {
+    customer(viewer);
+    Request r = groupOf(requestId, viewer);
+    if (r.date().isBefore(booking.today())) throw new IllegalArgumentException("Ngày chơi của tin đã qua.");
+    if (matches.activeForTeam(r.id()).isPresent()) throw new IllegalArgumentException("Nhóm đang có sân giữ hoặc đã chốt; hủy lượt đó trước khi đặt sân khác.");
+    Court c = booking.requireCourt(courtId);
+    if (!r.sport().equals(c.getSport())) throw new IllegalArgumentException("Chọn sân " + r.sport() + " cho đúng môn của nhóm.");
+    if (hours < 1 || hours > PlayMatchService.MAX_HOURS) throw new IllegalArgumentException("Chọn từ 1 đến " + PlayMatchService.MAX_HOURS + " tiếng.");
+    List<Account> group = members(r).stream().map(x -> em.find(Account.class, x.accountId())).filter(Objects::nonNull).toList();
+    Account organizer = em.find(Account.class, viewer.getId());
+    PlayMatch m = matches.createForTeam(organizer, r.id(), group, courtId, r.date(), startHour, startHour + hours);
+    db.update("update team_requests set status='CLOSED' where id=?", r.id());
+    insertMessage(r.id(), organizer, "📅 Mình đã giữ " + c.getName() + " " + r.dateLabel() + " " + startHour + "h–" + (startHour + hours) + "h cho nhóm, "
+        + Vnd.format(m.getTotalAmount()) + " chia " + group.size() + " người = " + Vnd.format(m.getCostPerPerson()) + "/người. Mọi người vào trang đặt sân quét QR chuyển phần mình cho chủ sân trong "
+        + PlayMatchService.PAY_MINUTES + " phút nhé.");
+    return m.getId();
+  }
+
   // ---------- tiện ích ----------
 
   private void notifyAccount(long accountId, String message, String link) {

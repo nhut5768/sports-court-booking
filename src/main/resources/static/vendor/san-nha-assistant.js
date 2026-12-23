@@ -8,7 +8,7 @@
  const nodes=new Map(),outbox=new Map();
  let pendingNatural=null,flowLoadVersion=-1;
  // Kèo giao lưu group chat: mode 'match', polled (no websocket); only customers take part in matches.
- const matchBase=home+'/api/matches/';let matchId=0,matchLatest=0,matchSyncing=false;
+ const matchBase=home+'/api/matches/',teamBase=home+'/api/teams/';let matchId=0,matchLatest=0,matchSyncing=false,groupBase=matchBase;
  // The court page the customer is viewing gives the AI its "sân này"; the backend re-checks the court is public.
  const pageCourtId=()=>{const path=location.pathname.slice(home.length),match=/^\/courts\/(\d{1,18})\/?$/.exec(path);return match?Number(match[1]):null;};
  const csrf=()=>{const token=document.querySelector('meta[name=_csrf]')?.content,header=document.querySelector('meta[name=_csrf_header]')?.content;return token&&header?{[header]:token}:{};};
@@ -223,9 +223,9 @@
   }catch(error){label(error.message);}
  }
  async function inbox(page=0,append=false){if(busy)return;if(!me){mode='picker';loginPrompt();controls();return;}const version=++epoch;mode='picker';listKind='inbox';selected=0;if(!append)clear();peer.textContent=role==='CUSTOMER'?'Nhóm kèo giao lưu và hội thoại riêng với chủ sân.':'Hội thoại riêng giữa khách hàng và chủ sân.';reset.textContent='Hỏi AI';suggestions.hidden=true;controls();
-  try{const groups=role==='CUSTOMER'&&!append?api(matchBase,'chats').catch(()=>({chats:[]})):Promise.resolve({chats:[]});
+  try{const groups=role==='CUSTOMER'&&!append?Promise.all([api(teamBase,'chats').catch(()=>({chats:[]})),api(matchBase,'chats').catch(()=>({chats:[]}))]).then(([t,m])=>({chats:t.chats.map(g=>({...g,base:'team'})).concat(m.chats)})):Promise.resolve({chats:[]});
    const [data,teams]=await Promise.all([api(chatEndpoint,'/conversations?page='+page),groups]);if(version!==epoch)return;log.querySelector('.sn-chat-picker-more')?.remove();
-   if(teams.chats.length){section('Nhóm kèo giao lưu');for(const group of teams.chats){const button=document.createElement('button');button.type='button';button.className='sn-chat-choice sn-chat-match';button.dataset.matchId=group.id;const name=document.createElement('strong');name.textContent=group.title;const about=document.createElement('span');about.textContent=group.when+' · '+(group.host?'Bạn là chủ kèo':'Người chơi')+' · '+group.state;button.append(name,about);button.onclick=()=>chooseMatch(group);log.append(button);}if(data.conversations.length)section('Chủ sân');}
+   if(teams.chats.length){let heading='';for(const group of teams.chats){const want=group.base==='team'?'Nhóm ghép đội':'Nhóm kèo giao lưu';if(want!==heading){section(want);heading=want;}const button=document.createElement('button');button.type='button';button.className='sn-chat-choice sn-chat-match';button.dataset.matchId=group.id;const name=document.createElement('strong');name.textContent=group.title;const about=document.createElement('span');about.textContent=group.when+' · '+(group.base==='team'?(group.host?'Bạn là chủ tin':'Thành viên'):(group.host?'Bạn là chủ kèo':'Người chơi'))+' · '+group.state;button.append(name,about);button.onclick=()=>chooseMatch(group);log.append(button);}if(data.conversations.length)section('Chủ sân');}
    for(const thread of data.conversations){const button=document.createElement('button');button.type='button';button.className='sn-chat-choice';button.dataset.threadId=thread.id;const name=document.createElement('strong');name.textContent=thread.peerName;const about=document.createElement('span');about.textContent=thread.courtName;const badge=document.createElement('span');badge.className='sn-chat-unread';badge.dataset.threadUnread=thread.id;badge.textContent=thread.unread?String(thread.unread):'';badge.hidden=!thread.unread;badge.setAttribute('aria-label',thread.unread+' tin chưa đọc');button.append(name,about,badge);button.onclick=()=>choose(thread.id);log.append(button);}
    if(!data.conversations.length&&!log.querySelector('.sn-chat-match'))plain(role==='CUSTOMER'?'Chưa có hội thoại. Chọn “Nhắn chủ sân”, hoặc tham gia một kèo giao lưu để chat cùng nhóm.':'Chưa có hội thoại. Khách hàng có thể chọn “Nhắn chủ sân” để bắt đầu.');
    if(data.hasMore){const more=document.createElement('button');more.type='button';more.className='sn-chat-picker-more';more.textContent='Xem thêm hội thoại';more.onclick=()=>inbox(page+1,true);log.append(more);}label('');counts();
@@ -238,20 +238,20 @@
   const name=document.createElement('strong');name.className='sn-chat-author';name.textContent=line.mine?'Bạn':line.sender;
   const text=document.createElement('p');text.textContent=line.content;const time=document.createElement('time');time.dateTime=line.sentAt;time.textContent=clock.format(new Date(line.sentAt));
   bubble.append(name,text,time);log.append(bubble);nodes.set('m'+line.id,bubble);}
- async function chooseMatch(group){if(busy)return;const version=++epoch;selected=0;mode='match';matchId=Number(group.id);clear();matchLatest=0;suggestions.hidden=true;reset.textContent='Chọn hội thoại';input.placeholder='Nhắn cả nhóm kèo…';
-  const page=document.createElement('a');page.href=home+'/matches/'+matchId;page.textContent='Mở trang kèo';peer.replaceChildren('Nhóm kèo · '+(group.title||'')+(group.when?' · '+group.when:'')+' · ',page);
+ async function chooseMatch(group){if(busy)return;const version=++epoch;selected=0;mode='match';matchId=Number(group.id);const team=group.base==='team';groupBase=team?teamBase:matchBase;clear();matchLatest=0;suggestions.hidden=true;reset.textContent='Chọn hội thoại';input.placeholder=team?'Nhắn cả nhóm ghép đội…':'Nhắn cả nhóm kèo…';
+  const page=document.createElement('a');page.href=home+(team?'/teammates/':'/matches/')+matchId;page.textContent=team?'Mở trang tin':'Mở trang kèo';peer.replaceChildren((team?'Nhóm ghép đội · ':'Nhóm kèo · ')+(group.title||'')+(group.when?' · '+group.when:'')+' · ',page);
   label('Đang tải nhóm chat…');controls();
-  try{const data=await api(matchBase,matchId+'/messages');if(version!==epoch)return;for(const line of data.messages)renderLine(line);
-   if(!data.messages.length)plain('Nhóm chưa có tin nhắn. Chào mọi người và hẹn giờ gặp nhau nhé. Đừng gửi mật khẩu hay mã OTP.');log.scrollTop=log.scrollHeight;label('');
+  try{const data=await api(groupBase,matchId+'/messages');if(version!==epoch)return;for(const line of data.messages)renderLine(line);
+   if(!data.messages.length)plain(team?'Nhóm chưa có tin nhắn. Chào mọi người, chốt sân và giờ chơi, rồi bấm “Đặt sân này cho nhóm” trên trang tin. Đừng gửi mật khẩu hay mã OTP.':'Nhóm chưa có tin nhắn. Chào mọi người và hẹn giờ gặp nhau nhé. Đừng gửi mật khẩu hay mã OTP.');log.scrollTop=log.scrollHeight;label('');
   }catch(error){if(version===epoch)label(error.message);}controls();
  }
  async function syncMatch(){if(mode!=='match'||matchSyncing)return;matchSyncing=true;const id=matchId,version=epoch;
-  try{const data=await api(matchBase,id+'/messages?after='+matchLatest);if(version!==epoch)return;const follow=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+  try{const data=await api(groupBase,id+'/messages?after='+matchLatest);if(version!==epoch)return;const follow=log.scrollHeight-log.scrollTop-log.clientHeight<40;
    if(data.messages.length)log.querySelector('.sn-chat-bot:only-child')?.remove();for(const line of data.messages)renderLine(line);if(follow)log.scrollTop=log.scrollHeight;
   }catch(error){if(version===epoch)label(error.message);}finally{matchSyncing=false;}
  }
  async function sendMatch(text){if(busy)return;const id=matchId,version=epoch;busy=true;controls();label('Đang gửi…');
-  try{const line=await api(matchBase,id+'/messages',{method:'POST',body:JSON.stringify({content:text})});if(version!==epoch)return;
+  try{const line=await api(groupBase,id+'/messages',{method:'POST',body:JSON.stringify({content:text})});if(version!==epoch)return;
    input.value='';log.querySelector('.sn-chat-bot:only-child')?.remove();renderLine(line);log.scrollTop=log.scrollHeight;label('');
   }catch(error){if(version===epoch)label('Gửi thất bại: '+error.message);}finally{busy=false;controls();}
  }
@@ -308,7 +308,7 @@ launch.onclick=()=>panel.hidden?open():hide();root.querySelector('.sn-chat-close
  document.querySelectorAll('[data-open-chat],[data-open-ai]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();open();if(button.hasAttribute('data-open-ai'))setGeneral();else if(button.hasAttribute('data-open-chat'))inbox();}));
  const recovery=setInterval(()=>{if(!panel.hidden&&!document.hidden){if(selected)sync();counts();}},10000);
  const matchPoll=setInterval(()=>{if(mode==='match'&&!panel.hidden&&!document.hidden)syncMatch();},5000);
- document.querySelectorAll('[data-open-match-chat]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();if(busy)return;panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();chooseMatch({id:button.dataset.openMatchChat,title:button.dataset.matchTitle,when:button.dataset.matchWhen});}));
+ document.querySelectorAll('[data-open-match-chat]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();if(busy)return;panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();chooseMatch({id:button.dataset.openMatchChat,title:button.dataset.matchTitle,when:button.dataset.matchWhen,base:button.dataset.chatBase});}));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&mode==='match')syncMatch();if(!document.hidden&&!panel.hidden&&selected)sync();});window.addEventListener('pagehide',()=>{clearInterval(recovery);clearInterval(matchPoll);});
  restoreTranscript();new MutationObserver(saveTranscript).observe(log,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
  document.querySelectorAll('form[action$="/logout"]').forEach(f=>f.addEventListener('submit',forgetTranscripts));

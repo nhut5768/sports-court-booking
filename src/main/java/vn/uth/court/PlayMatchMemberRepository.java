@@ -11,6 +11,7 @@ public interface PlayMatchMemberRepository extends JpaRepository<PlayMatchMember
   List<PlayMatchMember> findByMatchIdOrderByCreatedAtAsc(Long matchId);
   Optional<PlayMatchMember> findByMatchIdAndAccountId(Long matchId, Long accountId);
   List<PlayMatchMember> findByStatusAndPaymentDueAtBefore(String status, java.time.LocalDateTime now);
+  long countByMatchIdAndStatus(Long matchId, String status);
 
   /** Khoản hoàn tiền của người chơi trong kèo do chủ kèo này mở, hạn gần nhất trước. */
   @Query("select p from PlayMatchMember p join fetch p.match m where m.host.id = :hostId and p.refundStatus in :states order by p.refundDueAt asc, p.id asc")

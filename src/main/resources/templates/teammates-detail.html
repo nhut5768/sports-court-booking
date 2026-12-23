@@ -28,6 +28,20 @@
     </form>
   </section>
 
+  <section class="surface teammates-group" th:if="${group}" id="group" aria-labelledby="group-title">
+    <h2 id="group-title" th:text="|Nhóm của bạn · ${#lists.size(groupMembers)} người|"></h2>
+    <p class="teammates-reasons"><span th:each="gm : ${groupMembers}" th:text="${gm.author()} ? |${gm.name()} (người đăng)| : ${gm.name()}"></span></p>
+    <p><button type="button" class="btn btn-primary btn-sm" th:data-open-match-chat="${r.id}" th:data-match-title="|${r.kindLabel()} · ${r.sport}|" th:data-match-when="|${r.dateLabel()} · ${r.timeLabel()}|" data-chat-base="team">💬 Mở nhóm chat</button></p>
+    <div class="teammates-booked" th:if="${booked != null}">
+      <span>
+        <strong th:text="|${booked.title()} · ${booked.date()} · ${booked.time()}|"></strong>
+        <span class="teammates-status" th:text="${booked.stateLabel()}"></span>
+      </span>
+      <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${booked.match().id})}">Trang đặt sân và chuyển tiền →</a>
+    </div>
+    <p class="muted small mb-0" th:if="${canBook}" th:text="|Thống nhất sân và giờ trong nhóm chat rồi bấm “Đặt sân này cho nhóm” ở mục Sân còn trống. Sân được giữ cho nhóm, tiền sân chia đều cho ${#lists.size(groupMembers)} người; mỗi người quét QR chuyển phần mình cho chủ sân trong ${payMinutes} phút (chủ sân bật SePay thì tự xác nhận, không thì chủ sân bấm đã nhận). Ai quá hạn thì người đặt có thêm ${graceMinutes} phút để chuyển thay; vẫn thiếu thì sân được trả lại và ai đã chuyển được hoàn đủ.|"></p>
+  </section>
+
   <section class="surface" th:if="${!#lists.isEmpty(invites)}" aria-labelledby="invites-title">
     <h2 id="invites-title" th:text="${author ? 'Lời mời và lời xin ghép' : 'Lời mời của bạn'}"></h2>
     <ul class="teammates-list">
@@ -44,7 +58,7 @@
         </span>
       </li>
     </ul>
-    <p class="muted small mb-0">Khi lời mời được đồng ý, hai bên thấy số điện thoại của nhau để hẹn giờ, chọn sân. Sau ngày chơi, hãy đánh giá nhau ở trang Ghép đội.</p>
+    <p class="muted small mb-0">Khi lời mời được đồng ý, hai bên thấy số điện thoại của nhau và vào chung nhóm chat để hẹn giờ, chọn sân. Sau ngày chơi, hãy đánh giá nhau ở trang Ghép đội.</p>
   </section>
 
   <section class="surface" th:if="${players != null}" aria-labelledby="players-title">
@@ -69,8 +83,8 @@
     </ul>
   </section>
 
-  <div class="teammates-suggest-grid" th:if="${open}">
-    <section class="surface" aria-labelledby="related-title">
+  <div class="teammates-suggest-grid" th:if="${open or canBook}">
+    <section class="surface" th:if="${open}" aria-labelledby="related-title">
       <h2 id="related-title" th:text="${r.kind == 'OPPONENT' ? 'Đội khác đang tìm đối thủ' : 'Nhóm khác đang tìm người'}"></h2>
       <p class="muted small" th:if="${#lists.isEmpty(related)}">Chưa có tin nào cùng môn, cùng ngày.</p>
       <ul class="teammates-list" th:unless="${#lists.isEmpty(related)}">
@@ -80,7 +94,7 @@
         </li>
       </ul>
     </section>
-    <section class="surface" aria-labelledby="kèo-title">
+    <section class="surface" th:if="${open}" aria-labelledby="kèo-title">
       <h2 id="kèo-title">Kèo giao lưu đang mở</h2>
       <p class="muted small" th:if="${#lists.isEmpty(matches)}">Chưa có kèo cùng môn, cùng ngày và buổi.</p>
       <ul class="teammates-list" th:unless="${#lists.isEmpty(matches)}">
@@ -97,6 +111,13 @@
         <li th:each="c : ${courts}">
           <a th:href="@{/courts/{id}(id=${c.courtId}, date=${r.date})} + '#slots'" th:text="|${c.name} · ${c.area}|"></a>
           <small class="muted" th:text="${#strings.listJoin(c.hours, ', ')}"></small>
+          <form th:if="${canBook}" class="teammates-book" th:action="@{/teammates/{id}/book(id=${r.id})}" method="post"
+                onsubmit="return confirm('Giữ sân này cho cả nhóm? Mỗi người sẽ có thời hạn chuyển phần tiền sân cho chủ sân.');">
+            <input type="hidden" name="court" th:value="${c.courtId}">
+            <select name="startHour" aria-label="Giờ bắt đầu"><option th:each="h : ${c.hours}" th:value="${#strings.substringBefore(h, ':')}" th:text="|Từ ${h}|"></option></select>
+            <select name="hours" aria-label="Số giờ chơi"><option th:each="n : ${#numbers.sequence(1, maxHours)}" th:value="${n}" th:text="|${n} tiếng|"></option></select>
+            <button class="btn btn-primary btn-sm" type="submit">Đặt sân này cho nhóm</button>
+          </form>
         </li>
       </ul>
     </section>

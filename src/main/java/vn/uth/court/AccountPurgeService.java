@@ -26,7 +26,7 @@ public class AccountPurgeService {
   Map.entry("community_reports","Báo cáo nội dung cộng đồng"),
   Map.entry("slot_watches","Khung giờ đang chờ báo trống"),Map.entry("freed_slots","Lịch sử khung giờ vừa trống của sân"),
   Map.entry("player_profiles","Hồ sơ người chơi"),Map.entry("team_requests","Tin ghép đội"),
-  Map.entry("team_invites","Lời mời ghép đội"),Map.entry("player_ratings","Đánh giá người chơi"));
+  Map.entry("team_invites","Lời mời ghép đội"),Map.entry("team_messages","Tin nhắn nhóm ghép đội"),Map.entry("player_ratings","Đánh giá người chơi"));
  private final JdbcTemplate db;
  private final NamedParameterJdbcTemplate named;
  private final AccountSessions sessions;
@@ -60,6 +60,7 @@ public class AccountPurgeService {
  private static final String INVITES="select id from team_invites where from_id=:id or to_id=:id or request_id in ("+REQUESTS+")";
  private static final List<Scope> SCOPE=List.of(
   scope("player_ratings","rater_id=:id or rated_id=:id or invite_id in ("+INVITES+") or match_id in ("+MATCHES+")"),
+  scope("team_messages","sender_id=:id or request_id in ("+REQUESTS+")"),
   scope("team_invites","id in ("+INVITES+")"),
   scope("team_requests","author_id=:id"),
   scope("player_profiles","account_id=:id"),

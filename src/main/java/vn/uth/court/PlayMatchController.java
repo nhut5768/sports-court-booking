@@ -76,6 +76,8 @@ public class PlayMatchController {
     service.expireOverdue();
     var match = service.get(id);
     var viewer = viewer(p);
+    // Kèo riêng của nhóm ghép đội: chỉ thành viên nhóm và chủ sân xem được.
+    if (!service.canView(match, viewer)) throw new NotFoundException("Không tìm thấy kèo.");
     boolean host = service.isHost(match, viewer);
     var members = service.members(match);
     var view = service.view(match);
@@ -123,7 +125,11 @@ public class PlayMatchController {
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
     m.addAttribute("cancelHours", PlayMatchService.cutoffHours(match));
     m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
-    m.addAttribute("canChat", service.canChat(match, viewer));
+    m.addAttribute("canChat", service.canChat(match, viewer) && !match.isPrivateGroup());
+    m.addAttribute("groupSeats", service.groupSeats(match, viewer));
+    m.addAttribute("organizer", membership != null && membership.isOrganizer());
+    m.addAttribute("graceMinutes", PlayMatchService.GROUP_GRACE_MINUTES);
+    m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
     m.addAttribute("signedIn", viewer != null);
     return "match-detail";
   }
@@ -264,6 +270,18 @@ public class PlayMatchController {
       @RequestParam(required = false) String refundAccountNo, @RequestParam(required = false) String refundAccountName) {
     return act(id, r, "Đã gửi yêu cầu hoàn phí quay/chụp. Chủ sân hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ.",
         () -> service.claimMediaRefund(id, viewer(p), BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName)));
+  }
+
+  /** Kèo nhóm: trưởng nhóm báo đã chuyển thay phần của một thành viên. */
+  @PostMapping("/matches/{id}/members/{memberId}/pay-for")
+  String payFor(@PathVariable Long id, @PathVariable Long memberId, Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã báo chuyển thay. Chủ sân kiểm tra tài khoản rồi xác nhận.", () -> service.reportPaymentFor(id, memberId, viewer(p)));
+  }
+
+  /** Kèo nhóm: trưởng nhóm hủy đặt sân cho cả nhóm. */
+  @PostMapping("/matches/{id}/cancel-group")
+  String cancelGroup(@PathVariable Long id, Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã hủy đặt sân và báo cả nhóm.", () -> service.cancelGroup(id, viewer(p)));
   }
 
   @PostMapping("/matches/{id}/close")

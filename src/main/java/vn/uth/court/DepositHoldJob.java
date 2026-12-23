@@ -14,9 +14,11 @@ public class DepositHoldJob {
   private static final Logger log = LoggerFactory.getLogger(DepositHoldJob.class);
 
   private final BookingService bookings;
+  private final PlayMatchService matches;
 
-  public DepositHoldJob(BookingService bookings) {
+  public DepositHoldJob(BookingService bookings, PlayMatchService matches) {
     this.bookings = bookings;
+    this.matches = matches;
   }
 
   @Scheduled(fixedDelay = 5_000, initialDelay = 5_000)
@@ -24,6 +26,15 @@ public class DepositHoldJob {
     int count = bookings.expireHolds();
     if (count > 0) {
       log.info("Đã tự hủy {} đơn quá hạn chuyển cọc", count);
+    }
+  }
+
+  /** Mỗi 30 giây trả lại chỗ kèo quá hạn chuyển tiền và hủy giữ sân của nhóm ghép đội quá hạn (trước đây chỉ chạy khi có người mở trang kèo). */
+  @Scheduled(fixedDelay = 30_000, initialDelay = 15_000)
+  void expireMatchSeats() {
+    int count = matches.expireOverdue();
+    if (count > 0) {
+      log.info("Đã xử lý {} chỗ kèo quá hạn chuyển tiền", count);
     }
   }
 }

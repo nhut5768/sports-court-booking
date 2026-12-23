@@ -97,3 +97,16 @@ class PlayerRatingRow {
   @Column(nullable = false) boolean positive;
   @Column(nullable = false) LocalDateTime createdAt;
 }
+
+/** Tin nhắn trong nhóm ghép đội (V39__nhom_ghep_doi_chat_dat_san.sql). */
+@Entity
+@Table(name = "team_messages", indexes = @Index(name = "ix_team_message", columnList = "request_id,id"))
+class TeamMessageRow {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
+  @ManyToOne(optional = false, fetch = FetchType.LAZY) @JoinColumn(name = "request_id", nullable = false)
+  @OnDelete(action = OnDeleteAction.CASCADE) TeamRequestRow request;
+  @ManyToOne(optional = false, fetch = FetchType.LAZY) @JoinColumn(name = "sender_id", nullable = false)
+  @OnDelete(action = OnDeleteAction.CASCADE) Account sender;
+  @Column(nullable = false, length = 1000) String content;
+  @Column(nullable = false) LocalDateTime createdAt;
+}

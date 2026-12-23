@@ -21,6 +21,8 @@ Tính năng cho khách đã đặt sân mở **kèo** để tìm thêm người 
    - Chủ kèo đóng kèo thì mọi người đang chờ duyệt hoặc đã tham gia nhận thông báo. Chủ kèo có thể mở lại kèo đó.
    - Kèo tự kết thúc khi đơn sân bị hủy hoặc tới giờ chơi.
 
+> **Kèo riêng của nhóm ghép đội.** Nhóm ghép đội đặt sân chia tiền bằng một kèo riêng (`private_group`). Kèo riêng dùng cùng luồng QR, SePay, chủ sân xác nhận và hoàn tiền như kèo của chủ sân. Nó không hiện công khai và không nhận người ngoài. Xem `docs/GHEP_DOI.md`.
+
 ## Chống bùng kèo: chuyển trước phần chi phí
 
 Bật khi kèo có chi phí > 0 **và** chủ kèo điền tài khoản ngân hàng (ngân hàng trong danh sách, 6–19 chữ số, tên không dấu viết hoa). Không điền thì kèo chạy như cũ: được nhận là vào kèo luôn, tiền trả tại sân.
