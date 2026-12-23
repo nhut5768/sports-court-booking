@@ -78,6 +78,7 @@ class TeamInviteRow {
   @ManyToOne(optional = false, fetch = FetchType.LAZY) @JoinColumn(name = "to_id", nullable = false) Account to;
   @Column(nullable = false, length = 10) String status;
   @Column(length = 200) String message;
+  @Column(name = "team_players") Integer teamPlayers;
   @Column(nullable = false) LocalDateTime createdAt;
   LocalDateTime decidedAt;
 }

@@ -1,29 +1,48 @@
 # Kèo giao lưu
 
-Tính năng cho khách đã đặt sân mở **kèo** để tìm thêm người chơi cùng. Người khác xin tham gia, chủ kèo duyệt, rồi cả nhóm hẹn giờ trong chat riêng của kèo.
+**Chỉ chủ sân mở được kèo**, trên sân của mình, ở trang `/owner/matches`. Khách không mở kèo mới. Có hai đường để khách vào kèo: vào kèo của chủ sân, hoặc ghép đội rồi đặt sân chia tiền. Đường thứ hai tạo một kèo riêng, chủ kèo vẫn là chủ sân (xem `docs/GHEP_DOI.md`). Kèo do khách mở từ đơn đặt sân là luồng cũ. Code chỉ giữ để xử lý những kèo tạo từ trước.
+
+Trang `/matches` có hai tab:
+
+| Tab | Gồm | Ai vào |
+|---|---|---|
+| **Ghép người** | Kèo ghép người của chủ sân | Từng người, có thể dẫn thêm người đi cùng |
+| **Kèo đấu đội** | Kèo đấu đội của chủ sân, và tin set kèo của các đội chưa có sân | Đội trưởng, một chỗ cho cả đội |
 
 ## Luồng sử dụng
 
-1. **Mở kèo:** chỉ mở được từ một đơn đã **báo chuyển cọc** (`DEPOSIT_SENT`) hoặc **đã xác nhận** (`CONFIRMED`), và giờ chơi chưa bắt đầu.
-   - Vào trang đơn `/bookings/{id}`, bấm **Mở kèo giao lưu**.
-   - Điền trình độ, số người cần thêm (1–20), chi phí dự kiến mỗi người và ghi chú.
-   - Tùy chọn: điền tài khoản ngân hàng của chủ kèo để bật **giữ chỗ bằng chuyển khoản trước** (xem mục "Chống bùng kèo").
-   - Chi phí gợi ý = tiền sân ÷ (số người cần thêm + 1), làm tròn lên tới 1.000đ. Chủ kèo sửa được, trong khoảng 0 đến tổng tiền sân.
-   - Đơn nhiều giờ liền nhau chỉ có một kèo, gắn vào giờ đầu tiên.
-2. **Tìm kèo:** trang `/matches` công khai, ai cũng xem được. Lọc theo môn, khu vực, ngày và trình độ (kèo "Mọi trình độ" luôn hiện). Trang chỉ liệt kê kèo còn mở, còn chỗ, đơn sân còn hiệu lực và chưa tới giờ chơi.
-3. **Xin tham gia:** khách đã đăng nhập, đã xác thực email, gửi yêu cầu kèm lời nhắn tùy chọn. Chủ kèo nhận thông báo.
-4. **Duyệt:** chủ kèo bấm **Nhận** hoặc **Từ chối**, người xin nhận thông báo kết quả.
-   - Khi đủ người, kèo hiện "Đã đủ người" và rời khỏi danh sách.
-   - Người bị từ chối không xin lại được. Người tự rời kèo thì xin lại được.
-5. **Chat nhóm:** chỉ chủ kèo và người đang giữ chỗ (đã được nhận, kể cả đang chờ chuyển tiền) mới thấy và nhắn được. Nhóm chat nằm trong khung **Chat Sân Nhà → Hội thoại** (mục "Nhóm kèo giao lưu"), hoặc bấm **Mở nhóm chat** trên trang kèo. Khung chat tự lấy tin mới mỗi 5 giây (`GET /api/matches/chats` liệt kê nhóm, `/api/matches/{id}/messages` đọc/gửi tin).
-6. **Rời hoặc đóng kèo:**
-   - Người chơi rời kèo thì chỗ được trả lại và chủ kèo nhận thông báo.
-   - Chủ kèo đóng kèo thì mọi người đang chờ duyệt hoặc đã tham gia nhận thông báo. Chủ kèo có thể mở lại kèo đó.
-   - Kèo tự kết thúc khi đơn sân bị hủy hoặc tới giờ chơi.
+1. **Mở kèo.** Chủ sân chọn loại kèo (Ghép người hoặc Đấu đội), sân, ngày, khung giờ (tối đa 6 tiếng), số người, trình độ, có nhận quay chụp hay không, và ghi chú. Các giờ được giữ như lịch khóa nên khách khác không đặt trùng. Mọi khách nhận thông báo gợi ý.
+   - **Ghép người:** tiền sân chia đều cho số người (từ 2 đến 20), làm tròn lên nghìn đồng.
+   - **Đấu đội:** số người nhập là số người mỗi đội (từ 1 đến 20). Kèo luôn có 2 chỗ, mỗi chỗ là một đội, và tiền sân chia đôi.
+2. **Tìm kèo.** Trang `/matches` công khai. Lọc theo môn, khu vực, ngày, buổi, trình độ, số tiền tối đa và từ khóa. Trang chỉ liệt kê kèo còn mở, còn chỗ và chưa tới giờ chơi.
+3. **Giữ chỗ.** Khách đã đăng nhập bấm vào kèo.
+   - Kèo ghép người: chọn số người đi cùng (tối đa 5).
+   - Kèo đấu đội: đội trưởng nhập tên đội (không bắt buộc) và số người của đội. Kèo đấu đội không có người đi cùng.
 
-> **Kèo riêng của nhóm ghép đội.** Nhóm ghép đội đặt sân chia tiền bằng một kèo riêng (`private_group`). Kèo riêng dùng cùng luồng QR, SePay, chủ sân xác nhận và hoàn tiền như kèo của chủ sân. Nó không hiện công khai và không nhận người ngoài. Xem `docs/GHEP_DOI.md`.
+   Giữ chỗ xong, khách có 30 phút để chuyển phần tiền vào tài khoản của chủ sân (xem bảng bên dưới).
+4. **Đủ người.** Khi mọi chỗ đều đã trả tiền, kèo hiện "Đã đủ người" (hoặc "Đã đủ 2 đội") và rời khỏi danh sách. Ở kèo đấu đội, hai đội trưởng và chủ sân được báo tên hai đội.
+5. **Chat nhóm.** Chỉ chủ kèo và người đang giữ chỗ mới thấy và nhắn được. Nhóm chat nằm trong khung **Chat Sân Nhà → Hội thoại** (mục "Nhóm kèo giao lưu"), hoặc bấm **Mở nhóm chat** trên trang kèo. Khung chat tự lấy tin mới mỗi 5 giây (`GET /api/matches/chats` liệt kê nhóm, `/api/matches/{id}/messages` đọc và gửi tin).
+6. **Rời kèo hoặc đóng kèo.**
+   - Rời từ 3 tiếng trước giờ chơi trở lên: được hoàn 90%. Rời sát giờ hơn: không hoàn. Chỗ được trả lại cho kèo.
+   - Chủ sân đóng kèo: hoàn 100% cho người đã chuyển, giờ sân mở lại cho khách đặt.
+
+> **Kèo riêng của nhóm ghép đội.** Nhóm ghép đội, gồm cả hai đội trưởng của một tin set kèo, đặt sân chia tiền bằng một kèo riêng (`private_group`). Kèo riêng dùng cùng luồng QR, SePay, chủ sân xác nhận và hoàn tiền như kèo của chủ sân. Nó không hiện công khai và không nhận người ngoài. Xem `docs/GHEP_DOI.md`.
+
+## Kèo đấu đội
+
+| | Kèo ghép người | Kèo đấu đội |
+|---|---|---|
+| Số chỗ | Số người chủ sân nhập | 2 chỗ, mỗi chỗ một đội (`team_match`, `team_size`) |
+| Người giữ chỗ | Từng người, kèm người đi cùng | Đội trưởng, khai `team_name` và `team_players` |
+| Tiền mỗi chỗ | Tiền sân ÷ số người | Tiền sân ÷ 2 |
+| Quay chụp highlight | Một lần cho người đó và người đi cùng | Một lần cho cả đội |
+| Thu tiền thành viên | Không có | Việc nội bộ của đội, Sân Nhà không can thiệp |
+
+Thanh toán, xác nhận (SePay hoặc chủ sân xác nhận tay), rời kèo, đóng kèo và hoàn tiền của kèo đấu đội giống kèo ghép người.
 
 ## Chống bùng kèo: chuyển trước phần chi phí
+
+Kèo của chủ sân luôn thu trước vào tài khoản của chủ sân. Bảng dưới mô tả cả luồng cũ của kèo do khách mở, trong đó chủ kèo phải bấm Nhận trước.
 
 Bật khi kèo có chi phí > 0 **và** chủ kèo điền tài khoản ngân hàng (ngân hàng trong danh sách, 6–19 chữ số, tên không dấu viết hoa). Không điền thì kèo chạy như cũ: được nhận là vào kèo luôn, tiền trả tại sân.
 
@@ -42,7 +61,7 @@ Hoàn tiền (chủ kèo tự chuyển trả, rồi bấm **Đã hoàn tiền** 
 - Chủ kèo **đóng kèo** hoặc **đơn sân bị hủy** → hoàn cho mọi người đã chuyển.
 - Khi còn khoản chưa hoàn, người đó không xin lại kèo được cho tới khi chủ kèo bấm Đã hoàn tiền.
 
-Việc hết hạn được xử lý mỗi lần có người mở danh sách/trang kèo hoặc thao tác trên kèo, nên không cần job chạy nền.
+Việc hết hạn được xử lý mỗi lần có người mở danh sách hay trang kèo, và `DepositHoldJob` còn kiểm tra mỗi 30 giây.
 
 ## Dịch vụ chụp hình / quay video highlight
 

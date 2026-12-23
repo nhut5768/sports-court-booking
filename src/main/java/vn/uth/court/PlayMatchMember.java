@@ -31,6 +31,9 @@ public class PlayMatchMember {
   @Column(length = 500) private String mediaLink;
   /** Kèo nhóm: người bấm đặt sân (trưởng nhóm), được chuyển thay phần còn thiếu và hủy đặt sân. */
   @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean organizer;
+  /** Kèo đấu đội: tên đội (không bắt buộc) và số người đội trưởng khai. */
+  @Column(length = 60) private String teamName;
+  private Integer teamPlayers;
   /** Kèo nhóm: lúc đã báo trưởng nhóm rằng người này quá hạn chuyển tiền. */
   private LocalDateTime graceNotifiedAt;
   private LocalDateTime mediaSentAt;
@@ -54,6 +57,15 @@ public class PlayMatchMember {
   public void setGuests(int v) { guests = v; }
   public boolean isMediaService() { return mediaService; }
   public void setMediaService(boolean v) { mediaService = v; }
+  public String getTeamName() { return teamName; }
+  public void setTeamName(String v) { teamName = v; }
+  public Integer getTeamPlayers() { return teamPlayers; }
+  public void setTeamPlayers(Integer v) { teamPlayers = v; }
+  /** "FC Bình · 5 người (đội trưởng Bình)". */
+  public String teamLabel() {
+    String name = teamName != null ? teamName : "Đội của " + displayName();
+    return name + (teamPlayers != null ? " · " + teamPlayers + " người" : "") + (teamName != null ? " (đội trưởng " + displayName() + ")" : "");
+  }
   public boolean isOrganizer() { return organizer; }
   public void setOrganizer(boolean v) { organizer = v; }
   public LocalDateTime getGraceNotifiedAt() { return graceNotifiedAt; }
@@ -66,7 +78,10 @@ public class PlayMatchMember {
   /** Số chỗ người chơi này chiếm: bản thân cộng người đi cùng. */
   public int seats() { return 1 + guests; }
   /** Tên kèm số người đi cùng, ví dụ "Bình +2". */
-  public String partyLabel() { return guests == 0 ? displayName() : displayName() + " +" + guests; }
+  public String partyLabel() {
+    if (teamPlayers != null) return teamLabel();
+    return guests == 0 ? displayName() : displayName() + " +" + guests;
+  }
 
   /** Nhãn trạng thái hoàn tiền, như đơn đặt sân. */
   public static String refundStatusLabel(String state, boolean overdue) {

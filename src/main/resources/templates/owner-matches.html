@@ -11,6 +11,7 @@
 <li>Bạn chọn sân, ngày, khung giờ và số người. Các giờ này được giữ như lịch khóa nên khách khác không đặt trùng.</li>
 <li>Mọi khách trên Sân Nhà nhận thông báo gợi ý để vào tham gia.</li>
 <li th:text="|Người chơi giữ chỗ rồi chuyển phần tiền sân của mình (cả người đi cùng) vào tài khoản nhận tiền của bạn trong ${payMinutes} phút. Bạn bấm “Đã nhận tiền” trên trang kèo là họ vào kèo.|"></li>
+<li><strong>Kèo đấu đội:</strong> kèo có 2 chỗ, mỗi chỗ là một đội. Đội trưởng nhận chỗ cho đội, khai số người và chuyển nửa tiền sân; đủ 2 đội là kèo chốt.</li>
 <li th:text="|Người rời kèo trước giờ chơi từ ${cutoffHours} tiếng được hoàn ${refundPercent}%; bạn đóng kèo thì hoàn toàn bộ cho người đã chuyển. Khoản hoàn hiện ở mục Hoàn tiền cho khách.|"></li>
 </ol></details>
 <a th:href="@{/matches}">Xem trang kèo của khách</a> · <a th:href="@{/owner(view='calendar')}">Lịch đặt</a></section>
@@ -19,6 +20,11 @@
 <p th:unless="${bankReady}" class="alert alert-warning">Bạn chưa có tài khoản nhận tiền. <a th:href="@{/account}">Cập nhật trong Cài đặt</a> trước khi mở kèo, vì người chơi chuyển phần tiền sân vào tài khoản này.</p>
 <p th:if="${#lists.isEmpty(courts)}" class="alert alert-warning">Bạn chưa có sân con nào đang nhận đặt. <a th:href="@{/owner/venues}">Thêm hoặc mở lại sân</a>.</p>
 <form th:if="${bankReady and !#lists.isEmpty(courts)}" class="match-form" method="post" th:action="@{/owner/matches}">
+  <fieldset class="match-type">
+    <legend>Loại kèo</legend>
+    <label class="match-check"><input type="radio" name="type" value="PLAYERS" checked> <span><strong>Ghép người</strong> <small class="muted">từng người vào lấp chỗ, tiền sân chia theo đầu người</small></span></label>
+    <label class="match-check"><input type="radio" name="type" value="TEAMS"> <span><strong>Đấu đội</strong> <small class="muted">2 đội gặp nhau, mỗi đội trưởng chuyển nửa tiền sân</small></span></label>
+  </fieldset>
   <label>Sân
     <select name="court" required><option th:each="c : ${courts}" th:value="${c.id}" th:text="|${c.venueName()} · ${c.name} (${c.sport}, ${c.openHour}h–${c.closeHour}h)|"></option></select>
   </label>
@@ -34,9 +40,9 @@
     </label>
   </div>
   <small class="muted" th:text="|Khung giờ liền nhau, tối đa ${maxHours} tiếng, trong giờ mở cửa và còn trống.|"></small>
-  <label>Số người chơi
-    <input type="number" name="players" th:min="${minPlayers}" th:max="${maxPlayers}" value="4" required>
-    <small class="muted">Tiền sân chia đều cho số người này, làm tròn lên nghìn đồng. Chưa đủ người thì phần còn thiếu do bạn chịu.</small>
+  <label>Số người chơi (kèo đấu đội: số người mỗi đội)
+    <input type="number" name="players" min="1" th:max="${maxPlayers}" value="4" required>
+    <small class="muted" th:text="|Kèo ghép người: từ ${minPlayers} người, tiền sân chia đều cho số người này, làm tròn lên nghìn đồng; chưa đủ người thì phần còn thiếu do bạn chịu. Kèo đấu đội: tiền sân chia đôi cho 2 đội.|"></small>
   </label>
   <label>Trình độ
     <select name="level"><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}"></option></select>
@@ -55,7 +61,7 @@
 <section class="admin-card"><h2>Kèo của bạn</h2>
 <div class="table-responsive"><table class="table"><thead><tr><th>Sân</th><th>Thời gian</th><th>Người chơi</th><th>Mỗi người</th><th>Trạng thái</th><th></th></tr></thead><tbody>
 <tr th:each="v : ${matches}"><td th:text="${v.title()}"></td><td th:text="|${v.date} · ${v.time}|"></td>
-<td th:text="|${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td><span th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)}"></span>
+<td th:text="${v.match.teamMatch} ? |${v.match.acceptedCount} / ${v.match.slotsNeeded} đội (${v.match.teamSize} người/đội)| : |${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td><span th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)} + (${v.match.teamMatch} ? '/đội' : '')"></span>
 <small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight</small></td>
 <td><span th:text="${v.stateLabel}"></span><span th:if="${mediaToSend.containsKey(v.match.id)}" class="match-media d-block mt-1" th:text="|📷 ${mediaToSend.get(v.match.id)} người chờ video/ảnh|"></span></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
 <tr th:if="${#lists.isEmpty(matches)}"><td colspan="6">Bạn chưa mở kèo nào.</td></tr></tbody></table></div></section>

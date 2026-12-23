@@ -34,6 +34,8 @@ public class PlayMatchService {
   public static final int MEDIA_DELIVERY_HOURS = 48;
   /** Kèo nhóm: thêm bấy nhiêu phút sau hạn chuyển tiền của một người để trưởng nhóm chuyển thay, rồi mới hủy giữ sân. */
   public static final int GROUP_GRACE_MINUTES = 15;
+  /** Kèo đấu đội: luôn 2 chỗ, mỗi chỗ một đội; số người mỗi đội từ 1 đến MAX_SLOTS. */
+  public static final int TEAM_SLOTS = 2;
   /** dd/MM/yyyy: an ISO date followed by an hour would look like a private number run to the assistant's PII scrub. */
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
   /** Booking states in which an old customer-hosted match is still playable. */
@@ -99,8 +101,8 @@ public class PlayMatchService {
       case "CLOSED" -> m.isPrivateGroup() ? "Đã hủy đặt sân" : "Chủ kèo đã đóng kèo";
       case "BOOKING_CANCELLED" -> "Đơn sân không còn hiệu lực";
       case "ENDED" -> "Đã tới giờ chơi";
-      case "FULL" -> "Đã đủ người";
-      default -> "Còn " + m.remaining() + " chỗ";
+      case "FULL" -> m.isTeamMatch() ? "Đã đủ " + TEAM_SLOTS + " đội" : "Đã đủ người";
+      default -> m.isTeamMatch() ? "Còn " + m.remaining() + " chỗ đội" : "Còn " + m.remaining() + " chỗ";
     };
     if (m.isPrivateGroup() && Set.of("OPEN", "FULL").contains(state)) {
       // Kèo nhóm không nhận người ngoài: trạng thái là tiến độ chuyển tiền của các thành viên.
@@ -147,6 +149,16 @@ public class PlayMatchService {
   @Transactional
   public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note,
       boolean media) {
+    return createForOwner(actor, courtId, date, startHour, endHour, level, players, note, media, false);
+  }
+
+  /**
+   * Như trên; {@code teams} = kèo đấu đội: {@code players} là số người mỗi đội, kèo có {@link #TEAM_SLOTS} chỗ (mỗi chỗ một đội)
+   * và tiền sân chia đôi, đội trưởng mỗi đội chuyển phần của đội.
+   */
+  @Transactional
+  public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note,
+      boolean media, boolean teams) {
     var owner = actor == null ? null : accounts.findById(actor.getId()).orElse(null);
     if (owner == null || !owner.isOwner() || owner.isLocked() || !owner.canManageCourts())
       throw new AccessDeniedException("Chỉ chủ sân đang hoạt động được mở kèo giao lưu.");
@@ -155,7 +167,8 @@ public class PlayMatchService {
     if (!owner.hasBankAccount())
       throw new IllegalArgumentException("Cập nhật tài khoản nhận tiền trong Cài đặt trước khi mở kèo: người chơi chuyển phần tiền sân vào tài khoản này.");
     if (!PlayMatch.LEVELS.containsKey(level)) throw new IllegalArgumentException("Trình độ chưa hợp lệ.");
-    if (players < MIN_PLAYERS || players > MAX_SLOTS) throw new IllegalArgumentException("Số người chơi từ " + MIN_PLAYERS + " đến " + MAX_SLOTS + ".");
+    if (teams && (players < 1 || players > MAX_SLOTS)) throw new IllegalArgumentException("Số người mỗi đội từ 1 đến " + MAX_SLOTS + ".");
+    if (!teams && (players < MIN_PLAYERS || players > MAX_SLOTS)) throw new IllegalArgumentException("Số người chơi từ " + MIN_PLAYERS + " đến " + MAX_SLOTS + ".");
     if (startHour < 0 || endHour > 24 || endHour <= startHour || endHour - startHour > MAX_HOURS)
       throw new IllegalArgumentException("Chọn khung giờ liền nhau từ 1 đến " + MAX_HOURS + " tiếng.");
     booking.checkDate(date);
@@ -169,8 +182,11 @@ public class PlayMatchService {
     m.setEndHour(endHour);
     m.setTotalAmount(total);
     m.setLevel(level);
-    m.setSlotsNeeded(players);
-    m.setCostPerPerson(share(total, players));
+    int slots = teams ? TEAM_SLOTS : players;
+    m.setSlotsNeeded(slots);
+    m.setCostPerPerson(share(total, slots));
+    m.setTeamMatch(teams);
+    m.setTeamSize(teams ? players : null);
     m.setNote(text(note, 500, "Ghi chú"));
     m.setMediaFee(media ? MEDIA_FEE : null);
     m.setBankCode(owner.getBankCode());
@@ -271,6 +287,7 @@ public class PlayMatchService {
 
   /** Mọi người trong nhóm đã chuyển đủ: báo cả nhóm và chủ sân rằng sân đã chốt. */
   private void groupPaid(PlayMatch m) {
+    if (m.isTeamMatch()) { teamsReady(m); return; }
     if (!m.isPrivateGroup()) return;
     var all = members(m);
     if (all.isEmpty() || !all.stream().allMatch(x -> "ACCEPTED".equals(x.getStatus()))) return;
@@ -278,6 +295,16 @@ public class PlayMatchService {
     for (var x : all) notify(x.getAccount(), m, "Cả nhóm đã chuyển đủ tiền. Sân " + describe(v) + " đã chốt cho nhóm, hẹn gặp ở sân!");
     notify(m.getHost(), m, "Nhóm ghép đội đã chuyển đủ " + Vnd.format(m.getCostPerPerson().multiply(BigDecimal.valueOf(all.size())))
         + " cho " + describe(v) + ". Sân đã chốt cho nhóm.");
+  }
+
+  /** Kèo đấu đội: cả hai đội đã chuyển phần của đội thì báo hai đội trưởng và chủ sân là kèo đã chốt. */
+  private void teamsReady(PlayMatch m) {
+    var teams = members(m).stream().filter(x -> "ACCEPTED".equals(x.getStatus())).toList();
+    if (teams.size() < TEAM_SLOTS) return;
+    var v = view(m);
+    String vs = teams.get(0).teamLabel() + " gặp " + teams.get(1).teamLabel();
+    for (var x : teams) notify(x.getAccount(), m, "Kèo đấu đội " + describe(v) + " đã đủ " + TEAM_SLOTS + " đội: " + vs + ". Hẹn gặp ở sân!");
+    notify(m.getHost(), m, "Kèo đấu đội " + describe(v) + " đã đủ " + TEAM_SLOTS + " đội và đã nhận đủ tiền: " + vs + ".");
   }
 
   /** Chỗ của từng thành viên kèo nhóm; trưởng nhóm thấy mã chuyển khoản của người chưa chuyển để chuyển thay. */
@@ -365,7 +392,10 @@ public class PlayMatchService {
   /** Gợi ý kèo mới cho mọi khách: một thông báo dẫn tới trang kèo. */
   private void announce(PlayMatch m) {
     var v = view(m);
-    String message = "Kèo giao lưu mới: " + v.court().getSport() + " tại " + v.title() + ", " + m.getPlayDate().format(DAY) + " " + v.time()
+    String message = m.isTeamMatch()
+        ? "Kèo đấu đội mới: " + v.court().getSport() + " tại " + v.title() + ", " + m.getPlayDate().format(DAY) + " " + v.time()
+          + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", tìm " + TEAM_SLOTS + " đội " + m.getTeamSize() + " người, " + Vnd.format(m.getCostPerPerson()) + "/đội"
+        : "Kèo giao lưu mới: " + v.court().getSport() + " tại " + v.title() + ", " + m.getPlayDate().format(DAY) + " " + v.time()
         + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", cần " + m.getSlotsNeeded() + " người, " + Vnd.format(m.getCostPerPerson()) + "/người"
         + (m.offersMedia() ? ", có quay/chụp highlight" : "") + ". Vào xem và tham gia!";
     notifications.broadcastToCustomers(message.length() > 300 ? message.substring(0, 300) : message, "/matches/" + m.getId(), booking.now());
@@ -706,6 +736,12 @@ public class PlayMatchService {
   /** Như trên; {@code media} = đặt thêm chụp hình / quay video highlight, trả thêm phí dịch vụ của kèo. */
   @Transactional
   public PlayMatchMember request(Long matchId, Account actor, String message, int guests, boolean media) {
+    return request(matchId, actor, message, guests, media, null, null);
+  }
+
+  /** Như trên; kèo đấu đội thì người vào là đội trưởng, khai tên đội (không bắt buộc) và số người của đội. */
+  @Transactional
+  public PlayMatchMember request(Long matchId, Account actor, String message, int guests, boolean media, String teamName, Integer teamPlayers) {
     var a = player(actor);
     if (guests < 0 || guests > MAX_GUESTS) throw new IllegalArgumentException("Mỗi người được dẫn tối đa " + MAX_GUESTS + " người đi cùng.");
     expireOverdue();
@@ -715,6 +751,10 @@ public class PlayMatchService {
     var v = view(m);
     if (!v.open()) throw new IllegalArgumentException("Kèo không còn nhận người: " + v.stateLabel() + ".");
     if (media && !m.offersMedia()) throw new IllegalArgumentException("Kèo này không có dịch vụ chụp hình / quay video highlight.");
+    if (m.isTeamMatch()) {
+      if (guests > 0) throw new IllegalArgumentException("Kèo đấu đội tính theo đội: đội trưởng nhận một chỗ cho cả đội, không thêm người đi cùng.");
+      if (teamPlayers == null || teamPlayers < 1 || teamPlayers > MAX_SLOTS) throw new IllegalArgumentException("Nhập số người của đội bạn (1 đến " + MAX_SLOTS + ").");
+    }
     var p = members.findByMatchIdAndAccountId(m.getId(), a.getId()).orElse(null);
     if (p != null && (p.holdsSeat() || "PENDING".equals(p.getStatus()))) throw new IllegalArgumentException("Bạn đã giữ chỗ hoặc đã ở trong kèo.");
     if (p != null && "REJECTED".equals(p.getStatus())) throw new IllegalArgumentException("Chủ kèo đã từ chối yêu cầu trước của bạn.");
@@ -739,13 +779,16 @@ public class PlayMatchService {
     p.setRefundDueAt(null);
     p.setForfeited(false);
     p.setGuests(guests);
+    p.setTeamName(m.isTeamMatch() ? text(teamName, 60, "Tên đội") : null);
+    p.setTeamPlayers(m.isTeamMatch() ? teamPlayers : null);
     p.setMediaService(media);
     p.setMediaLink(null);
     p.setMediaSentAt(null);
     m.setAcceptedCount(m.getAcceptedCount() + p.seats());
     m.setUpdatedAt(booking.now());
     matches.save(m);
-    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "") + (media ? ", có đặt chụp hình / quay highlight," : "");
+    String who = (m.isTeamMatch() ? p.teamLabel() : displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : ""))
+        + (media ? ", có đặt chụp hình / quay highlight," : "");
     if (m.prepay()) {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentDueAt(payBy(v));

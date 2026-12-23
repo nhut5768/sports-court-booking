@@ -130,7 +130,8 @@ public class TeamController {
     m.addAttribute("authorTier", reputation.of(r.authorId()).label());
     m.addAttribute("invites", teams.invites(r, v));
     m.addAttribute("isCustomer", v != null && "CUSTOMER".equals(v.getRole()));
-    if (author && open) m.addAttribute("players", teams.suggestPlayers(r, v));
+    // Set kèo đấu đội gặp một đội khác (nút Thách đấu ở mục đội khác), không mời từng người chơi.
+    if (author && open && !"OPPONENT".equals(r.kind())) m.addAttribute("players", teams.suggestPlayers(r, v));
     m.addAttribute("related", open ? teams.relatedRequests(r) : List.of());
     m.addAttribute("matches", open ? teams.matchingMatches(r) : List.of());
     // Nhóm (chủ tin và người đã đồng ý): chat nhóm và đặt sân chia tiền.
@@ -158,9 +159,13 @@ public class TeamController {
   }
 
   @PostMapping("/teammates/{id}/join")
-  String join(@PathVariable long id, @RequestParam(defaultValue = "") String message, Principal p, RedirectAttributes ra) {
-    return act(ra, "/teammates/" + id, "Đã gửi lời xin ghép. Khi người đăng đồng ý, hai bạn sẽ thấy số điện thoại của nhau.",
-        () -> teams.invite(id, me(p), teams.get(id).authorId(), message));
+  String join(@PathVariable long id, @RequestParam(defaultValue = "") String message, @RequestParam(required = false) Integer players,
+      Principal p, RedirectAttributes ra) {
+    var r = teams.get(id);
+    return act(ra, "/teammates/" + id, "OPPONENT".equals(r.kind())
+        ? "Đã gửi lời thách đấu. Khi đội kia nhận kèo, hai đội trưởng vào chung nhóm chat để chốt sân."
+        : "Đã gửi lời xin ghép. Khi người đăng đồng ý, hai bạn sẽ thấy số điện thoại của nhau.",
+        () -> teams.invite(id, me(p), r.authorId(), message, players));
   }
 
   @PostMapping("/teammates/{id}/close")
