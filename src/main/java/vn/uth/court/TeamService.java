@@ -436,8 +436,12 @@ public class TeamService {
 
   public record Member(long accountId, String name, boolean author) {}
 
+  private static final String MESSAGES_AFTER = "select m.id,a.name,m.sender_id,m.content,m.created_at from team_messages m"
+      + " join accounts a on a.id=m.sender_id where m.request_id=? and m.id>? order by m.id limit 100";
+  private static final String MESSAGES_LATEST = "select m.id,a.name,m.sender_id,m.content,m.created_at from team_messages m"
+      + " join accounts a on a.id=m.sender_id where m.request_id=? order by m.id desc limit 50";
+
   /** Thành viên nhóm: chủ tin và những người có lời mời đã đồng ý (mọi lời mời đều có chủ tin ở một đầu). */
-  @Transactional(readOnly = true)
   public List<Member> members(Request r) {
     Map<Long, Member> out = new LinkedHashMap<>();
     out.put(r.authorId(), new Member(r.authorId(), r.authorName(), true));
@@ -482,10 +486,9 @@ public class TeamService {
   @Transactional(readOnly = true)
   public List<PlayMatchService.Line> messages(long requestId, Account viewer, long after) {
     groupOf(requestId, viewer);
-    String sql = "select m.id,a.name,m.sender_id,m.content,m.created_at from team_messages m join accounts a on a.id=m.sender_id where m.request_id=?";
     List<PlayMatchService.Line> rows = after > 0
-        ? db.query(sql + " and m.id>? order by m.id limit 100", (rs, i) -> line(rs, viewer), requestId, after)
-        : new ArrayList<>(db.query(sql + " order by m.id desc limit 50", (rs, i) -> line(rs, viewer), requestId));
+        ? db.query(MESSAGES_AFTER, (rs, i) -> line(rs, viewer), requestId, after)
+        : new ArrayList<>(db.query(MESSAGES_LATEST, (rs, i) -> line(rs, viewer), requestId));
     if (after <= 0) Collections.reverse(rows);
     return rows;
   }
