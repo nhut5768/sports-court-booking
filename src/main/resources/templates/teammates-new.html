@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Đăng tin ghép đội')}"></head>
+<body class="sn-app sn-teammates">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space teammates-page">
+  <a class="small" th:href="@{/teammates}">← Ghép đội</a>
+  <h1 class="mt-2">Đăng tin ghép đội</h1>
+  <p class="muted">Sau khi đăng, Sân Nhà gợi ý tin của bạn cho những người hợp nhất và hiện danh sách người chơi, kèo đang mở, sân còn trống phù hợp để bạn mời.</p>
+  <div th:replace="~{fragments :: flash}"></div>
+  <p class="surface muted small" th:if="${profile == null}">Mẹo: <a th:href="@{/teammates/profile}">tạo hồ sơ người chơi</a> để người khác tìm thấy bạn và để Sân Nhà điền sẵn môn, trình độ, khu vực.</p>
+
+  <form class="surface teammates-form" method="post" th:action="@{/teammates}">
+    <fieldset class="teammates-kinds">
+      <legend>Bạn đang cần gì?</legend>
+      <label class="teammates-check" th:each="k : ${kinds}">
+        <input type="radio" name="kind" th:value="${k.key}" th:checked="${k.key == kind}" required> <span th:text="${k.value}"></span>
+      </label>
+      <small class="muted">Tìm đồng đội: nhóm còn thiếu người. Tìm đội đối thủ: đội bạn đã đủ, cần một đội khác đá giao hữu.</small>
+    </fieldset>
+    <label>Môn
+      <select name="sport" required><option value="">Chọn môn</option>
+        <option th:each="s : ${sports}" th:value="${s}" th:text="${s}" th:selected="${profile != null and !#lists.isEmpty(profile.sports) and s == profile.sports[0]}"></option></select>
+    </label>
+    <label>Trình độ mong muốn
+      <select name="level"><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}" th:selected="${profile != null ? l.key == profile.level : l.key == 'ANY'}"></option></select>
+    </label>
+    <label>Khu vực
+      <select name="area"><option value="">Khu nào cũng được</option><option th:each="a : ${areas}" th:value="${a}" th:text="${a}" th:selected="${profile != null and a == profile.area}"></option></select>
+    </label>
+    <label>Ngày chơi
+      <input type="date" name="date" required th:attr="min=${minDate},max=${maxDate}" th:value="${minDate}">
+    </label>
+    <label>Buổi
+      <select name="timeSlot" required><option th:each="t : ${times}" th:value="${t.key}" th:text="${t.value}" th:selected="${t.key == 'evening'}"></option></select>
+    </label>
+    <label>Số người <small class="muted">(tìm đồng đội: số người còn thiếu; tìm đối thủ: số người mỗi đội)</small>
+      <input type="number" name="players" min="1" max="20" value="2" required>
+    </label>
+    <label>Ghi chú <small class="muted">(không bắt buộc)</small>
+      <textarea name="note" rows="3" maxlength="300" placeholder="VD: Đánh đôi nam nữ, đã có sân 18h ở Bình Thạnh, chia tiền sân."></textarea>
+    </label>
+    <div class="community-form-actions">
+      <button class="btn btn-primary" type="submit">Đăng tin</button>
+      <a class="btn btn-outline-secondary" th:href="@{/teammates}">Hủy</a>
+    </div>
+  </form>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

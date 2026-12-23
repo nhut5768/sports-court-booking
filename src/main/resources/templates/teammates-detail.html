@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${r.kindLabel() + ' ' + r.sport})}"></head>
+<body class="sn-app sn-teammates">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space teammates-page">
+  <a class="small" th:href="@{/teammates}">← Ghép đội</a>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <section class="surface teammates-request">
+    <p class="eyebrow text-green" th:text="|${r.kindLabel()} · ${r.sport}|"></p>
+    <h1 th:text="|${r.need()} · ${r.levelLabel()}|"></h1>
+    <dl class="teammates-facts">
+      <div><dt>Thời gian</dt><dd th:text="|${r.dateLabel()} · ${r.timeLabel()}|"></dd></div>
+      <div><dt>Khu vực</dt><dd th:text="${r.area == null ? 'Khu nào cũng được' : r.area}"></dd></div>
+      <div><dt>Người đăng</dt><dd><span th:text="${r.authorName}"></span> <span class="teammates-tier" th:text="${authorTier}"></span></dd></div>
+      <div><dt>Trạng thái</dt><dd th:text="${open ? 'Đang mở' : 'Đã đóng'}"></dd></div>
+    </dl>
+    <p class="community-body" th:if="${r.note != null}" th:text="${r.note}"></p>
+    <form th:if="${author and open}" th:action="@{/teammates/{id}/close(id=${r.id})}" method="post" onsubmit="return confirm('Đóng tin này? Người khác sẽ không xin ghép được nữa.');">
+      <button class="btn btn-outline-secondary btn-sm" type="submit">Đóng tin</button>
+    </form>
+    <form th:if="${!author and open and isCustomer and #lists.isEmpty(invites)}" class="teammates-join" th:action="@{/teammates/{id}/join(id=${r.id})}" method="post">
+      <label>Lời nhắn cho người đăng <small class="muted">(không bắt buộc)</small>
+        <input type="text" name="message" maxlength="200" placeholder="VD: Mình chơi trung bình, rảnh từ 18h.">
+      </label>
+      <button class="btn btn-primary" type="submit">Xin ghép</button>
+    </form>
+  </section>
+
+  <section class="surface" th:if="${!#lists.isEmpty(invites)}" aria-labelledby="invites-title">
+    <h2 id="invites-title" th:text="${author ? 'Lời mời và lời xin ghép' : 'Lời mời của bạn'}"></h2>
+    <ul class="teammates-list">
+      <li th:each="i : ${invites}">
+        <span>
+          <strong th:text="|${i.fromName} → ${i.toName}|"></strong>
+          <span class="teammates-status" th:text="${i.statusLabel()}"></span>
+          <small class="muted d-block" th:if="${i.message != null}" th:text="${i.message}"></small>
+          <span class="teammates-phone" th:if="${i.phone != null}">Số điện thoại: <a th:href="'tel:' + ${i.phone}" th:text="${i.phone}"></a></span>
+        </span>
+        <span class="teammates-rate" th:if="${i.pending() and viewer != null and i.toId == viewer.id}">
+          <form th:action="@{/team-invites/{iid}/accept(iid=${i.id}, request=${r.id})}" method="post"><button class="btn btn-primary btn-sm" type="submit">Đồng ý</button></form>
+          <form th:action="@{/team-invites/{iid}/decline(iid=${i.id}, request=${r.id})}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit">Từ chối</button></form>
+        </span>
+      </li>
+    </ul>
+    <p class="muted small mb-0">Khi lời mời được đồng ý, hai bên thấy số điện thoại của nhau để hẹn giờ, chọn sân. Sau ngày chơi, hãy đánh giá nhau ở trang Ghép đội.</p>
+  </section>
+
+  <section class="surface" th:if="${players != null}" aria-labelledby="players-title">
+    <h2 id="players-title">Người chơi hợp với tin của bạn</h2>
+    <p class="muted" th:if="${#lists.isEmpty(players)}">Chưa có người chơi cùng môn bật nhận gợi ý. Tin của bạn vẫn hiện trên trang Ghép đội để mọi người xin ghép.</p>
+    <ul class="teammates-cards" th:unless="${#lists.isEmpty(players)}">
+      <li class="teammates-card" th:each="pl : ${players}">
+        <div class="teammates-fit" th:text="${pl.fit().percent()} + '%'" title="Độ hợp"></div>
+        <div class="teammates-card-body">
+          <strong th:text="${pl.name}"></strong> <span class="teammates-tier" th:classappend="'is-' + ${#strings.toLowerCase(pl.tier)}" th:text="${pl.tierLabel}"></span>
+          <p class="muted small mb-1" th:text="|${pl.profile().levelLabel()} · ${pl.profile().area == null ? 'Mọi khu vực' : pl.profile().area} · ${pl.profile().timesLabel()}|"></p>
+          <p class="small mb-1" th:if="${pl.profile().bio != null}" th:text="${pl.profile().bio}"></p>
+          <p class="teammates-reasons"><span th:each="why : ${pl.fit().reasons()}" th:text="${why}"></span></p>
+        </div>
+        <form th:if="${pl.inviteStatus == null}" th:action="@{/teammates/{id}/invite(id=${r.id})}" method="post">
+          <input type="hidden" name="to" th:value="${pl.accountId}">
+          <button class="btn btn-outline-success btn-sm" type="submit">Mời ghép</button>
+        </form>
+        <span class="teammates-status" th:unless="${pl.inviteStatus == null}"
+              th:text="${pl.inviteStatus == 'ACCEPTED' ? 'Đã đồng ý' : pl.inviteStatus == 'DECLINED' ? 'Đã từ chối' : 'Đã mời'}"></span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="teammates-suggest-grid" th:if="${open}">
+    <section class="surface" aria-labelledby="related-title">
+      <h2 id="related-title" th:text="${r.kind == 'OPPONENT' ? 'Đội khác đang tìm đối thủ' : 'Nhóm khác đang tìm người'}"></h2>
+      <p class="muted small" th:if="${#lists.isEmpty(related)}">Chưa có tin nào cùng môn, cùng ngày.</p>
+      <ul class="teammates-list" th:unless="${#lists.isEmpty(related)}">
+        <li th:each="o : ${related}">
+          <a th:href="@{/teammates/{id}(id=${o.request().id})}" th:text="|${o.request().authorName} · ${o.request().need()} · ${o.request().timeLabel()}|"></a>
+          <span class="teammates-fit-sm" th:text="${o.fit().percent()} + '%'"></span>
+        </li>
+      </ul>
+    </section>
+    <section class="surface" aria-labelledby="kèo-title">
+      <h2 id="kèo-title">Kèo giao lưu đang mở</h2>
+      <p class="muted small" th:if="${#lists.isEmpty(matches)}">Chưa có kèo cùng môn, cùng ngày và buổi.</p>
+      <ul class="teammates-list" th:unless="${#lists.isEmpty(matches)}">
+        <li th:each="mf : ${matches}">
+          <a th:href="@{/matches/{id}(id=${mf.match().match().id})}" th:text="|${mf.match().title()} · ${mf.match().time()} · ${mf.match().stateLabel()}|"></a>
+          <span class="teammates-fit-sm" th:text="${mf.fit().percent()} + '%'"></span>
+        </li>
+      </ul>
+    </section>
+    <section class="surface" aria-labelledby="courts-title">
+      <h2 id="courts-title">Sân còn trống buổi này</h2>
+      <p class="muted small" th:if="${#lists.isEmpty(courts)}">Không còn sân cùng môn trống trong buổi này.</p>
+      <ul class="teammates-list" th:unless="${#lists.isEmpty(courts)}">
+        <li th:each="c : ${courts}">
+          <a th:href="@{/courts/{id}(id=${c.courtId}, date=${r.date})} + '#slots'" th:text="|${c.name} · ${c.area}|"></a>
+          <small class="muted" th:text="${#strings.listJoin(c.hours, ', ')}"></small>
+        </li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

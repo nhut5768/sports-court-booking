@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Hồ sơ người chơi')}"></head>
+<body class="sn-app sn-teammates">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" tabindex="-1" class="container page-space teammates-page">
+  <a class="small" th:href="@{/teammates}">← Ghép đội</a>
+  <h1 class="mt-2">Hồ sơ người chơi</h1>
+  <p class="muted">Sân Nhà dùng hồ sơ để gợi ý bạn vào tin ghép đội hợp với bạn, và báo khi sân hợp lịch vừa có người hủy. Số điện thoại chỉ hiện cho người bạn đồng ý ghép.</p>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <div class="teammates-layout">
+    <form class="surface teammates-form" method="post" th:action="@{/teammates/profile}">
+      <fieldset>
+        <legend>Môn bạn chơi</legend>
+        <label class="teammates-check" th:each="s : ${sports}">
+          <input type="checkbox" name="sports" th:value="${s}" th:checked="${profile != null and profile.sports.contains(s)}"> <span th:text="${s}"></span>
+        </label>
+      </fieldset>
+      <label>Trình độ
+        <select name="level"><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}" th:selected="${profile != null ? l.key == profile.level : l.key == 'ANY'}"></option></select>
+      </label>
+      <label>Khu vực hay chơi
+        <select name="area"><option value="">Khu nào cũng được</option><option th:each="a : ${areas}" th:value="${a}" th:text="${a}" th:selected="${profile != null and a == profile.area}"></option></select>
+      </label>
+      <fieldset>
+        <legend>Buổi bạn hay rảnh</legend>
+        <label class="teammates-check" th:each="t : ${times}">
+          <input type="checkbox" name="times" th:value="${t.key}" th:checked="${profile != null and profile.times.contains(t.key)}"> <span th:text="${t.value}"></span>
+        </label>
+      </fieldset>
+      <label>Giới thiệu ngắn <small class="muted">(không bắt buộc, tối đa 300 ký tự)</small>
+        <textarea name="bio" rows="3" maxlength="300" th:text="${profile?.bio}" placeholder="VD: Chơi cầu lông 2 năm, thích đánh đôi, đúng giờ."></textarea>
+      </label>
+      <label class="teammates-check"><input type="checkbox" name="openToMatch" value="true" th:checked="${profile == null or profile.openToMatch}"> Nhận gợi ý và lời mời ghép đội</label>
+      <label class="teammates-check"><input type="checkbox" name="slotAlerts" value="true" th:checked="${profile == null or profile.slotAlerts}"> Báo tôi khi sân hợp lịch vừa có người hủy</label>
+      <button class="btn btn-primary" type="submit">Lưu hồ sơ</button>
+    </form>
+
+    <aside class="surface teammates-side" aria-labelledby="rep-title">
+      <h2 id="rep-title">Độ uy tín của bạn</h2>
+      <p class="teammates-score">
+        <span class="teammates-tier" th:classappend="'is-' + ${#strings.toLowerCase(score.tier())}" th:text="${score.label()}"></span>
+        <strong th:unless="${score.tier() == 'NEW'}" th:text="|${score.value()}/100|"></strong>
+      </p>
+      <p class="muted small" th:if="${score.tier() == 'NEW'}">Bạn cần ít nhất 3 trận hoặc lượt đánh giá để được xếp mức. Người mới không bị trừ điểm.</p>
+      <ul class="teammates-list">
+        <li><span>Trận đã chơi xong</span><strong th:text="${score.completed()}"></strong></li>
+        <li><span>👍 Đánh giá tốt</span><strong th:text="${score.thumbsUp()}"></strong></li>
+        <li><span>👎 Đánh giá chưa tốt</span><strong th:text="${score.thumbsDown()}"></strong></li>
+        <li><span>Hủy sát giờ (không được hoàn)</span><strong th:text="${score.lateCancels()}"></strong></li>
+        <li><span>Chủ sân báo không đến</span><strong th:text="${score.noShows()}"></strong></li>
+      </ul>
+      <p class="muted small mb-0">Cách tính: 70 điểm, +2 mỗi trận xong (tối đa +20), +2 mỗi 👍 (tối đa +10), −6 mỗi lần hủy sát giờ, −8 mỗi 👎, −15 mỗi lần không đến. Người khác chỉ thấy mức, không thấy điểm và chi tiết của bạn.</p>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
