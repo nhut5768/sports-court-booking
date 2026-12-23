@@ -28,6 +28,10 @@ public class PlayMatchService {
   public static final int PAY_MINUTES = 30;
   /** Số người đi cùng tối đa của một người chơi. */
   public static final int MAX_GUESTS = 5;
+  /** Phí chụp hình / quay video highlight (thuê máy và người quay chụp trong giờ chơi), một lần cho cả nhóm của người chơi. */
+  public static final BigDecimal MEDIA_FEE = BigDecimal.valueOf(200_000);
+  /** Số giờ sau buổi chơi chủ sân phải gửi link video/ảnh; quá hạn người chơi được yêu cầu hoàn phí dịch vụ. */
+  public static final int MEDIA_DELIVERY_HOURS = 48;
   /** dd/MM/yyyy: an ISO date followed by an hour would look like a private number run to the assistant's PII scrub. */
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
   /** Booking states in which an old customer-hosted match is still playable. */
@@ -128,6 +132,13 @@ public class PlayMatchService {
    */
   @Transactional
   public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note) {
+    return createForOwner(actor, courtId, date, startHour, endHour, level, players, note, false);
+  }
+
+  /** Như trên; {@code media} = sân nhận đặt chụp hình / quay video highlight ({@link #MEDIA_FEE}) cho kèo này. */
+  @Transactional
+  public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note,
+      boolean media) {
     var owner = actor == null ? null : accounts.findById(actor.getId()).orElse(null);
     if (owner == null || !owner.isOwner() || owner.isLocked() || !owner.canManageCourts())
       throw new AccessDeniedException("Chỉ chủ sân đang hoạt động được mở kèo giao lưu.");
@@ -153,6 +164,7 @@ public class PlayMatchService {
     m.setSlotsNeeded(players);
     m.setCostPerPerson(share(total, players));
     m.setNote(text(note, 500, "Ghi chú"));
+    m.setMediaFee(media ? MEDIA_FEE : null);
     m.setBankCode(owner.getBankCode());
     m.setBankAccountNo(owner.getBankAccountNo());
     m.setBankAccountName(owner.getBankAccountName());
@@ -169,7 +181,8 @@ public class PlayMatchService {
   private void announce(PlayMatch m) {
     var v = view(m);
     String message = "Kèo giao lưu mới: " + v.court().getSport() + " tại " + v.title() + ", " + m.getPlayDate().format(DAY) + " " + v.time()
-        + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", cần " + m.getSlotsNeeded() + " người, " + Vnd.format(m.getCostPerPerson()) + "/người. Vào xem và tham gia!";
+        + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", cần " + m.getSlotsNeeded() + " người, " + Vnd.format(m.getCostPerPerson()) + "/người"
+        + (m.offersMedia() ? ", có quay/chụp highlight" : "") + ". Vào xem và tham gia!";
     notifications.broadcastToCustomers(message.length() > 300 ? message.substring(0, 300) : message, "/matches/" + m.getId(), booking.now());
   }
 
@@ -298,9 +311,112 @@ public class PlayMatchService {
     return p.getRefundAmount() != null ? p.getRefundAmount() : due(m, p);
   }
 
-  /** Phần tiền sân người chơi phải trả: mỗi chỗ (bản thân và người đi cùng) một phần. */
+  /**
+   * Số người chơi phải trả: mỗi chỗ (bản thân và người đi cùng) một phần tiền sân, cộng phí chụp hình / quay highlight
+   * nếu người chơi đã đặt. Thanh toán, tự xác nhận tiền và hoàn tiền đều tính từ số này.
+   */
   public static BigDecimal due(PlayMatch m, PlayMatchMember p) {
-    return m.getCostPerPerson().multiply(BigDecimal.valueOf(p.seats()));
+    return m.getCostPerPerson().multiply(BigDecimal.valueOf(p.seats())).add(mediaCharge(m, p));
+  }
+
+  /** Phí chụp hình / quay highlight người chơi này phải trả (0 nếu không đặt). */
+  public static BigDecimal mediaCharge(PlayMatch m, PlayMatchMember p) {
+    return p.isMediaService() && m.offersMedia() ? m.getMediaFee() : BigDecimal.ZERO;
+  }
+
+  /** Giờ kết thúc buổi chơi của kèo (endHour có thể là 24). */
+  public static LocalDateTime endOf(PlayMatch m) { return m.getPlayDate().atStartOfDay().plusHours(m.getEndHour()); }
+
+  /** Hạn chủ sân gửi link video/ảnh highlight: {@link #MEDIA_DELIVERY_HOURS} giờ sau khi buổi chơi kết thúc. */
+  public static LocalDateTime mediaDeadline(PlayMatch m) { return endOf(m).plusHours(MEDIA_DELIVERY_HOURS); }
+
+  /**
+   * Trạng thái giao video/ảnh của người chơi đã đặt dịch vụ, null nếu không áp dụng:
+   * PENDING (chờ chủ sân gửi), DELIVERED (đã gửi link), OVERDUE (quá hạn chưa gửi), CLAIMED (đã yêu cầu hoàn phí).
+   */
+  public String mediaState(PlayMatch m, PlayMatchMember p) {
+    // Kèo bị đóng thì người chơi được hoàn toàn bộ (gồm phí dịch vụ) qua luồng đóng kèo, không còn chuyện giao video.
+    if (p == null || !p.isMediaService() || !m.offersMedia() || !"ACCEPTED".equals(p.getStatus()) || "CLOSED".equals(m.getStatus())) return null;
+    if (p.mediaDelivered()) return "DELIVERED";
+    if (p.getRefundStatus() != null) return "CLAIMED";
+    return booking.now().isAfter(mediaDeadline(m)) ? "OVERDUE" : "PENDING";
+  }
+
+  /** Số người chơi còn chờ video/ảnh của từng kèo đã bắt đầu (chưa gửi, chưa yêu cầu hoàn phí), cho bảng kèo của chủ sân. */
+  @Transactional(readOnly = true)
+  public Map<Long, Long> mediaToSend(List<View> views) {
+    Map<Long, Long> out = new HashMap<>();
+    for (var v : views) {
+      var m = v.match();
+      if (!m.offersMedia() || booking.now().isBefore(startOf(m))) continue;
+      long n = members(m).stream().map(p -> mediaState(m, p)).filter(s -> "PENDING".equals(s) || "OVERDUE".equals(s)).count();
+      if (n > 0) out.put(m.getId(), n);
+    }
+    return out;
+  }
+
+  /** Link http(s) hợp lệ, có tên miền; chặn javascript:, data:... */
+  static String mediaLink(String raw) {
+    String v = raw == null ? "" : raw.strip();
+    if (v.isEmpty()) throw new IllegalArgumentException("Dán link video/ảnh highlight (Google Drive, YouTube, Google Photos...).");
+    if (v.length() > 500) throw new IllegalArgumentException("Link tối đa 500 ký tự.");
+    java.net.URI u;
+    try {
+      u = new java.net.URI(v);
+    } catch (java.net.URISyntaxException e) {
+      throw new IllegalArgumentException("Link chưa hợp lệ. Dán đầy đủ link bắt đầu bằng https://");
+    }
+    String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+    if (!Set.of("http", "https").contains(scheme) || u.getHost() == null || !u.getHost().contains("."))
+      throw new IllegalArgumentException("Link chưa hợp lệ. Dán đầy đủ link bắt đầu bằng https://");
+    return v;
+  }
+
+  /** Chủ sân gửi (hoặc sửa) link video/ảnh highlight cho người chơi đã đặt dịch vụ; người chơi nhận thông báo. */
+  @Transactional
+  public void sendMedia(Long matchId, Long memberId, Account actor, String link) {
+    var m = lock(matchId);
+    if (!isHost(m, actor)) throw new AccessDeniedException("Chỉ chủ sân của kèo được gửi video/ảnh.");
+    var p = member(m, memberId);
+    if (!p.isMediaService() || !m.offersMedia() || !"ACCEPTED".equals(p.getStatus()))
+      throw new IllegalArgumentException("Người chơi này không đặt chụp hình / quay video highlight.");
+    if (booking.now().isBefore(startOf(m))) throw new IllegalArgumentException("Buổi chơi chưa bắt đầu; gửi link sau khi quay chụp xong.");
+    if (!p.mediaDelivered() && p.getRefundStatus() != null)
+      throw new IllegalArgumentException("Người chơi đã yêu cầu hoàn phí quay/chụp vì quá hạn nhận video.");
+    String url = mediaLink(link);
+    boolean update = p.mediaDelivered();
+    p.setMediaLink(url);
+    p.setMediaSentAt(booking.now());
+    members.save(p);
+    notify(p.getAccount(), m, (update ? "Chủ sân đã cập nhật link" : "Video/ảnh highlight") + " kèo " + describe(view(m))
+        + (update ? " video/ảnh highlight." : " đã sẵn sàng.") + " Mở trang kèo để xem.");
+  }
+
+  /**
+   * Quá {@link #MEDIA_DELIVERY_HOURS} giờ sau buổi chơi mà chủ sân chưa gửi video/ảnh: người chơi yêu cầu hoàn phí dịch vụ
+   * qua luồng hoàn tiền của kèo (chủ sân hoàn trong {@link AppConstants#REFUND_DEADLINE_HOURS} giờ, SePay tự ghi nhận được).
+   */
+  @Transactional
+  public void claimMediaRefund(Long matchId, Account actor, BookingService.RefundAccount to) {
+    var m = lock(matchId);
+    var p = membership(m, actor).orElseThrow(() -> new IllegalArgumentException("Bạn không ở trong kèo này."));
+    String state = mediaState(m, p);
+    if (state == null) throw new IllegalArgumentException("Bạn không đặt chụp hình / quay video highlight trong kèo này.");
+    if ("DELIVERED".equals(state)) throw new IllegalArgumentException("Chủ sân đã gửi video/ảnh cho bạn.");
+    if ("CLAIMED".equals(state)) throw new IllegalArgumentException("Bạn đã yêu cầu hoàn phí quay/chụp.");
+    if ("PENDING".equals(state))
+      throw new IllegalArgumentException("Chủ sân có hạn tới " + mediaDeadline(m).format(WHEN) + " để gửi video/ảnh; sau hạn này mới yêu cầu hoàn phí được.");
+    if (p.getPaidAt() == null) throw new IllegalArgumentException("Chủ sân chưa xác nhận nhận tiền của bạn nên chưa có khoản để hoàn.");
+    if (to == null) throw new IllegalArgumentException("Nhập tài khoản ngân hàng nhận hoàn tiền.");
+    var at = booking.now();
+    p.setRefundAmount(mediaCharge(m, p));
+    p.setRefundAccount(to.bankCode(), to.accountNo(), to.accountName());
+    p.setRefundStatus(Booking.REFUND_REQUESTED);
+    p.setRefundRequestedAt(at);
+    p.setRefundDueAt(at.plusHours(AppConstants.REFUND_DEADLINE_HOURS));
+    members.save(p);
+    notify(m.getHost(), m, displayName(p.getAccount()) + " chưa nhận được video/ảnh highlight kèo " + describe(view(m)) + " sau "
+        + MEDIA_DELIVERY_HOURS + " giờ và yêu cầu hoàn " + Vnd.format(p.getRefundAmount()) + " phí quay/chụp. Hãy hoàn trước " + p.getRefundDueAt().format(WHEN) + ".");
   }
 
   /** Số giờ trước giờ chơi mà rời kèo vẫn được hoàn tiền. */
@@ -373,6 +489,12 @@ public class PlayMatchService {
   /** Vào kèo kèm {@code guests} người đi cùng: cả nhóm chiếm 1 + guests chỗ và trả từng ấy phần tiền sân. */
   @Transactional
   public PlayMatchMember request(Long matchId, Account actor, String message, int guests) {
+    return request(matchId, actor, message, guests, false);
+  }
+
+  /** Như trên; {@code media} = đặt thêm chụp hình / quay video highlight, trả thêm phí dịch vụ của kèo. */
+  @Transactional
+  public PlayMatchMember request(Long matchId, Account actor, String message, int guests, boolean media) {
     var a = player(actor);
     if (guests < 0 || guests > MAX_GUESTS) throw new IllegalArgumentException("Mỗi người được dẫn tối đa " + MAX_GUESTS + " người đi cùng.");
     expireOverdue();
@@ -380,6 +502,7 @@ public class PlayMatchService {
     if (isHost(m, a)) throw new IllegalArgumentException("Bạn là chủ kèo này.");
     var v = view(m);
     if (!v.open()) throw new IllegalArgumentException("Kèo không còn nhận người: " + v.stateLabel() + ".");
+    if (media && !m.offersMedia()) throw new IllegalArgumentException("Kèo này không có dịch vụ chụp hình / quay video highlight.");
     var p = members.findByMatchIdAndAccountId(m.getId(), a.getId()).orElse(null);
     if (p != null && (p.holdsSeat() || "PENDING".equals(p.getStatus()))) throw new IllegalArgumentException("Bạn đã giữ chỗ hoặc đã ở trong kèo.");
     if (p != null && "REJECTED".equals(p.getStatus())) throw new IllegalArgumentException("Chủ kèo đã từ chối yêu cầu trước của bạn.");
@@ -404,10 +527,13 @@ public class PlayMatchService {
     p.setRefundDueAt(null);
     p.setForfeited(false);
     p.setGuests(guests);
+    p.setMediaService(media);
+    p.setMediaLink(null);
+    p.setMediaSentAt(null);
     m.setAcceptedCount(m.getAcceptedCount() + p.seats());
     m.setUpdatedAt(booking.now());
     matches.save(m);
-    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "");
+    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "") + (media ? ", có đặt chụp hình / quay highlight," : "");
     if (m.prepay()) {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentDueAt(payBy(v));

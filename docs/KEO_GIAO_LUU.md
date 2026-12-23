@@ -42,6 +42,27 @@ Hoàn tiền (chủ kèo tự chuyển trả, rồi bấm **Đã hoàn tiền** 
 
 Việc hết hạn được xử lý mỗi lần có người mở danh sách/trang kèo hoặc thao tác trên kèo, nên không cần job chạy nền.
 
+## Dịch vụ chụp hình / quay video highlight
+
+Dịch vụ tùy chọn, phí 200.000đ (`PlayMatchService.MEDIA_FEE`). Phí này là tiền thuê máy và người quay chụp trong giờ chơi.
+
+1. **Chủ sân bật khi mở kèo:** tích ô "Có dịch vụ chụp hình / quay video highlight" ở `/owner/matches`. Mức phí lúc mở kèo được lưu vào `play_matches.media_fee`, nên đổi hằng số sau này không ảnh hưởng kèo cũ. Kèo không bật thì khách không thấy ô tích, và gửi lên cũng bị từ chối.
+2. **Khách tích khi vào kèo nếu muốn:** "Tôi muốn chụp hình / quay video highlight". Khách tích thì số tiền phải chuyển = phần tiền sân × số chỗ + 200.000đ. Phí chỉ tính một lần cho cả nhóm, dù khách dẫn theo người đi cùng. Khách không tích thì trả như bình thường.
+3. Chủ sân thấy nhãn "📷 Đặt quay/chụp highlight" cạnh người đã đặt trên trang kèo, và nhận thông báo khi khách giữ chỗ có đặt dịch vụ.
+
+### Giao video / ảnh
+
+1. **Chủ sân gửi link sau buổi chơi:** sau giờ bắt đầu, trang kèo của chủ sân có ô "Gửi link video/ảnh" cạnh từng người đã đặt. Chủ sân dán link Drive, YouTube hay Google Photos. Chỉ nhận link `http(s)` có tên miền, tối đa 500 ký tự; sửa lại được bằng "Cập nhật link". Sân Nhà không lưu file video, nên ổ đĩa VPS không bị đầy.
+2. **Khách nhận thông báo** và thấy nút "Mở video/ảnh highlight" trong mục "📷 Video / ảnh highlight" trên trang kèo. Link chỉ người đó và chủ sân thấy.
+3. **Nhắc chủ sân:** việc cần làm ở `/owner` ("… người chơi chờ nhận video/ảnh highlight"), số trên menu Kèo giao lưu, và dòng "📷 … người chờ video/ảnh" trong bảng kèo. Chỉ tính từ khi buổi chơi bắt đầu.
+4. **Hạn giao:** 48 giờ sau giờ kết thúc buổi chơi (`MEDIA_DELIVERY_HOURS`). Quá hạn mà chưa có link, khách (đã được xác nhận tiền) bấm "Chưa nhận được video, yêu cầu hoàn phí" và nhập tài khoản. Khoản hoàn bằng đúng phí dịch vụ, đi qua luồng hoàn tiền của kèo:
+   - chủ sân hoàn trong 48 giờ, có QR hoàn tiền;
+   - SePay ghi nhận tự động khi nội dung có `HOAN KEO`;
+   - trang `/owner/refunds` ghi "hoàn phí quay/chụp".
+   Sau khi khách đã yêu cầu hoàn, chủ sân không gửi link cho người đó được nữa. Kèo bị đóng thì không xét giao video, vì người chơi đã được hoàn toàn bộ.
+
+Mọi khoản tiền đều tính từ `PlayMatchService.due()`: mã QR, SePay tự xác nhận (chuyển thiếu phí dịch vụ thì chưa xác nhận), hoàn tiền khi rời kèo đúng hạn (90% của toàn bộ số đã chuyển), và hoàn đủ khi chủ sân đóng kèo. Rời sát giờ thì mất cả phí dịch vụ, như phần tiền sân. Dữ liệu ở migration `V38__keo_quay_chup_highlight.sql`.
+
 ## Tiền và quyền riêng tư
 
 - Sân Nhà **không thu, không giữ** tiền chia. Tiền chuyển thẳng vào tài khoản của chủ kèo; Sân Nhà chỉ ghi lại các bước báo chuyển, xác nhận và hoàn tiền.

@@ -60,7 +60,7 @@
         <div><dt>Thời gian</dt><dd th:text="|${v.date} · ${v.time}|"></dd></div>
         <div><dt>Trình độ</dt><dd th:text="${v.match.levelLabel()}"></dd></div>
         <div><dt>Còn chỗ</dt><dd th:text="|${v.match.remaining()} / ${v.match.slotsNeeded} người|"></dd></div>
-        <div><dt>Mỗi người</dt><dd th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ'"></dd></div>
+        <div><dt>Mỗi người</dt><dd><span th:text="${#numbers.formatInteger(v.match.costPerPerson,1,'POINT')} + 'đ'"></span><small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight (tùy chọn)</small></dd></div>
         <div><dt>Chủ kèo</dt><dd th:text="${v.hostName}"></dd></div>
       </dl>
       <a class="btn btn-outline-success btn-sm" th:href="@{/matches/{id}(id=${v.match.id})}">Xem kèo</a>

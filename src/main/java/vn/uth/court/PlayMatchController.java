@@ -102,6 +102,13 @@ public class PlayMatchController {
       labels.put(x.getId(), service.refundLabel(view, x));
       if (host) { String qr = PlayMatchService.refundQr(match, x); if (qr != null) qrs.put(x.getId(), qr); }
     }
+    var mediaStates = new java.util.HashMap<Long, String>();
+    for (var x : members) { String s = service.mediaState(match, x); if (s != null) mediaStates.put(x.getId(), s); }
+    m.addAttribute("mediaStates", mediaStates);
+    m.addAttribute("myMediaState", membership == null ? null : mediaStates.get(membership.getId()));
+    m.addAttribute("mediaDeadline", PlayMatchService.mediaDeadline(match));
+    m.addAttribute("mediaStarted", !booking.now().isBefore(match.getPlayDate().atTime(match.getStartHour(), 0)));
+    m.addAttribute("mediaHours", PlayMatchService.MEDIA_DELIVERY_HOURS);
     m.addAttribute("refundStates", states);
     m.addAttribute("refundLabels", labels);
     m.addAttribute("refundQrs", qrs);
@@ -125,7 +132,9 @@ public class PlayMatchController {
   String ownerMatches(Principal p, Model m) {
     service.expireOverdue();
     var owner = viewer(p);
-    m.addAttribute("matches", service.involving(owner));
+    var mine = service.involving(owner);
+    m.addAttribute("matches", mine);
+    m.addAttribute("mediaToSend", service.mediaToSend(mine));
     m.addAttribute("courts", service.hostableCourts(owner));
     m.addAttribute("levels", PlayMatch.LEVELS);
     m.addAttribute("bankReady", owner.hasBankAccount());
@@ -135,6 +144,7 @@ public class PlayMatchController {
     m.addAttribute("maxPlayers", PlayMatchService.MAX_SLOTS);
     m.addAttribute("maxHours", PlayMatchService.MAX_HOURS);
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
+    m.addAttribute("mediaFee", PlayMatchService.MEDIA_FEE);
     m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
     m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
     return "owner-matches";
@@ -143,9 +153,10 @@ public class PlayMatchController {
   @PostMapping("/owner/matches")
   String createForOwner(@RequestParam Long court, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam int startHour, @RequestParam int endHour, @RequestParam(defaultValue = "ANY") String level,
-      @RequestParam int players, @RequestParam(required = false) String note, Principal p, RedirectAttributes r) {
+      @RequestParam int players, @RequestParam(required = false) String note, @RequestParam(defaultValue = "false") boolean media,
+      Principal p, RedirectAttributes r) {
     try {
-      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note);
+      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note, media);
       r.addFlashAttribute("success", "Đã mở kèo và gửi thông báo gợi ý tới khách trên Sân Nhà. Các giờ của kèo đã được giữ, khách khác không đặt trùng.");
       return "redirect:/matches/" + match.getId();
     } catch (IllegalArgumentException e) {
@@ -166,9 +177,10 @@ public class PlayMatchController {
 
   @PostMapping("/matches/{id}/join")
   String join(@PathVariable Long id, @RequestParam(required = false) String message, @RequestParam(defaultValue = "0") int guests,
+      @RequestParam(defaultValue = "false") boolean media,
       Principal p, RedirectAttributes r) {
     try {
-      var seat = service.request(id, viewer(p), message, guests);
+      var seat = service.request(id, viewer(p), message, guests, media);
       String seats = seat.getGuests() > 0 ? " " + seat.seats() + " chỗ (bạn và " + seat.getGuests() + " người đi cùng)" : " chỗ";
       r.addFlashAttribute("success", "AWAITING_PAYMENT".equals(seat.getStatus())
           ? "Đã giữ" + seats + ". Chuyển " + Vnd.format(PlayMatchService.due(seat.getMatch(), seat)) + " trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
@@ -238,6 +250,20 @@ public class PlayMatchController {
       @RequestParam(required = false) String refundAccountNo, @RequestParam(required = false) String refundAccountName) {
     return act(id, r, "Đã gửi tài khoản nhận hoàn tiền. Chủ kèo hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ.",
         () -> service.provideRefundAccount(id, viewer(p), BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName)));
+  }
+
+  /** Chủ sân gửi (hoặc sửa) link video/ảnh highlight cho người chơi đã đặt dịch vụ. */
+  @PostMapping("/matches/{id}/members/{memberId}/media")
+  String sendMedia(@PathVariable Long id, @PathVariable Long memberId, @RequestParam(required = false) String link, Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã gửi link video/ảnh highlight và báo người chơi.", () -> service.sendMedia(id, memberId, viewer(p), link));
+  }
+
+  /** Quá hạn chưa nhận video/ảnh: người chơi yêu cầu hoàn phí quay/chụp vào tài khoản của mình. */
+  @PostMapping("/matches/{id}/media-refund")
+  String mediaRefund(@PathVariable Long id, Principal p, RedirectAttributes r, @RequestParam(required = false) String refundBank,
+      @RequestParam(required = false) String refundAccountNo, @RequestParam(required = false) String refundAccountName) {
+    return act(id, r, "Đã gửi yêu cầu hoàn phí quay/chụp. Chủ sân hoàn trong vòng " + AppConstants.REFUND_DEADLINE_HOURS + " giờ.",
+        () -> service.claimMediaRefund(id, viewer(p), BookingService.RefundAccount.of(refundBank, refundAccountNo, refundAccountName)));
   }
 
   @PostMapping("/matches/{id}/close")
