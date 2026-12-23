@@ -133,7 +133,22 @@ public class TeamController {
     if (author && open) m.addAttribute("players", teams.suggestPlayers(r, v));
     m.addAttribute("related", open ? teams.relatedRequests(r) : List.of());
     m.addAttribute("matches", open ? teams.matchingMatches(r) : List.of());
-    m.addAttribute("courts", open ? teams.freeCourts(r) : List.of());
+    // Nhóm (chủ tin và người đã đồng ý): chat nhóm và đặt sân chia tiền.
+    boolean member = teams.isMember(r, v);
+    var members = teams.members(r);
+    boolean group = member && members.size() >= 2;
+    var booked = teams.groupBooking(r);
+    boolean canBook = group && !r.date().isBefore(booking.today())
+        && booked.map(b -> "CLOSED".equals(b.state()) || "ENDED".equals(b.state())).orElse(true);
+    m.addAttribute("member", member);
+    m.addAttribute("groupMembers", group ? members : List.of());
+    m.addAttribute("group", group);
+    m.addAttribute("booked", member ? booked.orElse(null) : null);
+    m.addAttribute("canBook", canBook);
+    m.addAttribute("maxHours", PlayMatchService.MAX_HOURS);
+    m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
+    m.addAttribute("graceMinutes", PlayMatchService.GROUP_GRACE_MINUTES);
+    m.addAttribute("courts", open || canBook ? teams.freeCourts(r) : List.of());
     return "teammates-detail";
   }
 
@@ -197,6 +212,47 @@ public class TeamController {
     m.addAttribute("forecast", demand.forecast(v, selected));
     m.addAttribute("weekdays", DemandForecastService.WEEKDAYS);
     return "owner-demand";
+  }
+
+  // ---------- nhóm: đặt sân chia tiền, chat nhóm ----------
+
+  @PostMapping("/teammates/{id}/book")
+  String book(@PathVariable long id, @RequestParam long court, @RequestParam int startHour, @RequestParam(defaultValue = "1") int hours,
+      Principal p, RedirectAttributes ra) {
+    try {
+      long match = teams.bookForGroup(id, me(p), court, startHour, hours);
+      ra.addFlashAttribute("success", "Đã giữ sân cho nhóm. Mỗi người chuyển phần mình cho chủ sân trong " + PlayMatchService.PAY_MINUTES
+          + " phút; đủ tiền là sân được chốt.");
+      return "redirect:/matches/" + match;
+    } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException | NotFoundException e) {
+      ra.addFlashAttribute("error", e.getMessage());
+      return "redirect:/teammates/" + id;
+    }
+  }
+
+  @GetMapping("/api/teams/chats")
+  @ResponseBody
+  org.springframework.http.ResponseEntity<?> chats(Principal p) {
+    return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(java.util.Map.of("chats", teams.chats(viewer(p))));
+  }
+
+  @GetMapping("/api/teams/{id}/messages")
+  @ResponseBody
+  org.springframework.http.ResponseEntity<?> messages(@PathVariable long id, @RequestParam(defaultValue = "0") long after, Principal p) {
+    return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(java.util.Map.of("messages", teams.messages(id, me(p), after)));
+  }
+
+  @PostMapping("/api/teams/{id}/messages")
+  @ResponseBody
+  org.springframework.http.ResponseEntity<?> send(@PathVariable long id, @RequestBody PlayMatchController.ChatInput input, Principal p) {
+    try {
+      return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+          .body(teams.post(id, me(p), input == null ? null : input.content()));
+    } catch (IllegalArgumentException e) {
+      return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+    }
   }
 
   private static String act(RedirectAttributes ra, String target, String ok, Runnable action) {

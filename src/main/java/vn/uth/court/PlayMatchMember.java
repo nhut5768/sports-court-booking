@@ -29,6 +29,10 @@ public class PlayMatchMember {
   @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean mediaService;
   /** Link video/ảnh highlight chủ sân gửi sau buổi chơi (Drive, YouTube...); chỉ người chơi này và chủ sân thấy. */
   @Column(length = 500) private String mediaLink;
+  /** Kèo nhóm: người bấm đặt sân (trưởng nhóm), được chuyển thay phần còn thiếu và hủy đặt sân. */
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean organizer;
+  /** Kèo nhóm: lúc đã báo trưởng nhóm rằng người này quá hạn chuyển tiền. */
+  private LocalDateTime graceNotifiedAt;
   private LocalDateTime mediaSentAt;
   /** Số chủ kèo phải hoàn khi người chơi rời sớm hoặc kèo bị đóng; null với kèo cũ (hoàn đủ phần đã chuyển). */
   @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
@@ -50,6 +54,10 @@ public class PlayMatchMember {
   public void setGuests(int v) { guests = v; }
   public boolean isMediaService() { return mediaService; }
   public void setMediaService(boolean v) { mediaService = v; }
+  public boolean isOrganizer() { return organizer; }
+  public void setOrganizer(boolean v) { organizer = v; }
+  public LocalDateTime getGraceNotifiedAt() { return graceNotifiedAt; }
+  public void setGraceNotifiedAt(LocalDateTime v) { graceNotifiedAt = v; }
   public String getMediaLink() { return mediaLink; }
   public void setMediaLink(String v) { mediaLink = v; }
   public LocalDateTime getMediaSentAt() { return mediaSentAt; }

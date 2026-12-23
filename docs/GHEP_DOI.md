@@ -24,6 +24,27 @@ Khi đăng tin, 5 người hợp nhất từ 60% trở lên (đã bật nhận l
 
 **Lời mời** (`team_invites`): chủ tin mời người chơi, hoặc người khác xin ghép vào tin. Chỉ người nhận được đồng ý hay từ chối. Số điện thoại của hai bên chỉ hiện sau khi lời mời được đồng ý.
 
+### Nhóm chat và đặt sân chia tiền
+
+Khi tin có ít nhất một lời mời được đồng ý, chủ tin và những người đã được đồng ý thành **một nhóm**. Một tin tìm đối thủ (`OPPONENT`) cũng vậy: nhóm gồm hai đội trưởng.
+
+**Chat nhóm** (`team_messages`). Chỉ thành viên đọc và gửi được. Nút "Mở nhóm chat" nằm trên trang tin. Nhóm cũng hiện trong khung Chat Sân Nhà, mục "Nhóm ghép đội". API dùng `/api/teams/chats` và `/api/teams/{id}/messages`, giống chat kèo. Mỗi tin nhắn dài tối đa 1.000 ký tự. Tin đã đóng vẫn chat được. Từ 7 ngày sau ngày chơi, nhóm không gửi thêm được.
+
+**Đặt sân cho nhóm** (`POST /teammates/{id}/book`). Mục "Sân còn trống" có nút "Đặt sân này cho nhóm". Một thành viên chọn giờ bắt đầu và số tiếng, rồi trở thành người đặt. Hệ thống tạo một **kèo riêng** (`play_matches.private_group`, `team_request_id`). Kèo riêng dùng lại luồng thanh toán kèo của chủ sân:
+
+| Bước | Cách xử lý |
+|---|---|
+| Giữ sân | Các giờ được giữ ngay. Tin ghép đội đóng lại, nhóm chat nhận một dòng báo. |
+| Chia tiền | Tiền sân chia đều cho số thành viên, làm tròn lên nghìn đồng. |
+| Chuyển tiền | Mỗi người quét QR chuyển phần mình vào tài khoản chủ sân trong 30 phút. Nội dung chuyển khoản theo mẫu `SANNHA KEO m p`. |
+| Xác nhận | Chủ sân bật SePay thì hệ thống tự xác nhận. Không bật thì người chơi bấm "Tôi đã chuyển tiền", rồi chủ sân bấm "Đã nhận tiền". |
+| Chuyển thay | Người đặt thấy QR của người chưa chuyển và có thể chuyển thay ("Tôi đã chuyển thay"). |
+| Quá hạn | Quá 30 phút, người đặt được báo và có thêm 15 phút để chuyển thay. Vẫn thiếu tiền thì sân được trả lại và ai đã chuyển được hoàn đủ. `DepositHoldJob` kiểm tra mỗi 30 giây. |
+| Chốt sân | Khi mọi người đã chuyển, sân được chốt. Cả nhóm và chủ sân đều được báo. |
+| Hủy | Chỉ người đặt được hủy, và phải hủy trước giờ chơi. Chưa chốt: ai đã chuyển được hoàn đủ. Đã chốt và còn từ 3 tiếng trước giờ chơi trở lên: mỗi người được hoàn 90%. Sát giờ hơn: không hoàn. |
+
+Kèo riêng không hiện ở danh sách kèo, trang chủ và gợi ý AI. Chỉ thành viên và chủ sân mở được trang của kèo. Người ngoài không vào được. Từng thành viên không rời riêng được. Hoàn tiền dùng chung luồng hoàn tiền kèo: người chơi nhập tài khoản, chủ sân chuyển hoàn (SePay tự nhận nội dung `HOAN KEO m p`).
+
 ## 2. Tự lấp sân bị hủy
 
 Trên trang sân, khung giờ đã có người đặt có nút **Báo tôi khi trống** (`slot_watches`, tối đa 10 khung đang chờ mỗi người).
@@ -65,8 +86,8 @@ Dưới 10 đơn trong 3 tuần thì trang ghi rõ là chưa đủ dữ liệu �
 
 ## Xóa tài khoản
 
-`AccountPurgeService` xóa hồ sơ, tin, lời mời, đánh giá và khung giờ đang chờ của tài khoản. Nếu là chủ sân, xóa thêm các bản ghi gắn với sân của họ.
+`AccountPurgeService` xóa hồ sơ, tin, lời mời, tin nhắn nhóm, đánh giá và khung giờ đang chờ của tài khoản. Nếu là chủ sân, xóa thêm các bản ghi gắn với sân của họ.
 
 ## Kiểm thử
 
-`TeamIntegrationTest` có 8 ca, chạy trên H2. CI kiểm tra migration trên MySQL.
+`TeamIntegrationTest` có 8 ca và `TeamGroupIntegrationTest` có 4 ca (chat nhóm, đặt sân chia tiền, quá hạn và chuyển thay, hủy). Cả hai chạy trên H2. CI kiểm tra migration trên MySQL.

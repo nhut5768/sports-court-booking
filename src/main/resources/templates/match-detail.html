@@ -18,7 +18,8 @@
       <div><dt>Người chơi</dt><dd th:text="|${m.acceptedCount} / ${m.slotsNeeded} đã giữ chỗ|"></dd></div>
       <div><dt>Mỗi người</dt><dd><strong th:text="${#numbers.formatInteger(m.costPerPerson,1,'POINT')} + 'đ'"></strong>
         <small class="muted d-block" th:if="${m.ownerHosted()}" th:text="|Tiền sân ${#numbers.formatInteger(view.total,1,'POINT')}đ chia đều cho ${m.slotsNeeded} người, làm tròn lên nghìn đồng.|"></small>
-        <small class="muted d-block" th:if="${m.prepay() and m.ownerHosted()}" th:text="|Chuyển trước cho chủ sân trong ${payMinutes} phút sau khi giữ chỗ; chủ sân xác nhận đã nhận tiền là bạn vào kèo. Rời kèo trước giờ chơi từ ${cancelHours} tiếng được hoàn ${refundPercent}%; rời muộn hơn hoặc không đến thì không hoàn. Chủ sân đóng kèo thì hoàn toàn bộ.|"></small>
+        <small class="muted d-block" th:if="${m.privateGroup}">Sân đặt riêng cho một nhóm ghép đội: mỗi thành viên chuyển phần mình cho chủ sân, không nhận người ngoài.</small>
+        <small class="muted d-block" th:if="${m.prepay() and m.ownerHosted() and !m.privateGroup}" th:text="|Chuyển trước cho chủ sân trong ${payMinutes} phút sau khi giữ chỗ; chủ sân xác nhận đã nhận tiền là bạn vào kèo. Rời kèo trước giờ chơi từ ${cancelHours} tiếng được hoàn ${refundPercent}%; rời muộn hơn hoặc không đến thì không hoàn. Chủ sân đóng kèo thì hoàn toàn bộ.|"></small>
         <small class="muted d-block" th:if="${m.prepay() and !m.ownerHosted()}" th:text="|Chuyển trước cho chủ kèo khi được nhận. Rời kèo trước giờ chơi hơn ${cancelHours} tiếng được hoàn lại; rời sát giờ hoặc không đến thì mất số tiền đã chuyển. Sân Nhà không thu hay giữ tiền này.|"></small>
         <small class="muted d-block" th:unless="${m.prepay()}">Trả trực tiếp cho chủ kèo. Sân Nhà không thu hay giữ tiền này.</small></dd></div>
       <div th:if="${m.offersMedia()}"><dt>Quay / chụp</dt><dd><strong th:text="|📷 Có chụp hình / quay video highlight · +${#numbers.formatInteger(m.mediaFee,1,'POINT')}đ|"></strong>
@@ -55,7 +56,7 @@
         <p th:if="${membership != null and membership.status != 'LEFT' and membership.mediaService and m.offersMedia()}" class="muted small" th:text="|📷 Bạn đã đặt chụp hình / quay video highlight (${#numbers.formatInteger(m.mediaFee,1,'POINT')}đ, đã gồm trong số tiền chuyển).|"></p>
         <p th:if="${m.prepay() and membership != null and membership.status == 'PENDING'}" class="muted small match-hint" th:text="|Khi chủ kèo nhận bạn, số tài khoản và mã QR của chủ kèo sẽ hiện ngay tại đây. Bạn có ${payMinutes} phút để chuyển ${#numbers.formatInteger(m.costPerPerson,1,'POINT')}đ giữ chỗ.|"></p>
         <p th:if="${membership != null and membership.forfeited}" class="match-money">Bạn rời kèo sát giờ chơi nên số tiền đã chuyển không được hoàn.</p>
-        <th:block th:if="${membership != null and #lists.contains({'PENDING','AWAITING_PAYMENT','PAYMENT_SENT','ACCEPTED'}, membership.status)}">
+        <th:block th:if="${membership != null and !m.privateGroup and #lists.contains({'PENDING','AWAITING_PAYMENT','PAYMENT_SENT','ACCEPTED'}, membership.status)}">
           <p th:if="${membership.moneySent() and !refundable}" class="match-money match-warning" th:text="|Còn chưa tới ${cancelHours} tiếng là đến giờ chơi: nếu rời kèo bây giờ bạn sẽ mất số tiền đã chuyển.|"></p>
           <details class="match-leave" th:if="${membership.moneySent() and refundable}">
             <summary class="btn btn-outline-secondary btn-sm" th:text="|Rời kèo và nhận hoàn ${#numbers.formatInteger(leaveRefund,1,'POINT')}đ|"></summary>
@@ -134,7 +135,7 @@
 
     <section th:if="${payment != null}" class="match-payment" aria-labelledby="pay-title">
       <h2 id="pay-title">Thanh toán phần tiền sân</h2>
-      <p th:if="${membership.status == 'AWAITING_PAYMENT'}">Bạn đang giữ chỗ. Chuyển đúng số tiền và nội dung bên dưới trước <strong th:text="${#temporals.format(payment.dueAt,'HH:mm dd/MM/yyyy')}"></strong>, quá hạn chỗ sẽ nhường cho người khác.</p>
+      <p th:if="${membership.status == 'AWAITING_PAYMENT'}">Bạn đang giữ chỗ. Chuyển đúng số tiền và nội dung bên dưới trước <strong th:text="${#temporals.format(payment.dueAt,'HH:mm dd/MM/yyyy')}"></strong><span th:text="${m.privateGroup} ? ', quá hạn thì người đặt sân có thể chuyển thay, không thì sân bị trả lại.' : ', quá hạn chỗ sẽ nhường cho người khác.'"></span></p>
       <p th:if="${membership.status == 'PAYMENT_SENT'}">Bạn đã báo chuyển tiền. Chờ chủ kèo kiểm tra tài khoản và xác nhận.</p>
       <div class="match-payment-body">
         <img th:if="${payment.qrUrl != null}" th:src="${payment.qrUrl}" alt="QR chuyển khoản đúng số tiền và nội dung" width="220" height="282" referrerpolicy="no-referrer">
@@ -150,6 +151,40 @@
       <p class="payment-status-auto" th:if="${autoPay}">Chủ sân bật xác nhận tự động: chuyển khoản đúng số tiền và nội dung trên là bạn vào kèo sau vài giây, trang này tự cập nhật.</p>
       <div hidden th:if="${autoPay}" data-auto-pay-watch th:attr="data-state-url=@{/matches/{id}/state(id=${m.id})},data-state=${membership.status}"></div>
       <form th:if="${membership.status == 'AWAITING_PAYMENT'}" method="post" th:action="@{/matches/{id}/pay(id=${m.id})}"><button class="btn btn-primary" type="submit">Tôi đã chuyển tiền</button></form>
+    </section>
+    <section th:if="${m.privateGroup}" id="group-seats" class="match-payment match-group" aria-labelledby="group-seats-title">
+      <h2 id="group-seats-title">Đặt sân chia tiền cho nhóm</h2>
+      <p class="muted small" th:text="|Tiền sân chia đều cho ${m.slotsNeeded} người, mỗi người chuyển phần mình cho chủ sân trong ${payMinutes} phút. Ai quá hạn thì người đặt có thêm ${graceMinutes} phút để chuyển thay; vẫn thiếu thì sân được trả lại và ai đã chuyển được hoàn đủ. Đủ người chuyển là sân được chốt.|"></p>
+      <ul class="match-group-seats">
+        <li th:each="s : ${groupSeats}">
+          <span>
+            <strong th:text="${s.name()}"></strong>
+            <small th:if="${s.member().organizer}" class="muted">(người đặt)</small>
+            <span class="match-state" th:classappend="${s.paid()} ? 'is-open'" th:text="${s.paid()} ? 'Đã chuyển' : ${s.member().statusLabel()}"></span>
+          </span>
+          <details th:if="${s.payment() != null and s.member().status == 'AWAITING_PAYMENT'}" class="match-pay-for">
+            <summary class="btn btn-outline-success btn-sm" th:text="|Chuyển thay ${#numbers.formatInteger(s.payment().amount,1,'POINT')}đ|"></summary>
+            <div class="match-payment-body">
+              <img th:if="${s.payment().qrUrl != null}" th:src="${s.payment().qrUrl}" alt="QR chuyển thay đúng số tiền và nội dung" width="180" height="231" referrerpolicy="no-referrer">
+              <dl class="match-facts">
+                <div><dt>Ngân hàng</dt><dd th:text="${s.payment().bank}"></dd></div>
+                <div><dt>Số tài khoản</dt><dd><strong th:text="${s.payment().accountNo}"></strong></dd></div>
+                <div><dt>Chủ tài khoản</dt><dd th:text="${s.payment().accountName}"></dd></div>
+                <div><dt>Số tiền</dt><dd><strong th:text="${#numbers.formatInteger(s.payment().amount,1,'POINT')} + 'đ'"></strong></dd></div>
+                <div><dt>Nội dung</dt><dd><strong th:text="${s.payment().note}"></strong></dd></div>
+              </dl>
+            </div>
+            <form method="post" th:action="@{/matches/{id}/members/{mid}/pay-for(id=${m.id}, mid=${s.member().id})}">
+              <button class="btn btn-primary btn-sm" type="submit">Tôi đã chuyển thay</button>
+            </form>
+          </details>
+        </li>
+      </ul>
+      <p th:if="${m.teamRequestId != null}" class="mb-2"><a th:href="@{/teammates/{id}(id=${m.teamRequestId})} + '#group'">💬 Về nhóm chat và tin ghép đội</a></p>
+      <form th:if="${organizer and m.status != 'CLOSED' and view.start().isAfter(now)}" method="post" th:action="@{/matches/{id}/cancel-group(id=${m.id})}"
+            th:attr="onsubmit=|return confirm('Hủy đặt sân cho cả nhóm? Chưa chốt sân thì ai đã chuyển được hoàn đủ; đã chốt và còn từ ${cutoffHours} tiếng trước giờ chơi thì mỗi người được hoàn ${refundPercent}%; sát giờ hơn thì không hoàn.');|">
+        <button class="btn btn-outline-danger btn-sm" type="submit">Hủy đặt sân cho nhóm</button>
+      </form>
     </section>
   </section>
 

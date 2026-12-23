@@ -55,3 +55,8 @@ html[data-theme="dark"] body.sn-app:not(.sn-lamp) .match-check input[type=checkb
 .match-media-form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem}
 .match-media-form input{flex:1 1 240px;min-width:0;border:1px solid #cfd8d3;border-radius:.6rem;padding:.45rem .7rem;font:inherit}
 html[data-theme="dark"] body.sn-app:not(.sn-lamp) .match-media-form input{background:rgba(255,255,255,.05);border-color:var(--dk-line-2);color:var(--dk-ink)}
+.match-group-seats{list-style:none;padding:0;margin:0 0 .75rem;display:grid;gap:.5rem}
+.match-group-seats>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem .75rem}
+.match-pay-for{flex-basis:100%}
+.match-pay-for[open]>summary{margin-bottom:.6rem}
+.match-pay-for form{margin-top:.5rem}
