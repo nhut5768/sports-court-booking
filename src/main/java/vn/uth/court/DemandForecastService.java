@@ -63,7 +63,11 @@ public class DemandForecastService {
   @Transactional(readOnly = true)
   public List<Option> courts(Account owner) {
     return db.query("select c.id,c.name,v.name from courts c left join venues v on v.id=c.venue_id where c.owner_id=? and c.deleted_at is null order by c.id",
-        (rs, i) -> new Option(rs.getLong(1), rs.getString(3) == null || rs.getString(3).equals(rs.getString(2)) ? rs.getString(2) : rs.getString(3) + " · " + rs.getString(2)),
+        (rs, i) -> {
+          String court = rs.getString(2);
+          String venue = rs.getString(3);
+          return new Option(rs.getLong(1), venue == null || venue.equals(court) ? court : venue + " · " + court);
+        },
         owner.getId());
   }
 

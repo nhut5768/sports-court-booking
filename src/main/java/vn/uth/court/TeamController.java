@@ -31,6 +31,11 @@ public class TeamController {
 
   private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
 
+  private Account me(Principal p) {
+    if (p == null) throw new org.springframework.security.access.AccessDeniedException("Bạn cần đăng nhập.");
+    return accounts.current(p.getName());
+  }
+
   private static String pick(String value, java.util.Collection<String> allowed) { return value != null && allowed.contains(value) ? value : ""; }
 
   // ---------- trang Ghép đội ----------
@@ -62,7 +67,7 @@ public class TeamController {
 
   @GetMapping("/teammates/profile")
   String profileForm(Principal p, Model m) {
-    var v = viewer(p);
+    var v = me(p);
     m.addAttribute("profile", teams.profile(v.getId()).orElse(null));
     m.addAttribute("score", reputation.of(v.getId()));
     m.addAttribute("levels", PlayMatch.LEVELS);
@@ -75,7 +80,7 @@ public class TeamController {
       @RequestParam(defaultValue = "") String area, @RequestParam(required = false) List<String> times, @RequestParam(defaultValue = "") String bio,
       @RequestParam(defaultValue = "false") boolean openToMatch, @RequestParam(defaultValue = "false") boolean slotAlerts, Principal p, RedirectAttributes ra) {
     try {
-      teams.saveProfile(viewer(p), new TeamService.ProfileForm(sports, level, area, times, bio, openToMatch, slotAlerts));
+      teams.saveProfile(me(p), new TeamService.ProfileForm(sports, level, area, times, bio, openToMatch, slotAlerts));
       ra.addFlashAttribute("success", "Đã lưu hồ sơ người chơi.");
       return "redirect:/teammates";
     } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException e) {
@@ -86,7 +91,7 @@ public class TeamController {
 
   @GetMapping("/teammates/new")
   String requestForm(@RequestParam(defaultValue = "TEAMMATES") String kind, Principal p, Model m) {
-    var v = viewer(p);
+    var v = me(p);
     var profile = teams.profile(v.getId()).orElse(null);
     m.addAttribute("kinds", TeamService.KINDS);
     m.addAttribute("kind", TeamService.KINDS.containsKey(kind) ? kind : "TEAMMATES");
@@ -104,7 +109,7 @@ public class TeamController {
       @RequestParam(defaultValue = "") String timeSlot, @RequestParam(defaultValue = "0") int players, @RequestParam(defaultValue = "") String note,
       Principal p, RedirectAttributes ra) {
     try {
-      long id = teams.create(viewer(p), new TeamService.Draft(kind, sport, level, area, date, timeSlot, players, note));
+      long id = teams.create(me(p), new TeamService.Draft(kind, sport, level, area, date, timeSlot, players, note));
       ra.addFlashAttribute("success", "Đã đăng tin. Sân Nhà đã gợi ý tin của bạn cho những người hợp nhất.");
       return "redirect:/teammates/" + id;
     } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException e) {
@@ -115,7 +120,7 @@ public class TeamController {
 
   @GetMapping("/teammates/{id}")
   String detail(@PathVariable long id, Principal p, Model m) {
-    var v = viewer(p);
+    var v = me(p);
     var r = teams.get(id);
     boolean author = v != null && v.getId() == r.authorId();
     boolean open = teams.isOpen(r);
@@ -134,30 +139,30 @@ public class TeamController {
 
   @PostMapping("/teammates/{id}/invite")
   String invite(@PathVariable long id, @RequestParam long to, @RequestParam(defaultValue = "") String message, Principal p, RedirectAttributes ra) {
-    return act(ra, "/teammates/" + id, "Đã gửi lời mời.", () -> teams.invite(id, viewer(p), to, message));
+    return act(ra, "/teammates/" + id, "Đã gửi lời mời.", () -> teams.invite(id, me(p), to, message));
   }
 
   @PostMapping("/teammates/{id}/join")
   String join(@PathVariable long id, @RequestParam(defaultValue = "") String message, Principal p, RedirectAttributes ra) {
     return act(ra, "/teammates/" + id, "Đã gửi lời xin ghép. Khi người đăng đồng ý, hai bạn sẽ thấy số điện thoại của nhau.",
-        () -> teams.invite(id, viewer(p), teams.get(id).authorId(), message));
+        () -> teams.invite(id, me(p), teams.get(id).authorId(), message));
   }
 
   @PostMapping("/teammates/{id}/close")
   String close(@PathVariable long id, Principal p, RedirectAttributes ra) {
-    return act(ra, "/teammates/" + id, "Đã đóng tin.", () -> teams.close(id, viewer(p)));
+    return act(ra, "/teammates/" + id, "Đã đóng tin.", () -> teams.close(id, me(p)));
   }
 
   @PostMapping("/team-invites/{inviteId}/{decision:accept|decline}")
   String decide(@PathVariable long inviteId, @PathVariable String decision, @RequestParam long request, Principal p, RedirectAttributes ra) {
     boolean accept = "accept".equals(decision);
     return act(ra, "/teammates/" + request, accept ? "Đã đồng ý. Số điện thoại của hai bên đã hiện trong tin." : "Đã từ chối lời mời.",
-        () -> teams.decide(inviteId, viewer(p), accept));
+        () -> teams.decide(inviteId, me(p), accept));
   }
 
   @PostMapping("/teammates/rate")
   String rate(@RequestParam String source, @RequestParam long ref, @RequestParam long rated, @RequestParam boolean positive, Principal p, RedirectAttributes ra) {
-    return act(ra, "/teammates#ratings", "Cảm ơn bạn đã đánh giá.", () -> teams.rate(viewer(p), source, ref, rated, positive));
+    return act(ra, "/teammates#ratings", "Cảm ơn bạn đã đánh giá.", () -> teams.rate(me(p), source, ref, rated, positive));
   }
 
   // ---------- báo khi sân trống ----------
@@ -166,12 +171,12 @@ public class TeamController {
   String watch(@RequestParam Long courtId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, @RequestParam int hour,
       Principal p, RedirectAttributes ra) {
     return act(ra, "/courts/" + courtId + "?date=" + date + "#slots",
-        String.format("Sân Nhà sẽ báo bạn ngay khi khung %02d:00 có người hủy.", hour), () -> refill.watch(viewer(p), courtId, date, hour));
+        String.format("Sân Nhà sẽ báo bạn ngay khi khung %02d:00 có người hủy.", hour), () -> refill.watch(me(p), courtId, date, hour));
   }
 
   @PostMapping("/slot-alerts/{id}/delete")
   String unwatch(@PathVariable long id, Principal p, RedirectAttributes ra) {
-    return act(ra, "/teammates#watches", "Đã bỏ chờ khung giờ này.", () -> refill.unwatch(viewer(p), id));
+    return act(ra, "/teammates#watches", "Đã bỏ chờ khung giờ này.", () -> refill.unwatch(me(p), id));
   }
 
   // ---------- chủ sân ----------
@@ -179,12 +184,12 @@ public class TeamController {
   @PostMapping("/owner/bookings/{id}/no-show")
   String noShow(@PathVariable Long id, Principal p, RedirectAttributes ra) {
     return act(ra, "/owner/bookings/" + id, "Đã ghi nhận khách không đến. Đơn được hoàn tất và khách bị trừ điểm uy tín.",
-        () -> booking.markNoShow(id, viewer(p)));
+        () -> booking.markNoShow(id, me(p)));
   }
 
   @GetMapping("/owner/demand")
   String demand(@RequestParam(required = false) Long court, Principal p, Model m) {
-    var v = viewer(p);
+    var v = me(p);
     var options = demand.courts(v);
     Long selected = court != null && options.stream().anyMatch(o -> o.id().equals(court)) ? court : null;
     m.addAttribute("options", options);
