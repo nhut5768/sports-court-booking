@@ -55,13 +55,13 @@ Dưới 3 lượt hoạt động là "Người mới". Từ 85 điểm là rất
 
 ## 4. Dự báo nhu cầu đặt sân (`/owner/demand`)
 
-Cho chủ sân, theo từng sân hoặc tất cả sân. Lấy đơn chưa hủy và khung giờ kèo giao lưu trong 8 tuần qua, tuần gần nhất nặng nhất (trọng số 8 xuống 1). Tỷ lệ kín của từng thứ và giờ được chia cho số sân.
+Cho chủ sân, theo từng sân hoặc tất cả sân. Lấy đơn chưa hủy và khung giờ kèo giao lưu trong 3 tuần qua, tuần gần nhất nặng nhất (trọng số 3, 2, 1). Tỷ lệ kín của từng thứ và giờ được chia cho số sân.
 
 - Bảng nhiệt theo thứ và giờ mở cửa: từ 70% là dễ kín, dưới 25% là vắng.
 - 7 ngày tới: giờ dễ kín còn trống, và giờ thường vắng.
 - Gợi ý ngắn: khung đông nhất, khung vắng nên giảm giá hoặc mở kèo giao lưu.
 
-Dưới 10 đơn trong 8 tuần thì trang ghi rõ là chưa đủ dữ liệu để dự báo.
+Dưới 10 đơn trong 3 tuần thì trang ghi rõ là chưa đủ dữ liệu để dự báo.
 
 ## Xóa tài khoản
 

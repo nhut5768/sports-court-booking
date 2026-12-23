@@ -234,26 +234,28 @@ class TeamIntegrationTest {
   Court second=court(owner,"Sân 2","Cầu lông","Thủ Đức");
   Court foreign=court(account("OWNER","other","Chủ Khác"),"Sân Khác","Cầu lông","Thủ Đức");
   LocalDate today=booking.today();
-  // Cùng thứ với ngày mai, 19h: cả 8 tuần qua đều kín cả hai sân → 100%. 7h cùng thứ: chỉ tuần gần nhất, một sân.
+  // Cùng thứ với ngày mai, 19h và 20h: cả 3 tuần qua đều kín cả hai sân → 100%. 7h cùng thứ: chỉ tuần gần nhất, một sân.
   LocalDate tomorrow=today.plusDays(1);
-  for(int w=1;w<=8;w++){
+  for(int w=1;w<=3;w++){
    LocalDate d=tomorrow.minusWeeks(w);
    history(p1,court,d,19,"COMPLETED");history(p2,second,d,19,"COMPLETED");
+   history(p1,court,d,20,"COMPLETED");history(p2,second,d,20,"COMPLETED");
   }
   history(p3,court,tomorrow.minusWeeks(1),7,"COMPLETED");
   history(p3,court,tomorrow.minusWeeks(2),8,"CANCELLED"); // đơn hủy không tính
+  history(p3,court,tomorrow.minusWeeks(4),7,"COMPLETED"); // quá 3 tuần, không tính
   history(p4,foreign,tomorrow.minusWeeks(1),19,"COMPLETED"); // sân của người khác không tính
   var f=demand.forecast(owner,null);
   assertThat(f.enoughData()).isTrue();
-  assertThat(f.historyBookings()).isEqualTo(17);
+  assertThat(f.historyBookings()).isEqualTo(13);
   int weekday=tomorrow.getDayOfWeek().getValue()-1;
   assertThat(f.heatmap().stream().filter(r->r.hour()==19).findFirst().orElseThrow().cells().get(weekday).percent()).isEqualTo(100);
-  // 7h: trọng số tuần gần nhất 8/36, chia cho 2 sân → 11%.
-  assertThat(f.heatmap().stream().filter(r->r.hour()==7).findFirst().orElseThrow().cells().get(weekday).percent()).isEqualTo(11);
+  // 7h: trọng số tuần gần nhất 3/6, chia cho 2 sân → 25%.
+  assertThat(f.heatmap().stream().filter(r->r.hour()==7).findFirst().orElseThrow().cells().get(weekday).percent()).isEqualTo(25);
   var next=f.days().stream().filter(d->d.date().equals(tomorrow)).findFirst().orElseThrow();
   assertThat(next.busy()).anySatisfy(h->assertThat(h.hour()).isEqualTo(19));
   assertThat(f.tips()).anySatisfy(t->assertThat(t).contains("Khung đông nhất"));
-  assertThat(demand.forecast(owner,second.getId()).historyBookings()).isEqualTo(8);
+  assertThat(demand.forecast(owner,second.getId()).historyBookings()).isEqualTo(6);
   assertThat(page("/owner/demand",as(owner))).contains("Dự báo nhu cầu đặt sân").contains("100%").contains("Dễ kín");
   assertThat(page("/owner",as(owner))).contains("href=\"/owner/demand\"");
   mvc.perform(get("/owner/demand").with(as(p1))).andExpect(status().isForbidden());

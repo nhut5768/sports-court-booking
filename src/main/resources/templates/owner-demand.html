@@ -8,7 +8,7 @@
 <section class="admin-heading">
   <p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p>
   <h1>Dự báo nhu cầu đặt sân</h1>
-  <p>Tính từ lịch sử 8 tuần gần nhất của chính sân bạn: mỗi ô là tỉ lệ sân kín dự kiến của khung giờ đó, tuần gần đây được tính nặng hơn. Đây là thống kê theo lịch sử, không phải cam kết; dùng để quyết định giờ nào nên giữ giá, giờ nào nên mở kèo hoặc giảm giá.</p>
+  <p>Tính từ lịch sử 3 tuần gần nhất của chính sân bạn: mỗi ô là tỉ lệ sân kín dự kiến của khung giờ đó, tuần gần đây được tính nặng hơn. Đây là thống kê theo lịch sử, không phải cam kết; dùng để quyết định giờ nào nên giữ giá, giờ nào nên mở kèo hoặc giảm giá.</p>
   <form method="get" th:action="@{/owner/demand}" class="demand-filter">
     <label>Sân
       <select name="court" onchange="this.form.submit()">
@@ -23,7 +23,7 @@
 <section class="admin-card">
   <h2>Nhận định</h2>
   <ul class="demand-tips"><li th:each="tip : ${forecast.tips}" th:text="${tip}"></li></ul>
-  <p class="muted small mb-0" th:text="|Dữ liệu: ${forecast.historyBookings} lượt giữ sân trong 8 tuần qua trên ${forecast.courtCount} sân.|"></p>
+  <p class="muted small mb-0" th:text="|Dữ liệu: ${forecast.historyBookings} lượt giữ sân trong 3 tuần qua trên ${forecast.courtCount} sân.|"></p>
 </section>
 
 <section class="admin-card" th:unless="${#lists.isEmpty(forecast.days)}">

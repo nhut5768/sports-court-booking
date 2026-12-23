@@ -12,15 +12,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Dự báo nhu cầu đặt sân cho chủ sân, từ lịch sử 8 tuần gần nhất của chính các sân đó: tỉ lệ kín của từng
- * (thứ, giờ) là trung bình có trọng số, tuần gần đây nặng hơn (tuần trước 8 phần, 8 tuần trước 1 phần).
+ * Dự báo nhu cầu đặt sân cho chủ sân, từ lịch sử 3 tuần gần nhất của chính các sân đó: tỉ lệ kín của từng
+ * (thứ, giờ) là trung bình có trọng số, tuần gần đây nặng hơn (tuần trước 3 phần, 2 tuần trước 2 phần, 3 tuần trước 1 phần).
  * Đây là thống kê theo lịch sử, không phải mô hình học máy; dữ liệu ít thì báo chưa đủ để dự báo.
  */
 @Service
 public class DemandForecastService {
-  public static final int WEEKS = 8;
+  public static final int WEEKS = 3;
   public static final int DAYS_AHEAD = 7;
-  /** Dưới số lượt đặt này trong 8 tuần thì chưa dự báo. */
+  /** Dưới số lượt đặt này trong 3 tuần thì chưa dự báo. */
   public static final int MIN_BOOKINGS = 10;
   public static final int HIGH = 70, LOW = 25;
   public static final List<String> WEEKDAYS = List.of("T2", "T3", "T4", "T5", "T6", "T7", "CN");
@@ -90,7 +90,7 @@ public class DemandForecastService {
     RowCallbackHandler past = rs -> { add(weighted, rs.getDate(1).toLocalDate(), rs.getInt(2), today); history[0]++; };
     named.query(PAST_BOOKINGS, params, past);
     named.query(PAST_MATCHES, params, past);
-    // Tổng trọng số của 8 tuần = 8+7+...+1 = 36 (mỗi thứ xuất hiện đúng một lần mỗi tuần).
+    // Tổng trọng số của 3 tuần = 3+2+1 = 6 (mỗi thứ xuất hiện đúng một lần mỗi tuần).
     double totalWeight = WEEKS * (WEEKS + 1) / 2.0;
     int courts = courtIds.size();
     int[][] percent = new int[7][24];
