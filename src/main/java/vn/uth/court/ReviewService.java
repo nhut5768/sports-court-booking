@@ -80,6 +80,9 @@ public class ReviewService {
     if (!"COMPLETED".equals(b.getStatus())) {
       throw new IllegalArgumentException("Chỉ đánh giá được sau khi lượt chơi đã hoàn tất.");
     }
+    if (b.isNoShow()) {
+      throw new IllegalArgumentException("Chủ sân báo bạn không đến lượt chơi này nên không đánh giá được.");
+    }
     if (rating < 1 || rating > 5) {
       throw new IllegalArgumentException("Chọn từ 1 đến 5 sao.");
     }

@@ -24,6 +24,8 @@ public class HomeController {
   private final BookingService service;
   private final ReviewService reviews;
   private final String publicUrl;
+  private final SlotRefillService refill;
+  private final AccountService accounts;
 
   public HomeController(
       CourtRepository courts,
@@ -31,13 +33,17 @@ public class HomeController {
       BookingService service,
       ReviewService reviews,
       @org.springframework.beans.factory.annotation.Value("${sannha.public-url:" + PageSeoAdvice.DEFAULT_PUBLIC_URL + "}") String publicUrl,
-      PlayMatchService matches) {
+      PlayMatchService matches,
+      SlotRefillService refill,
+      AccountService accounts) {
     this.courts = courts;
     this.images = images;
     this.service = service;
     this.reviews = reviews;
     this.publicUrl = PageSeoAdvice.normalize(publicUrl);
     this.matches = matches;
+    this.refill = refill;
+    this.accounts = accounts;
   }
 
   /** Search and link-preview text for a venue page: name, sport, place and the lowest hourly price. */
@@ -162,6 +168,8 @@ public class HomeController {
             && court.getOwner().getEmail().equals(principal.getName());
 
     model.addAttribute("isOwner", isOwner);
+    // Khung giờ khách đang chờ "Báo tôi khi trống" trên sân này.
+    model.addAttribute("watchedHours", principal == null ? java.util.Set.of() : refill.watchedHours(accounts.current(principal.getName()), court.getId(), selectedDate));
     model.addAttribute("rating", reviews.venueRating(siblings.stream().map(Court::getId).toList()));
     model.addAttribute("reviews", reviews.venueLatest(siblings.stream().map(Court::getId).toList(), reviewPage));
 

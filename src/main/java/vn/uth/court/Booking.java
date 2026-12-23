@@ -74,6 +74,11 @@ public class Booking {
   @Column(nullable = false)
   private boolean depositForfeited;
 
+  // Chủ sân đánh dấu khách không đến (xem V37): đơn vẫn hoàn tất, khách bị trừ điểm uy tín.
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean noShow;
+  public boolean isNoShow() { return noShow; }
+  public void setNoShow(boolean v) { noShow = v; }
+
   // Đơn chờ cọc giữ khung giờ đến thời điểm này, quá hạn thì tự hủy
   private LocalDateTime holdUntil;
   // Hoàn tiền khi đơn đã thanh toán bị hủy (xem V30)

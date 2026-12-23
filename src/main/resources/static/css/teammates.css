@@ -1,0 +1,84 @@
+/* Ghép đội, tìm đối thủ, sân vừa trống, độ uy tín và dự báo nhu cầu */
+.teammates-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.teammates-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.25rem;align-items:start;margin-top:1rem}
+.teammates-main{display:grid;gap:1rem;min-width:0}
+.teammates-side{display:grid;gap:1rem;align-content:start}
+.teammates-side h2,.teammates-page section h2{font-size:1.1rem;margin-bottom:.6rem}
+.teammates-list{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.teammates-list>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem .75rem}
+.teammates-list form{margin:0}
+.teammates-rate{display:inline-flex;gap:.4rem;flex-wrap:wrap}
+.teammates-freed-list{list-style:none;padding:0;margin:0;display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.teammates-freed-list a{display:grid;gap:.15rem;border:1px solid #9fd5b1;border-radius:.75rem;padding:.65rem .8rem;text-decoration:none;background:#f4fbf6}
+.teammates-freed-when{font-weight:700;color:#17663a}
+.teammates-tier{display:inline-block;border-radius:999px;padding:.05rem .6rem;font-size:.8rem;font-weight:700;background:#eef2ef;color:#35503f}
+.teammates-tier.is-top{background:#dff5e6;color:#17663a}
+.teammates-tier.is-good{background:#e8f6ee;color:#1d7a47}
+.teammates-tier.is-low{background:#fde2e2;color:#9b1c1c}
+.teammates-score{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.teammates-form{display:grid;gap:1rem;max-width:680px}
+.teammates-form label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}
+.teammates-form fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem 1rem}
+.teammates-form legend{font-size:1rem;font-weight:600;margin-bottom:.3rem;float:none;width:100%}
+.teammates-form label.teammates-check,.teammates-check{flex-direction:row;align-items:center;gap:.45rem;font-weight:500}
+.teammates-form select,.teammates-form input:not([type=checkbox]):not([type=radio]),.teammates-form textarea,.teammates-join input{border:1px solid #cfd8d3;border-radius:.6rem;padding:.5rem .7rem;font:inherit}
+.teammates-request h1{font-size:1.6rem;margin:.3rem 0 .8rem}
+.teammates-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem 1rem;margin:0 0 .8rem}
+.teammates-facts dt{font-size:.8rem;font-weight:600;color:#5d6b64}
+.teammates-facts dd{margin:0}
+.teammates-join{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin-top:.6rem}
+.teammates-join label{display:flex;flex-direction:column;gap:.3rem;flex:1;min-width:220px;font-weight:600}
+.teammates-status{font-size:.85rem;font-weight:600;color:#5d6b64;margin-left:.3rem}
+.teammates-phone{display:block;margin-top:.2rem;font-weight:600}
+.teammates-cards{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.teammates-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;border:1px solid #dfe7e2;border-radius:.75rem;padding:.7rem .9rem}
+.teammates-card form{margin:0}
+.teammates-fit{width:3.2rem;height:3.2rem;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#17663a;color:#fff}
+.teammates-fit-sm{font-weight:700;color:#17663a;font-size:.9rem}
+.teammates-reasons{display:flex;flex-wrap:wrap;gap:.35rem;margin:0}
+.teammates-reasons span{border-radius:999px;background:#eef2ef;color:#35503f;padding:.05rem .55rem;font-size:.78rem;font-weight:600}
+.teammates-suggest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+.teammates-page>section{margin-top:1rem}
+.slot-watching{display:block;font-size:.8rem;font-weight:600;color:#17663a;text-align:center}
+.demand-filter{margin-top:.75rem}
+.demand-filter label{display:inline-flex;flex-direction:column;gap:.3rem;font-weight:600}
+.demand-filter select{border:1px solid #cfd8d3;border-radius:.6rem;padding:.45rem .7rem;font:inherit;min-width:240px}
+.demand-tips{margin:0 0 .5rem;padding-left:1.1rem;display:grid;gap:.35rem}
+.demand-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.75rem}
+.demand-day{border:1px solid #dfe7e2;border-radius:.75rem;padding:.7rem .85rem}
+.demand-day h3{font-size:1rem;margin:0 0 .2rem}
+.demand-heatmap{border-collapse:separate;border-spacing:3px;width:100%;min-width:520px}
+.demand-heatmap th{font-size:.8rem;font-weight:600;text-align:center;padding:.2rem}
+.demand-cell{text-align:center;font-size:.8rem;font-weight:600;border-radius:.4rem;padding:.35rem .2rem}
+.demand-cell.is-quiet{background:#f1f4f2;color:#6b7a73}
+.demand-cell.is-low{background:#d8efe0;color:#245c3b}
+.demand-cell.is-mid{background:#8fd0a8;color:#10391f}
+.demand-cell.is-high{background:#17663a;color:#fff}
+.demand-legend{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem}
+.demand-legend .demand-cell{padding:.2rem .6rem}
+@media (max-width:900px){.teammates-layout{grid-template-columns:1fr}}
+@media (max-width:576px){.teammates-card{grid-template-columns:auto minmax(0,1fr)}.teammates-card>form,.teammates-card>.teammates-status{grid-column:1/-1}}
+
+/* Giao diện tối (mặc định). theme-dark.css nạp sau, tô mọi "main a" màu xanh và cho span/small/li kế thừa màu,
+   nên các quy tắc dưới dùng body.sn-app.<trang> để thắng; chữ trên nền màu dùng !important. */
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-freed-list a{background:var(--dk-card-2);border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-freed-when{color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-tier{background:rgba(255,255,255,.08);color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-tier.is-top,
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-tier.is-good{background:rgba(70,212,156,.16);color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-tier.is-low{background:rgba(248,113,113,.16);color:#fca5a5}
+html[data-theme="dark"] body.sn-app.sn-teammates :is(.teammates-form select,.teammates-form input:not([type=checkbox]):not([type=radio]),.teammates-form textarea,.teammates-join input){border-color:var(--dk-line-2);background:transparent;color:var(--dk-ink)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-facts dt,
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-status{color:var(--dk-muted)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-card{border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-fit{background:var(--dk-green);color:#06130d!important}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-fit-sm{color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app.sn-teammates .teammates-reasons span{background:rgba(255,255,255,.08);color:var(--dk-ink-2)}
+html[data-theme="dark"] body.sn-app .slot-watching{color:var(--dk-green)}
+html[data-theme="dark"] body.sn-app .demand-day{border-color:var(--dk-line-2)}
+html[data-theme="dark"] body.sn-app .demand-filter select{border-color:var(--dk-line-2);background:transparent;color:var(--dk-ink)}
+html[data-theme="dark"] body.sn-app .demand-cell.is-quiet{background:rgba(255,255,255,.05);color:var(--dk-muted)}
+html[data-theme="dark"] body.sn-app .demand-cell.is-low{background:rgba(70,212,156,.18);color:var(--dk-ink)}
+html[data-theme="dark"] body.sn-app .demand-cell.is-mid{background:rgba(70,212,156,.45);color:#fff}
+html[data-theme="dark"] body.sn-app .demand-cell.is-high{background:var(--dk-green);color:#06130d}
+html[data-theme="dark"] body.sn-app .demand-legend span.demand-cell.is-high{color:#06130d!important}

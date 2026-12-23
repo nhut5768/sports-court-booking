@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dự báo nhu cầu')}"></head>
+<body class="sn-app sn-account">
+<header th:replace="~{fragments :: siteHeader}"></header>
+<main id="main-content" class="container page-space admin-shell">
+<div th:replace="~{fragments :: flash}"></div>
+<section class="admin-heading">
+  <p class="eyebrow text-green">KHÔNG GIAN CHỦ SÂN</p>
+  <h1>Dự báo nhu cầu đặt sân</h1>
+  <p>Tính từ lịch sử 8 tuần gần nhất của chính sân bạn: mỗi ô là tỉ lệ sân kín dự kiến của khung giờ đó, tuần gần đây được tính nặng hơn. Đây là thống kê theo lịch sử, không phải cam kết; dùng để quyết định giờ nào nên giữ giá, giờ nào nên mở kèo hoặc giảm giá.</p>
+  <form method="get" th:action="@{/owner/demand}" class="demand-filter">
+    <label>Sân
+      <select name="court" onchange="this.form.submit()">
+        <option value="">Tất cả sân của bạn</option>
+        <option th:each="o : ${options}" th:value="${o.id}" th:text="${o.name}" th:selected="${o.id == court}"></option>
+      </select>
+    </label>
+    <noscript><button class="btn btn-outline-success btn-sm" type="submit">Xem</button></noscript>
+  </form>
+</section>
+
+<section class="admin-card">
+  <h2>Nhận định</h2>
+  <ul class="demand-tips"><li th:each="tip : ${forecast.tips}" th:text="${tip}"></li></ul>
+  <p class="muted small mb-0" th:text="|Dữ liệu: ${forecast.historyBookings} lượt giữ sân trong 8 tuần qua trên ${forecast.courtCount} sân.|"></p>
+</section>
+
+<section class="admin-card" th:unless="${#lists.isEmpty(forecast.days)}">
+  <h2>7 ngày tới</h2>
+  <div class="demand-days">
+    <article class="demand-day" th:each="d : ${forecast.days}">
+      <h3 th:text="|${d.weekday} ${#temporals.format(d.date, 'dd/MM')}|"></h3>
+      <p class="muted small" th:text="|Đã đặt ${d.bookedNow} lượt · dự kiến khoảng ${d.expectedBookings}|"></p>
+      <p class="small mb-1" th:unless="${#lists.isEmpty(d.busy)}"><strong>Dễ kín:</strong>
+        <span th:each="h, s : ${d.busy}" th:text="|${h.label()} (${h.expected}%, đã đặt ${h.booked}/${h.courts})${s.last ? '' : ', '}|"></span></p>
+      <p class="small mb-1" th:unless="${#lists.isEmpty(d.quiet)}"><strong>Dự kiến vắng:</strong>
+        <span th:each="h, s : ${d.quiet}" th:text="|${h.label()} (${h.expected}%)${s.last ? '' : ', '}|"></span></p>
+      <a class="small" th:unless="${#lists.isEmpty(d.quiet)}" th:href="@{/owner/matches}">Mở kèo giao lưu cho giờ vắng</a>
+    </article>
+  </div>
+</section>
+
+<section class="admin-card" th:unless="${#lists.isEmpty(forecast.heatmap)}">
+  <h2>Tỉ lệ kín theo thứ và giờ</h2>
+  <div class="demand-legend small"><span class="demand-cell is-quiet">Vắng &lt;25%</span><span class="demand-cell is-low">25–39%</span><span class="demand-cell is-mid">40–69%</span><span class="demand-cell is-high">Dễ kín ≥70%</span></div>
+  <div class="table-responsive">
+    <table class="demand-heatmap">
+      <thead><tr><th scope="col">Giờ</th><th scope="col" th:each="w : ${weekdays}" th:text="${w}"></th></tr></thead>
+      <tbody>
+        <tr th:each="row : ${forecast.heatmap}">
+          <th scope="row" th:text="${row.label()}"></th>
+          <td th:each="c : ${row.cells}" class="demand-cell" th:classappend="'is-' + ${c.level()}" th:text="${c.percent} + '%'"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

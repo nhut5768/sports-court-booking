@@ -260,7 +260,7 @@
           <input type="hidden" name="date" th:value="${date}">
           <p>Chọn một hoặc nhiều giờ. Giá và lịch sẽ được kiểm tra lại khi xác nhận.</p>
         </form>
-        <div class="slot-grid">
+        <div class="slot-grid" id="slots">
 
           <div th:each="slot : ${slots}"
                th:attr="data-slot-state=${slot.state}"
@@ -297,6 +297,17 @@
                >
               <input form="multi-hours" type="checkbox" name="hours" th:value="${slot.hour}" th:checked="${selectedHours!=null and selectedHours.contains(slot.hour)}" th:attr="data-price=${slot.price}" th:aria-label="|Chọn ${slot.label} · ${#numbers.formatInteger(slot.price,1,'POINT')} VNĐ|"> Chọn giờ này
             </label>
+
+            <!-- Giờ đã có người đặt: khách chờ, có người hủy là Sân Nhà báo ngay -->
+            <th:block th:if="${slot.state == 'BOOKED'}" sec:authorize="hasRole('CUSTOMER')">
+              <span th:if="${watchedHours.contains(slot.hour)}" class="slot-watching">Đang chờ, sẽ báo khi trống</span>
+              <form th:unless="${watchedHours.contains(slot.hour)}" th:action="@{/slot-alerts}" method="post">
+                <input type="hidden" name="courtId" th:value="${court.id}">
+                <input type="hidden" name="date" th:value="${date}">
+                <input type="hidden" name="hour" th:value="${slot.hour}">
+                <button class="btn btn-outline-success btn-sm w-100" type="submit">Báo tôi khi trống</button>
+              </form>
+            </th:block>
 
             <!-- Người chưa đăng nhập -->
             <a th:if="${slot.state == 'FREE'}"

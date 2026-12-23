@@ -1,0 +1,454 @@
+package vn.uth.court;
+
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Ghép đội và tìm đối thủ. Người chơi có hồ sơ (môn, trình độ, khu vực, buổi hay rảnh) và đăng tin tìm đồng đội
+ * hoặc tìm đội đối thủ. Sân Nhà chấm "độ hợp" bằng luật cố định (cùng môn là bắt buộc; trình độ, khu vực, buổi,
+ * độ uy tín cộng điểm) để gợi ý người chơi, tin khác, kèo đang mở và sân còn trống. Hai bên đồng ý lời mời thì
+ * thấy số điện thoại của nhau; sau buổi chơi, mỗi bên đánh giá 👍/👎 để tính uy tín.
+ */
+@Service
+public class TeamService {
+  public static final Map<String, String> KINDS = new LinkedHashMap<>();
+  static {
+    KINDS.put("TEAMMATES", "Tìm đồng đội");
+    KINDS.put("OPPONENT", "Tìm đội đối thủ");
+  }
+  public static final List<String> LEVEL_ORDER = List.of("BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT");
+  public static final int MAX_OPEN_REQUESTS = 5;
+  public static final int MAX_PLAYERS = 20;
+  public static final int MAX_NOTE = 300;
+  public static final int MAX_BIO = 300;
+  public static final int SUGGESTIONS = 10;
+  /** Tin mới tự gợi ý cho tối đa chừng này người hợp nhất (độ hợp từ AUTO_INVITE_PERCENT). */
+  public static final int AUTO_SUGGEST = 5;
+  public static final int AUTO_SUGGEST_PERCENT = 60;
+  /** Điểm tối đa của độ hợp: trình độ 30 + khu vực 25 + buổi 20 + uy tín 15. */
+  public static final int MAX_SCORE = 90;
+  public static final int RATE_DAYS = 14;
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+  public record Profile(long accountId, List<String> sports, String level, String area, List<String> times, String bio,
+      boolean openToMatch, boolean slotAlerts) {
+    public String levelLabel() { return PlayMatch.LEVELS.getOrDefault(level, level); }
+    public String timesLabel() { return String.join(", ", times.stream().map(t -> PlayMatchService.TIMES.getOrDefault(t, t)).toList()); }
+  }
+  public record ProfileForm(List<String> sports, String level, String area, List<String> times, String bio, boolean openToMatch, boolean slotAlerts) {}
+  public record Request(long id, long authorId, String authorName, String kind, String sport, String level, String area, LocalDate date,
+      String timeSlot, int players, String note, String status, LocalDateTime createdAt) {
+    public String kindLabel() { return KINDS.getOrDefault(kind, kind); }
+    public String levelLabel() { return PlayMatch.LEVELS.getOrDefault(level, level); }
+    public String timeLabel() { return PlayMatchService.TIMES.getOrDefault(timeSlot, timeSlot); }
+    public String dateLabel() { return date.format(DAY); }
+    public String need() { return "TEAMMATES".equals(kind) ? "Cần thêm " + players + " người" : "Đội " + players + " người"; }
+  }
+  public record Draft(String kind, String sport, String level, String area, LocalDate date, String timeSlot, int players, String note) {}
+  /** Một gợi ý kèm độ hợp (0–100%) và lý do để người dùng hiểu vì sao được gợi ý. */
+  public record Fit(int percent, List<String> reasons) {}
+  public record Player(long accountId, String name, Profile profile, String tier, String tierLabel, Fit fit, String inviteStatus) {}
+  public record RelatedRequest(Request request, String tierLabel, Fit fit) {}
+  public record MatchFit(PlayMatchService.View match, Fit fit) {}
+  public record FreeCourt(long courtId, String name, String area, List<String> hours) {}
+  public record Invite(long id, long requestId, long fromId, String fromName, long toId, String toName, String status, String message,
+      LocalDateTime createdAt, String phone) {
+    public boolean pending() { return "PENDING".equals(status); }
+    public boolean accepted() { return "ACCEPTED".equals(status); }
+    public String statusLabel() { return switch (status) { case "ACCEPTED" -> "Đã đồng ý"; case "DECLINED" -> "Đã từ chối"; default -> "Đang chờ"; }; }
+  }
+  /** Một người cần đánh giá sau buổi chơi chung (qua kèo hoặc lời mời đã đồng ý). */
+  public record PendingRating(String source, long refId, long ratedId, String ratedName, String context) {}
+
+  private final JdbcTemplate db;
+  private final BookingService booking;
+  private final ReputationService reputation;
+  private final PlayMatchService matches;
+  private final NotificationRepository notifications;
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
+
+  public TeamService(JdbcTemplate db, BookingService booking, ReputationService reputation, PlayMatchService matches, NotificationRepository notifications) {
+    this.db = db;
+    this.booking = booking;
+    this.reputation = reputation;
+    this.matches = matches;
+    this.notifications = notifications;
+  }
+
+  // ---------- quyền ----------
+
+  private static void customer(Account a) {
+    if (a == null || !"CUSTOMER".equals(a.getRole()) || a.isLocked() || a.requiresEmailOtp())
+      throw new AccessDeniedException("Ghép đội dành cho tài khoản khách hàng đang hoạt động.");
+  }
+
+  // ---------- hồ sơ người chơi ----------
+
+  @Transactional(readOnly = true)
+  public Optional<Profile> profile(Long accountId) {
+    var list = db.query("select account_id,sports,level,area,times,bio,open_to_match,slot_alerts from player_profiles where account_id=?",
+        (rs, i) -> new Profile(rs.getLong(1), split(rs.getString(2)), rs.getString(3), rs.getString(4), split(rs.getString(5)), rs.getString(6),
+            rs.getBoolean(7), rs.getBoolean(8)), accountId);
+    return list.stream().findFirst();
+  }
+
+  @Transactional
+  public Profile saveProfile(Account a, ProfileForm f) {
+    customer(a);
+    List<String> sports = f.sports() == null ? List.of() : f.sports().stream().filter(AppConstants.SPORTS::contains).distinct().toList();
+    if (sports.isEmpty()) throw new IllegalArgumentException("Chọn ít nhất một môn bạn chơi.");
+    String level = f.level() != null && PlayMatch.LEVELS.containsKey(f.level()) ? f.level() : "ANY";
+    String area = blank(f.area()) ? null : f.area().strip();
+    if (area != null && !AppConstants.AREAS.contains(area)) throw new IllegalArgumentException("Chọn khu vực trong danh sách.");
+    List<String> times = f.times() == null ? List.of() : f.times().stream().filter(PlayMatchService.TIMES::containsKey).distinct().toList();
+    if (times.isEmpty()) throw new IllegalArgumentException("Chọn ít nhất một buổi bạn hay rảnh.");
+    String bio = text(f.bio(), MAX_BIO, "Giới thiệu");
+    Timestamp now = Timestamp.valueOf(booking.now());
+    int updated = db.update("update player_profiles set sports=?,level=?,area=?,times=?,bio=?,open_to_match=?,slot_alerts=?,updated_at=? where account_id=?",
+        String.join(",", sports), level, area, String.join(",", times), bio, f.openToMatch(), f.slotAlerts(), now, a.getId());
+    if (updated == 0)
+      db.update("insert into player_profiles(account_id,sports,level,area,times,bio,open_to_match,slot_alerts,updated_at) values (?,?,?,?,?,?,?,?,?)",
+          a.getId(), String.join(",", sports), level, area, String.join(",", times), bio, f.openToMatch(), f.slotAlerts(), now);
+    return profile(a.getId()).orElseThrow();
+  }
+
+  // ---------- tin ghép đội ----------
+
+  private static final String REQUEST_SELECT = "select r.id,r.author_id,a.name,r.kind,r.sport,r.level,r.area,r.play_date,r.time_slot,r.players,r.note,r.status,r.created_at"
+      + " from team_requests r join accounts a on a.id=r.author_id";
+
+  private static Request request(java.sql.ResultSet rs) throws java.sql.SQLException {
+    String given = AssistantLookupService.givenName(rs.getString(3));
+    return new Request(rs.getLong(1), rs.getLong(2), given == null ? "Người chơi" : given, rs.getString(4), rs.getString(5), rs.getString(6),
+        rs.getString(7), rs.getDate(8).toLocalDate(), rs.getString(9), rs.getInt(10), rs.getString(11), rs.getString(12), rs.getTimestamp(13).toLocalDateTime());
+  }
+
+  @Transactional(readOnly = true)
+  public Request get(long id) {
+    return db.query(REQUEST_SELECT + " where r.id=?", (rs, i) -> request(rs), id).stream().findFirst()
+        .orElseThrow(() -> new NotFoundException("Không tìm thấy tin ghép đội."));
+  }
+
+  public boolean isOpen(Request r) { return "OPEN".equals(r.status()) && !r.date().isBefore(booking.today()); }
+
+  @Transactional
+  public long create(Account a, Draft d) {
+    customer(a);
+    if (d.kind() == null || !KINDS.containsKey(d.kind())) throw new IllegalArgumentException("Chọn tìm đồng đội hay tìm đội đối thủ.");
+    if (d.sport() == null || !AppConstants.SPORTS.contains(d.sport())) throw new IllegalArgumentException("Chọn môn thể thao.");
+    String level = d.level() != null && PlayMatch.LEVELS.containsKey(d.level()) ? d.level() : "ANY";
+    String area = blank(d.area()) ? null : d.area().strip();
+    if (area != null && !AppConstants.AREAS.contains(area)) throw new IllegalArgumentException("Chọn khu vực trong danh sách.");
+    if (d.date() == null || d.date().isBefore(booking.today()) || d.date().isAfter(booking.today().plusDays(AppConstants.MAX_BOOKING_DAYS)))
+      throw new IllegalArgumentException("Chọn ngày chơi từ hôm nay đến " + AppConstants.MAX_BOOKING_DAYS + " ngày tới.");
+    if (d.timeSlot() == null || !PlayMatchService.TIMES.containsKey(d.timeSlot())) throw new IllegalArgumentException("Chọn buổi chơi.");
+    if (d.players() < 1 || d.players() > MAX_PLAYERS) throw new IllegalArgumentException("Số người từ 1 đến " + MAX_PLAYERS + ".");
+    String note = text(d.note(), MAX_NOTE, "Ghi chú");
+    Integer open = db.queryForObject("select count(*) from team_requests where author_id=? and status='OPEN' and play_date>=?", Integer.class,
+        a.getId(), Date.valueOf(booking.today()));
+    if (open != null && open >= MAX_OPEN_REQUESTS) throw new IllegalArgumentException("Bạn đang có " + MAX_OPEN_REQUESTS + " tin mở. Đóng bớt tin cũ trước khi đăng thêm.");
+    var keys = new GeneratedKeyHolder();
+    db.update(con -> {
+      PreparedStatement ps = con.prepareStatement("insert into team_requests(author_id,kind,sport,level,area,play_date,time_slot,players,note,status,created_at)"
+          + " values (?,?,?,?,?,?,?,?,?,'OPEN',?)", Statement.RETURN_GENERATED_KEYS);
+      ps.setLong(1, a.getId()); ps.setString(2, d.kind()); ps.setString(3, d.sport()); ps.setString(4, level); ps.setString(5, area);
+      ps.setDate(6, Date.valueOf(d.date())); ps.setString(7, d.timeSlot()); ps.setInt(8, d.players()); ps.setString(9, note);
+      ps.setTimestamp(10, Timestamp.valueOf(booking.now()));
+      return ps;
+    }, keys);
+    long id = Objects.requireNonNull(keys.getKey()).longValue();
+    // Gợi ý ngay cho vài người hợp nhất: họ nhận thông báo và tự quyết định có xin ghép hay không.
+    Request r = get(id);
+    String message = "Có người " + r.kindLabel().toLowerCase(Locale.ROOT) + " " + r.sport() + " hợp với bạn: " + r.dateLabel() + ", "
+        + r.timeLabel().toLowerCase(Locale.ROOT) + (r.area() == null ? "" : ", " + r.area()) + ". Vào xem và xin ghép!";
+    for (Player p : suggestPlayers(r, a).stream().filter(p -> p.fit().percent() >= AUTO_SUGGEST_PERCENT).limit(AUTO_SUGGEST).toList())
+      notifyAccount(p.accountId(), message, "/teammates/" + id);
+    return id;
+  }
+
+  @Transactional
+  public void close(long id, Account a) {
+    Request r = get(id);
+    if (a == null || r.authorId() != a.getId()) throw new AccessDeniedException("Chỉ người đăng tin được đóng tin.");
+    db.update("update team_requests set status='CLOSED' where id=?", id);
+  }
+
+  @Transactional(readOnly = true)
+  public List<Request> open(String sport, String area, LocalDate date, String kind) {
+    LocalDate from = date == null || date.isBefore(booking.today()) ? booking.today() : date;
+    LocalDate to = date == null ? booking.today().plusDays(AppConstants.MAX_BOOKING_DAYS) : date;
+    return db.query(REQUEST_SELECT + " where r.status='OPEN' and r.play_date>=? and r.play_date<=? and (?='' or r.sport=?) and (?='' or r.area=?)"
+        + " and (?='' or r.kind=?) and a.locked=false and a.deleted_at is null order by r.play_date,r.id desc limit 50",
+        (rs, i) -> request(rs), Date.valueOf(from), Date.valueOf(to), nz(sport), nz(sport), nz(area), nz(area), nz(kind), nz(kind));
+  }
+
+  @Transactional(readOnly = true)
+  public List<Request> mine(Account a) {
+    if (a == null) return List.of();
+    return db.query(REQUEST_SELECT + " where r.author_id=? and r.play_date>=? order by r.play_date,r.id desc", (rs, i) -> request(rs),
+        a.getId(), Date.valueOf(booking.today().minusDays(RATE_DAYS)));
+  }
+
+  // ---------- chấm độ hợp ----------
+
+  /** Khoảng cách trình độ; -1 nếu một bên là "Mọi trình độ". */
+  static int levelGap(String a, String b) {
+    int i = LEVEL_ORDER.indexOf(a), j = LEVEL_ORDER.indexOf(b);
+    return i < 0 || j < 0 ? -1 : Math.abs(i - j);
+  }
+
+  /**
+   * Độ hợp giữa một tin và một người/tin khác cùng môn. Trình độ: cùng mức 30, lệch một mức 15, có bên "mọi trình độ" 15.
+   * Khu vực: cùng khu 25, tin không ghi khu 10, người không ghi khu 5. Buổi: rảnh đúng buổi 20. Uy tín: −10 đến +15.
+   */
+  static Fit fit(String level, String area, String time, String otherLevel, String otherArea, Collection<String> otherTimes,
+      ReputationService.Score score) {
+    int points = 0;
+    List<String> reasons = new ArrayList<>();
+    int gap = levelGap(level, otherLevel);
+    if (gap == 0) { points += 30; reasons.add("Cùng trình độ"); }
+    else if (gap == 1) { points += 15; reasons.add("Trình độ gần nhau"); }
+    else if (gap < 0) { points += 15; reasons.add("Trình độ linh hoạt"); }
+    if (blank(area)) points += 10;
+    else if (area.equals(otherArea)) { points += 25; reasons.add("Cùng khu " + area); }
+    else if (blank(otherArea)) points += 5;
+    if (otherTimes.contains(time)) { points += 20; reasons.add("Rảnh " + PlayMatchService.TIMES.getOrDefault(time, time).toLowerCase(Locale.ROOT)); }
+    if (score != null) {
+      points += score.rankBonus();
+      if ("TOP".equals(score.tier()) || "GOOD".equals(score.tier())) reasons.add(score.label());
+    }
+    return new Fit(Math.max(0, Math.min(100, Math.round(100f * points / MAX_SCORE))), reasons);
+  }
+
+  /** Người chơi bật "nhận gợi ý ghép đội", cùng môn, xếp theo độ hợp. */
+  @Transactional(readOnly = true)
+  public List<Player> suggestPlayers(Request r, Account viewer) {
+    var rows = db.query("select p.account_id,a.name,p.sports,p.level,p.area,p.times,p.bio,p.open_to_match,p.slot_alerts from player_profiles p"
+        + " join accounts a on a.id=p.account_id where p.open_to_match=true and a.role='CUSTOMER' and a.locked=false and a.deleted_at is null"
+        + " and p.account_id<>? and concat(',',p.sports,',') like ? limit 300",
+        (rs, i) -> Map.entry(rs.getString(2), new Profile(rs.getLong(1), split(rs.getString(3)), rs.getString(4), rs.getString(5), split(rs.getString(6)),
+            rs.getString(7), rs.getBoolean(8), rs.getBoolean(9))),
+        r.authorId(), "%," + r.sport() + ",%");
+    var scores = reputation.of(rows.stream().map(e -> e.getValue().accountId()).toList());
+    Map<Long, String> invited = new HashMap<>();
+    db.query("select from_id,to_id,status from team_invites where request_id=?", rs -> {
+      long other = rs.getLong(1) == r.authorId() ? rs.getLong(2) : rs.getLong(1);
+      invited.put(other, rs.getString(3));
+    }, r.id());
+    List<Player> out = new ArrayList<>();
+    for (var e : rows) {
+      Profile p = e.getValue();
+      var s = scores.get(p.accountId());
+      String given = AssistantLookupService.givenName(e.getKey());
+      out.add(new Player(p.accountId(), given == null ? "Người chơi" : given, p, s.tier(), s.label(),
+          fit(r.level(), r.area(), r.timeSlot(), p.level(), p.area(), p.times(), s), invited.get(p.accountId())));
+    }
+    out.sort(Comparator.comparingInt((Player p) -> -p.fit().percent()).thenComparing(Player::accountId));
+    return out.stream().limit(SUGGESTIONS).toList();
+  }
+
+  /** Tin khác cùng môn, cùng ngày, cùng loại (đội tìm đối thủ gặp đội tìm đối thủ; nhóm thiếu người gộp với nhau). */
+  @Transactional(readOnly = true)
+  public List<RelatedRequest> relatedRequests(Request r) {
+    var list = db.query(REQUEST_SELECT + " where r.status='OPEN' and r.id<>? and r.author_id<>? and r.sport=? and r.kind=? and r.play_date=?"
+        + " and a.locked=false and a.deleted_at is null limit 100", (rs, i) -> request(rs), r.id(), r.authorId(), r.sport(), r.kind(), Date.valueOf(r.date()));
+    var scores = reputation.of(list.stream().map(Request::authorId).toList());
+    List<RelatedRequest> out = new ArrayList<>();
+    for (Request o : list) {
+      var s = scores.get(o.authorId());
+      out.add(new RelatedRequest(o, s.label(), fit(r.level(), r.area(), r.timeSlot(), o.level(), o.area(), List.of(o.timeSlot()), s)));
+    }
+    out.sort(Comparator.comparingInt((RelatedRequest x) -> -x.fit().percent()));
+    return out.stream().limit(5).toList();
+  }
+
+  /** Kèo giao lưu đang mở cùng môn, cùng ngày và buổi. */
+  @Transactional(readOnly = true)
+  public List<MatchFit> matchingMatches(Request r) {
+    var open = matches.open(new PlayMatchService.Filter(r.sport(), "", r.date(), "", r.timeSlot(), null, ""));
+    List<MatchFit> out = new ArrayList<>();
+    for (var v : open) out.add(new MatchFit(v, fit(r.level(), r.area(), r.timeSlot(), v.match().getLevel(), v.court().getArea(), List.of(r.timeSlot()), null)));
+    out.sort(Comparator.comparingInt((MatchFit x) -> -x.fit().percent()));
+    return out.stream().limit(3).toList();
+  }
+
+  /** Sân cùng môn (ưu tiên cùng khu) còn giờ trống trong buổi của tin. */
+  @Transactional(readOnly = true)
+  public List<FreeCourt> freeCourts(Request r) {
+    List<Long> ids = db.queryForList("select id from courts where sport=? and active=true and deleted_at is null"
+        + " order by case when area=? then 0 else 1 end, id limit 40", Long.class, r.sport(), nz(r.area()));
+    List<FreeCourt> out = new ArrayList<>();
+    for (Long id : ids) {
+      if (out.size() >= 6) break;
+      Court c = booking.requireCourt(id);
+      if (!c.getActive()) continue;
+      List<String> hours = booking.slots(c, r.date()).stream()
+          .filter(s -> "FREE".equals(s.state()) && SlotRefillService.bucket(s.hour()).equals(r.timeSlot()))
+          .map(s -> String.format("%02d:00", s.hour())).toList();
+      if (hours.isEmpty()) continue;
+      String name = c.venueName().equals(c.getName()) ? c.getName() : c.venueName() + " · " + c.getName();
+      out.add(new FreeCourt(c.getId(), name, c.getArea(), hours.subList(0, Math.min(4, hours.size()))));
+    }
+    return out;
+  }
+
+  // ---------- lời mời ----------
+
+  /** Chủ tin mời một người chơi (to), hoặc người khác xin ghép vào tin (to = chủ tin). */
+  @Transactional
+  public void invite(long requestId, Account from, long toId, String message) {
+    customer(from);
+    Request r = get(requestId);
+    if (!isOpen(r)) throw new IllegalArgumentException("Tin này đã đóng hoặc đã qua ngày chơi.");
+    boolean author = r.authorId() == from.getId();
+    if (!author && toId != r.authorId()) throw new AccessDeniedException("Chỉ xin ghép được với người đăng tin.");
+    if (toId == from.getId()) throw new IllegalArgumentException("Không tự mời chính mình.");
+    if (author) {
+      Integer profile = db.queryForObject("select count(*) from player_profiles p join accounts a on a.id=p.account_id where p.account_id=? and p.open_to_match=true"
+          + " and a.locked=false and a.deleted_at is null", Integer.class, toId);
+      if (profile == null || profile == 0) throw new IllegalArgumentException("Người này không nhận lời mời ghép đội.");
+    }
+    Integer existing = db.queryForObject("select count(*) from team_invites where request_id=? and ((from_id=? and to_id=?) or (from_id=? and to_id=?))",
+        Integer.class, requestId, from.getId(), toId, toId, from.getId());
+    if (existing != null && existing > 0) throw new IllegalArgumentException("Hai bạn đã có lời mời trong tin này.");
+    Integer pending = db.queryForObject("select count(*) from team_invites where request_id=? and status='PENDING'", Integer.class, requestId);
+    if (pending != null && pending >= 30) throw new IllegalArgumentException("Tin này đang có nhiều lời mời chờ trả lời.");
+    try {
+      db.update("insert into team_invites(request_id,from_id,to_id,status,message,created_at) values (?,?,?,'PENDING',?,?)",
+          requestId, from.getId(), toId, text(message, 200, "Lời nhắn"), Timestamp.valueOf(booking.now()));
+    } catch (DuplicateKeyException e) {
+      throw new IllegalArgumentException("Hai bạn đã có lời mời trong tin này.");
+    }
+    String name = Optional.ofNullable(AssistantLookupService.givenName(from.getName())).orElse("Một người chơi");
+    notifyAccount(toId, author
+        ? name + " mời bạn ghép đội " + r.sport() + " " + r.dateLabel() + ", " + r.timeLabel().toLowerCase(Locale.ROOT) + ". Vào xem và trả lời!"
+        : name + " xin ghép vào tin " + r.kindLabel().toLowerCase(Locale.ROOT) + " " + r.sport() + " " + r.dateLabel() + " của bạn. Vào xem và trả lời!",
+        "/teammates/" + requestId);
+  }
+
+  @Transactional
+  public void decide(long inviteId, Account viewer, boolean accept) {
+    if (viewer == null) throw new AccessDeniedException("Đăng nhập để trả lời lời mời.");
+    var rows = db.queryForList("select request_id,from_id,to_id,status from team_invites where id=?", inviteId);
+    if (rows.isEmpty()) throw new NotFoundException("Không tìm thấy lời mời.");
+    var row = rows.get(0);
+    long requestId = ((Number) row.get("request_id")).longValue(), fromId = ((Number) row.get("from_id")).longValue(), toId = ((Number) row.get("to_id")).longValue();
+    if (toId != viewer.getId()) throw new AccessDeniedException("Chỉ người nhận được trả lời lời mời.");
+    if (!"PENDING".equals(row.get("status"))) throw new IllegalArgumentException("Lời mời này đã được trả lời.");
+    Request r = get(requestId);
+    if (accept && !isOpen(r)) throw new IllegalArgumentException("Tin này đã đóng hoặc đã qua ngày chơi.");
+    db.update("update team_invites set status=?,decided_at=? where id=? and status='PENDING'", accept ? "ACCEPTED" : "DECLINED",
+        Timestamp.valueOf(booking.now()), inviteId);
+    String name = Optional.ofNullable(AssistantLookupService.givenName(viewer.getName())).orElse("Người chơi");
+    notifyAccount(fromId, accept
+        ? name + " đã đồng ý ghép đội " + r.sport() + " " + r.dateLabel() + ". Mở tin để xem số điện thoại và hẹn nhau."
+        : name + " đã từ chối lời mời ghép đội " + r.sport() + " " + r.dateLabel() + ".", "/teammates/" + requestId);
+  }
+
+  /** Lời mời của tin: chủ tin thấy tất cả, người khác chỉ thấy lời mời của mình. Số điện thoại chỉ hiện khi đã đồng ý. */
+  @Transactional(readOnly = true)
+  public List<Invite> invites(Request r, Account viewer) {
+    if (viewer == null) return List.of();
+    boolean author = r.authorId() == viewer.getId();
+    return db.query("select i.id,i.request_id,i.from_id,f.name,i.to_id,t.name,i.status,i.message,i.created_at,f.phone,t.phone from team_invites i"
+        + " join accounts f on f.id=i.from_id join accounts t on t.id=i.to_id where i.request_id=? and (?=true or i.from_id=? or i.to_id=?) order by i.id",
+        (rs, i) -> {
+          long from = rs.getLong(3), to = rs.getLong(5);
+          boolean accepted = "ACCEPTED".equals(rs.getString(7));
+          String otherPhone = from == viewer.getId() ? rs.getString(11) : to == viewer.getId() ? rs.getString(10) : null;
+          return new Invite(rs.getLong(1), rs.getLong(2), from, given(rs.getString(4)), to, given(rs.getString(6)), rs.getString(7), rs.getString(8),
+              rs.getTimestamp(9).toLocalDateTime(), accepted ? otherPhone : null);
+        }, r.id(), author, viewer.getId(), viewer.getId());
+  }
+
+  /** Lời mời đang chờ bạn trả lời, ở mọi tin. */
+  @Transactional(readOnly = true)
+  public List<Invite> inbox(Account viewer) {
+    if (viewer == null) return List.of();
+    return db.query("select i.id,i.request_id,i.from_id,f.name,i.to_id,t.name,i.status,i.message,i.created_at from team_invites i"
+        + " join accounts f on f.id=i.from_id join accounts t on t.id=i.to_id join team_requests r on r.id=i.request_id"
+        + " where i.to_id=? and i.status='PENDING' and r.status='OPEN' and r.play_date>=? order by i.id desc",
+        (rs, i) -> new Invite(rs.getLong(1), rs.getLong(2), rs.getLong(3), given(rs.getString(4)), rs.getLong(5), given(rs.getString(6)),
+            rs.getString(7), rs.getString(8), rs.getTimestamp(9).toLocalDateTime(), null), viewer.getId(), Date.valueOf(booking.today()));
+  }
+
+  // ---------- đánh giá sau buổi chơi ----------
+
+  /** Người đã chơi cùng bạn trong 14 ngày qua mà bạn chưa đánh giá. */
+  @Transactional(readOnly = true)
+  public List<PendingRating> pendingRatings(Account viewer) {
+    if (viewer == null) return List.of();
+    LocalDate today = booking.today();
+    int hour = booking.now().getHour();
+    List<PendingRating> out = new ArrayList<>();
+    // Lời mời đã đồng ý, ngày chơi đã qua.
+    db.query("select i.id,case when i.from_id=? then i.to_id else i.from_id end other,case when i.from_id=? then t.name else f.name end,r.sport,r.play_date"
+        + " from team_invites i join team_requests r on r.id=i.request_id join accounts f on f.id=i.from_id join accounts t on t.id=i.to_id"
+        + " where i.status='ACCEPTED' and (i.from_id=? or i.to_id=?) and r.play_date<? and r.play_date>=?"
+        + " and not exists (select 1 from player_ratings g where g.invite_id=i.id and g.rater_id=?) order by r.play_date desc",
+        rs -> {
+          out.add(new PendingRating("invite", rs.getLong(1), rs.getLong(2), given(rs.getString(3)),
+              "Ghép đội " + rs.getString(4) + " " + rs.getDate(5).toLocalDate().format(DAY)));
+        }, viewer.getId(), viewer.getId(), viewer.getId(), viewer.getId(), Date.valueOf(today), Date.valueOf(today.minusDays(RATE_DAYS)), viewer.getId());
+    // Cùng vào một kèo giao lưu đã chơi xong (cả hai đã được xác nhận chỗ).
+    db.query("select m.id,o.account_id,a.name,c.sport,m.play_date from play_matches m join courts c on c.id=m.court_id"
+        + " join play_match_members me on me.match_id=m.id and me.account_id=? and me.status='ACCEPTED'"
+        + " join play_match_members o on o.match_id=m.id and o.account_id<>? and o.status='ACCEPTED' join accounts a on a.id=o.account_id"
+        + " where (m.play_date<? or (m.play_date=? and m.end_hour<=?)) and m.play_date>=?"
+        + " and not exists (select 1 from player_ratings g where g.match_id=m.id and g.rater_id=? and g.rated_id=o.account_id) order by m.play_date desc limit 30",
+        rs -> {
+          out.add(new PendingRating("match", rs.getLong(1), rs.getLong(2), given(rs.getString(3)),
+              "Kèo " + rs.getString(4) + " " + rs.getDate(5).toLocalDate().format(DAY)));
+        }, viewer.getId(), viewer.getId(), Date.valueOf(today), Date.valueOf(today), hour, Date.valueOf(today.minusDays(RATE_DAYS)), viewer.getId());
+    return out;
+  }
+
+  @Transactional
+  public void rate(Account viewer, String source, long refId, long ratedId, boolean positive) {
+    customer(viewer);
+    boolean allowed = pendingRatings(viewer).stream().anyMatch(p -> p.source().equals(source) && p.refId() == refId && p.ratedId() == ratedId);
+    if (!allowed) throw new IllegalArgumentException("Bạn chỉ đánh giá được người đã chơi cùng, mỗi người một lần.");
+    try {
+      db.update("insert into player_ratings(rater_id,rated_id,match_id,invite_id,positive,created_at) values (?,?,?,?,?,?)",
+          viewer.getId(), ratedId, "match".equals(source) ? refId : null, "invite".equals(source) ? refId : null, positive, Timestamp.valueOf(booking.now()));
+    } catch (DuplicateKeyException e) {
+      throw new IllegalArgumentException("Bạn đã đánh giá người này rồi.");
+    }
+  }
+
+  // ---------- tiện ích ----------
+
+  private void notifyAccount(long accountId, String message, String link) {
+    Notification n = new Notification();
+    n.setAccount(em.getReference(Account.class, accountId));
+    n.setMessage(message.length() > 300 ? message.substring(0, 300) : message);
+    n.setLink(link);
+    n.setCreatedAt(booking.now());
+    notifications.save(n);
+  }
+
+  private static String given(String name) { String g = AssistantLookupService.givenName(name); return g == null ? "Người chơi" : g; }
+  private static boolean blank(String s) { return s == null || s.isBlank(); }
+  private static String nz(String s) { return s == null ? "" : s; }
+  static List<String> split(String csv) { return csv == null || csv.isBlank() ? List.of() : List.of(csv.split(",")); }
+
+  private static String text(String value, int max, String field) {
+    if (value == null || value.isBlank()) return null;
+    String v = value.strip();
+    if (v.length() > max) throw new IllegalArgumentException(field + " tối đa " + max + " ký tự.");
+    if (v.chars().anyMatch(ch -> Character.isISOControl(ch) && ch != '\n')) throw new IllegalArgumentException(field + " có ký tự không hợp lệ.");
+    return v;
+  }
+}

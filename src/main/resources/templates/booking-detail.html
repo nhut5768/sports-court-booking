@@ -599,6 +599,17 @@
           </p>
         </div>
 
+        <!-- Chủ sân báo khách không đến (sau giờ chơi): đơn hoàn tất, khách bị trừ điểm uy tín -->
+        <div class="order-actions" th:if="${ownerView and !booking.walkIn() and !booking.noShow
+              and (booking.status == 'COMPLETED' or (booking.status == 'CONFIRMED' and !booking.playDate.isAfter(today)))}">
+          <form th:action="@{/owner/bookings/{id}/no-show(id=${booking.id})}" method="post"
+                onsubmit="return confirm('Xác nhận khách KHÔNG đến sân? Đơn sẽ hoàn tất và khách bị trừ điểm uy tín.');">
+            <button class="btn btn-outline-secondary w-100" type="submit">Khách không đến</button>
+          </form>
+          <p class="order-action-help">Chỉ dùng sau khi khung giờ kết thúc mà khách không đến. Tiền khách đã trả vẫn là của bạn; khách bị trừ điểm uy tín và nhận thông báo.</p>
+        </div>
+        <p class="order-action-help" th:if="${booking.noShow}">Chủ sân đã báo khách không đến lượt chơi này.</p>
+
         <!-- Đơn khách ngoài chủ sân tự ghi: hủy được cả khi ghi nhầm đơn đã hoàn tất -->
         <div class="order-actions" th:if="${ownerView and booking.walkIn() and booking.status != 'CANCELLED'}">
           <form th:action="@{/owner/bookings/{id}/cancel(id=${booking.id})}" method="post"

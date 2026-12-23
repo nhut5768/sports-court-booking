@@ -23,7 +23,10 @@ public class AccountPurgeService {
   Map.entry("admin_audit","Nhật ký cũ liên quan"),
   Map.entry("community_posts","Bài viết cộng đồng"),Map.entry("community_post_media","Ảnh và video trong bài viết"),
   Map.entry("community_comments","Bình luận cộng đồng"),Map.entry("community_post_likes","Lượt thích bài viết"),
-  Map.entry("community_reports","Báo cáo nội dung cộng đồng"));
+  Map.entry("community_reports","Báo cáo nội dung cộng đồng"),
+  Map.entry("slot_watches","Khung giờ đang chờ báo trống"),Map.entry("freed_slots","Lịch sử khung giờ vừa trống của sân"),
+  Map.entry("player_profiles","Hồ sơ người chơi"),Map.entry("team_requests","Tin ghép đội"),
+  Map.entry("team_invites","Lời mời ghép đội"),Map.entry("player_ratings","Đánh giá người chơi"));
  private final JdbcTemplate db;
  private final NamedParameterJdbcTemplate named;
  private final AccountSessions sessions;
@@ -53,7 +56,15 @@ public class AccountPurgeService {
  /** The account's comments, every comment on its posts and every reply to its comments. */
  private static final String COMMENTS="select id from community_comments where author_id=:id or post_id in ("+POSTS+") or parent_id in (select id from community_comments where author_id=:id)";
  /** Explicit dependency order: children before the rows they reference. */
+ private static final String REQUESTS="select id from team_requests where author_id=:id";
+ private static final String INVITES="select id from team_invites where from_id=:id or to_id=:id or request_id in ("+REQUESTS+")";
  private static final List<Scope> SCOPE=List.of(
+  scope("player_ratings","rater_id=:id or rated_id=:id or invite_id in ("+INVITES+") or match_id in ("+MATCHES+")"),
+  scope("team_invites","id in ("+INVITES+")"),
+  scope("team_requests","author_id=:id"),
+  scope("player_profiles","account_id=:id"),
+  scope("slot_watches","account_id=:id or court_id in ("+COURTS+")"),
+  scope("freed_slots","court_id in ("+COURTS+")"),
   scope("community_reports","reporter_id=:id or post_id in ("+POSTS+") or comment_id in ("+COMMENTS+")"),
   scope("community_post_likes","account_id=:id or post_id in ("+POSTS+")"),
   scope("community_comments","id in ("+COMMENTS+")"),

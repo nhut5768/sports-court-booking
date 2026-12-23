@@ -42,6 +42,7 @@
   <link rel="stylesheet" th:href="@{/css/owner-venues.css}">
   <link rel="stylesheet" th:href="@{/css/matches.css}">
   <link rel="stylesheet" th:href="@{/css/community.css}">
+  <link rel="stylesheet" th:href="@{/css/teammates.css}">
   <script defer th:src="@{/vendor/community.js}"></script>
   <script defer th:src="@{/vendor/workspace.js}"></script>
   <link rel="stylesheet" th:href="@{/css/fonts.css}">
@@ -104,6 +105,7 @@
       <a sec:authorize="isAnonymous()" th:href="@{/register/owner}">Dành cho chủ sân</a>
       <a th:href="@{/}"><svg th:replace="~{fragments :: icon('search')}"></svg>Tìm sân</a>
       <a sec:authorize="!hasAnyRole('OWNER','ADMIN')" th:href="@{/matches}"><svg th:replace="~{fragments :: icon('user')}"></svg>Kèo giao lưu</a>
+      <a sec:authorize="!hasAnyRole('OWNER','ADMIN')" th:href="@{/teammates}"><svg th:replace="~{fragments :: icon('flag')}"></svg>Ghép đội</a>
       <a th:href="@{/community}"><svg th:replace="~{fragments :: icon('users')}"></svg>Cộng đồng</a>
       <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings}"><svg th:replace="~{fragments :: icon('calendar')}"></svg>Đơn đặt</a>
       <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/bookings} + '#notifications'"><svg th:replace="~{fragments :: icon('bell')}"></svg><span>Thông báo</span><span class="nav-badge" th:if="${unreadNotifications != null and unreadNotifications > 0}" th:text="${unreadNotifications}" th:aria-label="|${unreadNotifications} thông báo chưa đọc|"></span></a>

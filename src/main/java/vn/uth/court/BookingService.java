@@ -19,7 +19,16 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class BookingService {
   @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+  /** Báo SlotRefillService khi một khung giờ được trả lại (hủy đơn, quá hạn giữ chỗ) để mời người khác lấp vào. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private org.springframework.context.ApplicationEventPublisher events;
   public record Slot(int hour, String label, String state, BigDecimal price) {}
+  /** Khung giờ vừa được trả lại; actorId là người hủy (không cần báo lại cho họ). */
+  public record SlotFreed(Long courtId, LocalDate date, int hour, Long actorId) {}
+
+  private void freed(Booking b, Long actorId) {
+    if (events != null && b.getPlayDate() != null) events.publishEvent(new SlotFreed(b.getCourt().getId(), b.getPlayDate(), b.getStartHour(), actorId));
+  }
 
   private final CourtRepository courts;
   private final BookingRepository bookings;
@@ -378,6 +387,7 @@ public class BookingService {
     b.setStatus("CANCELLED");
     b.setActiveSlotKey(null);
     bookings.saveAndFlush(b);
+    freed(b, b.getCustomer().getId());
     notify(
         b,
         "Đơn #"
@@ -819,7 +829,9 @@ public class BookingService {
       b.setStatus("CANCELLED");
       b.setActiveSlotKey(null);
       b.setDepositForfeited(false);
-      return bookings.saveAndFlush(b);
+      Booking cancelled = bookings.saveAndFlush(b);
+      if (start(b).isAfter(at)) freed(b, actor.getId());
+      return cancelled;
     }
     if (!b.isActive()) {
       if("CANCELLED".equals(b.getStatus()))return b;
@@ -850,6 +862,7 @@ public class BookingService {
     b.setStatus("CANCELLED");
     b.setActiveSlotKey(null);
     Booking saved = bookings.saveAndFlush(b);
+    freed(b, actor.getId());
     if (owner) {
       notify(
           b,
@@ -981,6 +994,34 @@ public class BookingService {
     }
     b.setStatus("COMPLETED");
     bookings.saveAndFlush(b);
+  }
+
+  private static LocalDateTime start(Booking b) { return b.getPlayDate().atTime(b.getStartHour(), 0); }
+
+  /**
+   * Chủ sân báo khách không đến: sau khi khung giờ kết thúc, với đơn đã thanh toán của khách đặt trên app.
+   * Đơn vẫn hoàn tất (tiền khách đã trả là của chủ sân) nhưng khách bị trừ điểm uy tín và nhận thông báo.
+   */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public void markNoShow(Long id, Account owner) {
+    List<Booking> members = lockedGroup(id);
+    Booking first = null;
+    for (Booking member : members) {
+      Booking b = lockBooking(member.getId());
+      requireOwner(b.getCourt(), owner);
+      if (b.walkIn()) throw new IllegalArgumentException("Đơn khách ngoài không dùng điểm uy tín.");
+      if (b.isNoShow()) { if (first == null) first = b; continue; }
+      if (!"CONFIRMED".equals(b.getStatus()) && !"COMPLETED".equals(b.getStatus()))
+        throw new IllegalArgumentException("Chỉ báo khách không đến với đơn đã thanh toán.");
+      if (now().isBefore(start(b).plusHours(1)))
+        throw new IllegalArgumentException("Chỉ báo khách không đến sau khi khung giờ kết thúc.");
+      b.setStatus("COMPLETED");
+      b.setNoShow(true);
+      bookings.saveAndFlush(b);
+      if (first == null) first = b;
+    }
+    if (first != null) notify(first, "Chủ sân báo bạn không đến sân đơn #" + first.getId() + " (" + describe(first)
+        + "). Điểm uy tín của bạn bị trừ. Nếu có nhầm lẫn, hãy nhắn chủ sân hoặc liên hệ Sân Nhà.");
   }
 
   /**

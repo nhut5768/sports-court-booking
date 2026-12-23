@@ -213,7 +213,7 @@ public class CommunityService {
   public List<PlayedOption> playedOptions(Account viewer) {
     if (viewer == null || !"CUSTOMER".equals(viewer.getRole())) return List.of();
     return db.query("select b.id,c.name,c.sport,b.play_date,b.start_hour from bookings b join courts c on c.id=b.court_id"
-        + " where b.customer_id=? and b.status='COMPLETED' order by b.play_date desc,b.start_hour desc limit 20",
+        + " where b.customer_id=? and b.status='COMPLETED' and b.no_show=false order by b.play_date desc,b.start_hour desc limit 20",
         (rs, n) -> new PlayedOption(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDate.class), rs.getInt(5)),
         viewer.getId());
   }

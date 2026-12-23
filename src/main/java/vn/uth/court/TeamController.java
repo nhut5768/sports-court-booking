@@ -1,0 +1,206 @@
+package vn.uth.court;
+
+import java.security.Principal;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/** Ghép đội, tìm đối thủ, hồ sơ người chơi, đánh giá sau buổi chơi, "báo tôi khi trống" và dự báo nhu cầu của chủ sân. */
+@Controller
+public class TeamController {
+  private final TeamService teams;
+  private final SlotRefillService refill;
+  private final ReputationService reputation;
+  private final DemandForecastService demand;
+  private final BookingService booking;
+  private final AccountService accounts;
+
+  public TeamController(TeamService teams, SlotRefillService refill, ReputationService reputation, DemandForecastService demand,
+      BookingService booking, AccountService accounts) {
+    this.teams = teams;
+    this.refill = refill;
+    this.reputation = reputation;
+    this.demand = demand;
+    this.booking = booking;
+    this.accounts = accounts;
+  }
+
+  private Account viewer(Principal p) { return p == null ? null : accounts.current(p.getName()); }
+
+  private static String pick(String value, java.util.Collection<String> allowed) { return value != null && allowed.contains(value) ? value : ""; }
+
+  // ---------- trang Ghép đội ----------
+
+  @GetMapping("/teammates")
+  String hub(@RequestParam(defaultValue = "") String sport, @RequestParam(defaultValue = "") String area,
+      @RequestParam(defaultValue = "") String kind, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+      Principal p, Model m) {
+    var v = viewer(p);
+    String s = pick(sport, AppConstants.SPORTS), a = pick(area, AppConstants.AREAS), k = pick(kind, TeamService.KINDS.keySet());
+    m.addAttribute("requests", teams.open(s, a, date, k));
+    m.addAttribute("mine", teams.mine(v));
+    m.addAttribute("inbox", teams.inbox(v));
+    m.addAttribute("ratings", teams.pendingRatings(v));
+    m.addAttribute("profile", v == null ? null : teams.profile(v.getId()).orElse(null));
+    m.addAttribute("score", v == null || !"CUSTOMER".equals(v.getRole()) ? null : reputation.of(v.getId()));
+    m.addAttribute("freed", refill.recentlyFreed(s, 8));
+    m.addAttribute("watches", refill.watches(v));
+    m.addAttribute("kinds", TeamService.KINDS);
+    m.addAttribute("sport", s);
+    m.addAttribute("area", a);
+    m.addAttribute("kind", k);
+    m.addAttribute("date", date);
+    m.addAttribute("filtered", !s.isEmpty() || !a.isEmpty() || !k.isEmpty() || date != null);
+    m.addAttribute("isCustomer", v != null && "CUSTOMER".equals(v.getRole()));
+    m.addAttribute("pageDescription", "Ghép đội, tìm đối thủ và sân vừa trống trên Sân Nhà: gợi ý người chơi hợp trình độ, khu vực, giờ rảnh và độ uy tín.");
+    return "teammates";
+  }
+
+  @GetMapping("/teammates/profile")
+  String profileForm(Principal p, Model m) {
+    var v = viewer(p);
+    m.addAttribute("profile", teams.profile(v.getId()).orElse(null));
+    m.addAttribute("score", reputation.of(v.getId()));
+    m.addAttribute("levels", PlayMatch.LEVELS);
+    m.addAttribute("times", PlayMatchService.TIMES);
+    return "teammates-profile";
+  }
+
+  @PostMapping("/teammates/profile")
+  String saveProfile(@RequestParam(required = false) List<String> sports, @RequestParam(defaultValue = "ANY") String level,
+      @RequestParam(defaultValue = "") String area, @RequestParam(required = false) List<String> times, @RequestParam(defaultValue = "") String bio,
+      @RequestParam(defaultValue = "false") boolean openToMatch, @RequestParam(defaultValue = "false") boolean slotAlerts, Principal p, RedirectAttributes ra) {
+    try {
+      teams.saveProfile(viewer(p), new TeamService.ProfileForm(sports, level, area, times, bio, openToMatch, slotAlerts));
+      ra.addFlashAttribute("success", "Đã lưu hồ sơ người chơi.");
+      return "redirect:/teammates";
+    } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException e) {
+      ra.addFlashAttribute("error", e.getMessage());
+      return "redirect:/teammates/profile";
+    }
+  }
+
+  @GetMapping("/teammates/new")
+  String requestForm(@RequestParam(defaultValue = "TEAMMATES") String kind, Principal p, Model m) {
+    var v = viewer(p);
+    var profile = teams.profile(v.getId()).orElse(null);
+    m.addAttribute("kinds", TeamService.KINDS);
+    m.addAttribute("kind", TeamService.KINDS.containsKey(kind) ? kind : "TEAMMATES");
+    m.addAttribute("levels", PlayMatch.LEVELS);
+    m.addAttribute("times", PlayMatchService.TIMES);
+    m.addAttribute("profile", profile);
+    m.addAttribute("minDate", booking.today());
+    m.addAttribute("maxDate", booking.today().plusDays(AppConstants.MAX_BOOKING_DAYS));
+    return "teammates-new";
+  }
+
+  @PostMapping("/teammates")
+  String create(@RequestParam(defaultValue = "") String kind, @RequestParam(defaultValue = "") String sport, @RequestParam(defaultValue = "ANY") String level,
+      @RequestParam(defaultValue = "") String area, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+      @RequestParam(defaultValue = "") String timeSlot, @RequestParam(defaultValue = "0") int players, @RequestParam(defaultValue = "") String note,
+      Principal p, RedirectAttributes ra) {
+    try {
+      long id = teams.create(viewer(p), new TeamService.Draft(kind, sport, level, area, date, timeSlot, players, note));
+      ra.addFlashAttribute("success", "Đã đăng tin. Sân Nhà đã gợi ý tin của bạn cho những người hợp nhất.");
+      return "redirect:/teammates/" + id;
+    } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException e) {
+      ra.addFlashAttribute("error", e.getMessage());
+      return "redirect:/teammates/new?kind=" + (TeamService.KINDS.containsKey(kind) ? kind : "TEAMMATES");
+    }
+  }
+
+  @GetMapping("/teammates/{id}")
+  String detail(@PathVariable long id, Principal p, Model m) {
+    var v = viewer(p);
+    var r = teams.get(id);
+    boolean author = v != null && v.getId() == r.authorId();
+    boolean open = teams.isOpen(r);
+    m.addAttribute("r", r);
+    m.addAttribute("author", author);
+    m.addAttribute("open", open);
+    m.addAttribute("authorTier", reputation.of(r.authorId()).label());
+    m.addAttribute("invites", teams.invites(r, v));
+    m.addAttribute("isCustomer", v != null && "CUSTOMER".equals(v.getRole()));
+    if (author && open) m.addAttribute("players", teams.suggestPlayers(r, v));
+    m.addAttribute("related", open ? teams.relatedRequests(r) : List.of());
+    m.addAttribute("matches", open ? teams.matchingMatches(r) : List.of());
+    m.addAttribute("courts", open ? teams.freeCourts(r) : List.of());
+    return "teammates-detail";
+  }
+
+  @PostMapping("/teammates/{id}/invite")
+  String invite(@PathVariable long id, @RequestParam long to, @RequestParam(defaultValue = "") String message, Principal p, RedirectAttributes ra) {
+    return act(ra, "/teammates/" + id, "Đã gửi lời mời.", () -> teams.invite(id, viewer(p), to, message));
+  }
+
+  @PostMapping("/teammates/{id}/join")
+  String join(@PathVariable long id, @RequestParam(defaultValue = "") String message, Principal p, RedirectAttributes ra) {
+    return act(ra, "/teammates/" + id, "Đã gửi lời xin ghép. Khi người đăng đồng ý, hai bạn sẽ thấy số điện thoại của nhau.",
+        () -> teams.invite(id, viewer(p), teams.get(id).authorId(), message));
+  }
+
+  @PostMapping("/teammates/{id}/close")
+  String close(@PathVariable long id, Principal p, RedirectAttributes ra) {
+    return act(ra, "/teammates/" + id, "Đã đóng tin.", () -> teams.close(id, viewer(p)));
+  }
+
+  @PostMapping("/team-invites/{inviteId}/{decision:accept|decline}")
+  String decide(@PathVariable long inviteId, @PathVariable String decision, @RequestParam long request, Principal p, RedirectAttributes ra) {
+    boolean accept = "accept".equals(decision);
+    return act(ra, "/teammates/" + request, accept ? "Đã đồng ý. Số điện thoại của hai bên đã hiện trong tin." : "Đã từ chối lời mời.",
+        () -> teams.decide(inviteId, viewer(p), accept));
+  }
+
+  @PostMapping("/teammates/rate")
+  String rate(@RequestParam String source, @RequestParam long ref, @RequestParam long rated, @RequestParam boolean positive, Principal p, RedirectAttributes ra) {
+    return act(ra, "/teammates#ratings", "Cảm ơn bạn đã đánh giá.", () -> teams.rate(viewer(p), source, ref, rated, positive));
+  }
+
+  // ---------- báo khi sân trống ----------
+
+  @PostMapping("/slot-alerts")
+  String watch(@RequestParam Long courtId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, @RequestParam int hour,
+      Principal p, RedirectAttributes ra) {
+    return act(ra, "/courts/" + courtId + "?date=" + date + "#slots",
+        String.format("Sân Nhà sẽ báo bạn ngay khi khung %02d:00 có người hủy.", hour), () -> refill.watch(viewer(p), courtId, date, hour));
+  }
+
+  @PostMapping("/slot-alerts/{id}/delete")
+  String unwatch(@PathVariable long id, Principal p, RedirectAttributes ra) {
+    return act(ra, "/teammates#watches", "Đã bỏ chờ khung giờ này.", () -> refill.unwatch(viewer(p), id));
+  }
+
+  // ---------- chủ sân ----------
+
+  @PostMapping("/owner/bookings/{id}/no-show")
+  String noShow(@PathVariable Long id, Principal p, RedirectAttributes ra) {
+    return act(ra, "/owner/bookings/" + id, "Đã ghi nhận khách không đến. Đơn được hoàn tất và khách bị trừ điểm uy tín.",
+        () -> booking.markNoShow(id, viewer(p)));
+  }
+
+  @GetMapping("/owner/demand")
+  String demand(@RequestParam(required = false) Long court, Principal p, Model m) {
+    var v = viewer(p);
+    var options = demand.courts(v);
+    Long selected = court != null && options.stream().anyMatch(o -> o.id().equals(court)) ? court : null;
+    m.addAttribute("options", options);
+    m.addAttribute("court", selected);
+    m.addAttribute("forecast", demand.forecast(v, selected));
+    m.addAttribute("weekdays", DemandForecastService.WEEKDAYS);
+    return "owner-demand";
+  }
+
+  private static String act(RedirectAttributes ra, String target, String ok, Runnable action) {
+    try {
+      action.run();
+      ra.addFlashAttribute("success", ok);
+    } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException | NotFoundException e) {
+      ra.addFlashAttribute("error", e.getMessage());
+    }
+    return "redirect:" + target;
+  }
+}
