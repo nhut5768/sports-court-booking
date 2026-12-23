@@ -57,7 +57,7 @@
 <tr th:each="v : ${matches}"><td th:text="${v.title()}"></td><td th:text="|${v.date} · ${v.time}|"></td>
 <td th:text="|${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td><span th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)}"></span>
 <small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight</small></td>
-<td th:text="${v.stateLabel}"></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
+<td><span th:text="${v.stateLabel}"></span><span th:if="${mediaToSend.containsKey(v.match.id)}" class="match-media d-block mt-1" th:text="|📷 ${mediaToSend.get(v.match.id)} người chờ video/ảnh|"></span></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
 <tr th:if="${#lists.isEmpty(matches)}"><td colspan="6">Bạn chưa mở kèo nào.</td></tr></tbody></table></div></section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

@@ -109,6 +109,29 @@
       <p th:if="${myRefundState == 'NOT_RECEIVED'}">Chủ kèo báo chưa nhận được tiền bạn chuyển nên không có khoản hoàn. Nếu bạn đã chuyển khoản, hãy liên hệ chủ kèo hoặc Sân Nhà kèm biên lai.</p>
     </section>
 
+    <section th:if="${myMediaState != null}" id="media" class="match-payment match-media-box" aria-labelledby="media-title">
+      <h2 id="media-title">📷 Video / ảnh highlight</h2>
+      <p th:if="${myMediaState == 'PENDING'}" th:text="|Chủ sân gửi link video/ảnh tại đây trong vòng ${mediaHours} giờ sau buổi chơi (hạn ${#temporals.format(mediaDeadline,'HH:mm dd/MM/yyyy')}). Bạn sẽ nhận thông báo khi có link.|"></p>
+      <th:block th:if="${myMediaState == 'DELIVERED'}">
+        <p><a class="btn btn-primary btn-sm" th:href="${membership.mediaLink}" target="_blank" rel="noopener noreferrer nofollow">Mở video/ảnh highlight</a></p>
+        <p class="muted small" th:text="|Chủ sân gửi lúc ${#temporals.format(membership.mediaSentAt,'HH:mm dd/MM/yyyy')}. Link chỉ bạn và chủ sân thấy.|"></p>
+      </th:block>
+      <th:block th:if="${myMediaState == 'OVERDUE'}">
+        <p class="match-money match-warning" th:text="|Đã quá ${mediaHours} giờ sau buổi chơi mà chủ sân chưa gửi video/ảnh. Bạn có thể yêu cầu hoàn ${#numbers.formatInteger(m.mediaFee,1,'POINT')}đ phí quay/chụp.|"></p>
+        <form method="post" th:action="@{/matches/{id}/media-refund(id=${m.id})}"
+              th:attr="onsubmit=|return confirm('Yêu cầu chủ sân hoàn ${#numbers.formatInteger(m.mediaFee,1,'POINT')}đ phí quay/chụp?');|">
+          <label class="form-label" for="mediaRefundBank">Ngân hàng nhận hoàn tiền</label>
+          <select class="form-select mb-2" id="mediaRefundBank" name="refundBank" required><option value="">Chọn ngân hàng</option><option th:each="bk:${banks}" th:value="${bk.key}" th:text="${bk.value}" th:selected="${viewerAccount.bankCode==bk.key}"></option></select>
+          <label class="form-label" for="mediaRefundAccountNo">Số tài khoản</label>
+          <input class="form-control mb-2" id="mediaRefundAccountNo" name="refundAccountNo" inputmode="numeric" pattern="[0-9 ]{6,40}" maxlength="40" required th:value="${viewerAccount.bankAccountNo}">
+          <label class="form-label" for="mediaRefundAccountName">Tên chủ tài khoản</label>
+          <input class="form-control mb-3" id="mediaRefundAccountName" name="refundAccountName" maxlength="100" required th:value="${viewerAccount.bankAccountName ?: viewerAccount.name}">
+          <button class="btn btn-outline-secondary btn-sm" type="submit">Chưa nhận được video, yêu cầu hoàn phí</button>
+        </form>
+      </th:block>
+      <p th:if="${myMediaState == 'CLAIMED'}" class="muted">Bạn đã yêu cầu hoàn phí quay/chụp vì chưa nhận được video/ảnh; xem trạng thái hoàn tiền ở trên.</p>
+    </section>
+
     <section th:if="${payment != null}" class="match-payment" aria-labelledby="pay-title">
       <h2 id="pay-title">Thanh toán phần tiền sân</h2>
       <p th:if="${membership.status == 'AWAITING_PAYMENT'}">Bạn đang giữ chỗ. Chuyển đúng số tiền và nội dung bên dưới trước <strong th:text="${#temporals.format(payment.dueAt,'HH:mm dd/MM/yyyy')}"></strong>, quá hạn chỗ sẽ nhường cho người khác.</p>
@@ -143,6 +166,16 @@
         <small th:if="${p.guests > 0}" class="muted" th:text="|${p.seats()} chỗ|"></small>
         <span class="match-state" th:text="${p.statusLabel()}"></span>
         <span th:if="${host and p.mediaService and m.offersMedia()}" class="match-media">📷 Đặt quay/chụp highlight</span>
+        <div th:if="${host and mediaStates.containsKey(p.id)}" class="match-media-row" th:with="ms=${mediaStates.get(p.id)}">
+          <small th:if="${ms == 'PENDING'}" class="muted d-block" th:text="|Gửi link video/ảnh trước ${#temporals.format(mediaDeadline,'HH:mm dd/MM/yyyy')}.|"></small>
+          <small th:if="${ms == 'OVERDUE'}" class="match-warning d-block">Quá hạn gửi video/ảnh: người chơi có thể yêu cầu hoàn phí quay/chụp.</small>
+          <small th:if="${ms == 'DELIVERED'}" class="muted d-block">Đã gửi lúc <span th:text="${#temporals.format(p.mediaSentAt,'HH:mm dd/MM/yyyy')}"></span> · <a th:href="${p.mediaLink}" target="_blank" rel="noopener noreferrer nofollow">xem link</a></small>
+          <small th:if="${ms == 'CLAIMED'}" class="muted d-block">Người chơi đã yêu cầu hoàn phí quay/chụp vì chưa nhận được video (xem dòng hoàn tiền).</small>
+          <form th:if="${mediaStarted and ms != 'CLAIMED'}" class="match-media-form" method="post" th:action="@{/matches/{id}/members/{mid}/media(id=${m.id},mid=${p.id})}">
+            <input type="url" name="link" maxlength="500" required placeholder="https://drive.google.com/..." th:value="${p.mediaLink}" aria-label="Link video/ảnh highlight">
+            <button class="btn btn-primary btn-sm" type="submit" th:text="${ms == 'DELIVERED'} ? 'Cập nhật link' : 'Gửi link video/ảnh'"></button>
+          </form>
+        </div>
         <q th:if="${host and p.message != null}" th:text="${p.message}"></q>
         <small th:if="${host and p.status == 'AWAITING_PAYMENT' and p.paymentDueAt != null}" class="muted" th:text="|hạn chuyển ${#temporals.format(p.paymentDueAt,'HH:mm dd/MM')}|"></small>
         <small th:if="${host and p.forfeited}" class="muted">rời sát giờ, không hoàn tiền</small>

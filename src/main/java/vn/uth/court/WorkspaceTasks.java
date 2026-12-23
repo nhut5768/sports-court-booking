@@ -19,10 +19,12 @@ public class WorkspaceTasks {
 
   /** Việc của chủ sân; nhóm đơn nhiều giờ được đếm là một đơn. */
   public record Owner(long payments, long refunds, long refundsOverdue, long matchPayments, long matchRefunds,
-      long matchRefundsOverdue, long feesDue, long feesOverdue, boolean bankMissing, boolean autoPayOff) {
+      long matchRefundsOverdue, long matchMedia, long feesDue, long feesOverdue, boolean bankMissing, boolean autoPayOff) {
     public long allRefunds() { return refunds + matchRefunds; }
     public long overdueRefunds() { return refundsOverdue + matchRefundsOverdue; }
-    public long total() { return payments + allRefunds() + matchPayments + feesDue + (bankMissing ? 1 : 0); }
+    public long total() { return payments + allRefunds() + matchPayments + matchMedia + feesDue + (bankMissing ? 1 : 0); }
+    /** Số trên menu Kèo giao lưu: người chơi chờ xác nhận tiền và người chờ nhận video/ảnh highlight. */
+    public long matchTasks() { return matchPayments + matchMedia; }
   }
 
   public record Admin(long owners, long feeReports, long feesOverdue) {
@@ -51,6 +53,11 @@ public class WorkspaceTasks {
     long matchRefunds = count("select count(p) from PlayMatchMember p where p.match.host.id=:id and p.refundStatus in " + OPEN_REFUND, "id", id);
     long matchRefundsOverdue = count("select count(p) from PlayMatchMember p where p.match.host.id=:id and p.refundStatus='" + Booking.REFUND_REQUESTED
         + "' and p.refundDueAt<:now", "id", id, "now", now);
+    // Người chơi đã đặt quay/chụp highlight, buổi chơi đã bắt đầu mà chủ sân chưa gửi link (và chưa bị yêu cầu hoàn phí).
+    long matchMedia = count("select count(p) from PlayMatchMember p where p.match.host.id=:id and p.mediaService=true and p.status='ACCEPTED'"
+        + " and p.mediaSentAt is null and p.refundStatus is null and p.match.mediaFee is not null and p.match.status<>'CLOSED'"
+        + " and (p.match.playDate<:today or (p.match.playDate=:today and p.match.startHour<=:hour))",
+        "id", id, "today", now.toLocalDate(), "hour", now.getHour());
     long feesDue = count("select count(c) from FeeCharge c where c.ownerId=:id and c.kind='MAINTENANCE' and c.status='DUE'", "id", id);
     long feesOverdue = count("select count(c) from FeeCharge c where c.ownerId=:id and c.kind='MAINTENANCE' and c.status='DUE' and c.dueAt<:now",
         "id", id, "now", now);
@@ -58,7 +65,7 @@ public class WorkspaceTasks {
     // Gợi ý bật xác nhận tự động: chỉ khi đã có tài khoản nhận tiền, và không tính vào số việc đang chờ
     boolean autoPayOff = !bankMissing
         && count("select count(h) from PaymentHook h where h.scopeKey=:s", "s", PaymentHook.ownerScope(id)) == 0;
-    return new Owner(payments, refunds, refundsOverdue, matchPayments, matchRefunds, matchRefundsOverdue, feesDue, feesOverdue, bankMissing, autoPayOff);
+    return new Owner(payments, refunds, refundsOverdue, matchPayments, matchRefunds, matchRefundsOverdue, matchMedia, feesDue, feesOverdue, bankMissing, autoPayOff);
   }
 
   @Transactional(readOnly = true)

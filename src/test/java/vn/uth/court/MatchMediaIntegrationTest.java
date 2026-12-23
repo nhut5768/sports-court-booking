@@ -30,7 +30,7 @@ class MatchMediaIntegrationTest {
  @TestConfiguration static class Config {@Bean @Primary TestClock mediaClock(){return new TestClock();}}
  @Autowired TestClock clock; @Autowired MockMvc mvc; @Autowired org.springframework.jdbc.core.JdbcTemplate db;
  @Autowired AccountRepository accounts; @Autowired CourtRepository courts; @Autowired BookingService booking;
- @Autowired PlayMatchService matches; @Autowired NotificationRepository notifications;
+ @Autowired PlayMatchService matches; @Autowired NotificationRepository notifications; @Autowired WorkspaceTasks tasks;
  Account owner,p1,p2;Court court;LocalDate tomorrow;
 
  Account account(String role,String key,String name){
@@ -119,5 +119,63 @@ class MatchMediaIntegrationTest {
   mvc.perform(post("/matches/"+plain+"/join").with(as(p2)).with(csrf()).param("media","true"))
     .andExpect(flash().attribute("error","Kèo này không có dịch vụ chụp hình / quay video highlight."));
   assertThat(matches.membership(matches.get(plain),p2)).isEmpty();
+ }
+
+ @Test void ownersSendTheVideoLinkAfterPlayingAndLateDeliveryLetsPlayersClaimTheFeeBack()throws Exception{
+  long id=openWithMedia();
+  var first=matches.request(id,p1,null,0,true);
+  assertThat(matches.autoPaid(owner.getId(),id,first.getId(),BigDecimal.valueOf(275000)).outcome()).isEqualTo(PaymentTransaction.MATCHED);
+  var second=matches.request(id,p2,null,0,true);
+  matches.reportPayment(id,p2);matches.confirmPayment(id,second.getId(),owner,true);
+  var m=matches.get(id);
+  assertThat(matches.mediaState(m,member(id,p1))).isEqualTo("PENDING");
+  assertThat(PlayMatchService.mediaDeadline(m)).isEqualTo(tomorrow.plusDays(2).atTime(20,0));
+  // Chưa tới giờ chơi: chưa gửi được, chưa thành việc cần làm.
+  assertThatThrownBy(()->matches.sendMedia(id,first.getId(),owner,"https://drive.google.com/file/d/abc")).hasMessageContaining("chưa bắt đầu");
+  assertThat(tasks.owner(owner).matchMedia()).isZero();
+  assertThat(page("/matches/"+id,as(p1))).contains("Video / ảnh highlight").contains("trong vòng 48 giờ sau buổi chơi");
+
+  // Đang chơi: chủ sân thấy việc cần làm và ô dán link cạnh từng người.
+  at(tomorrow.atTime(18,30));
+  assertThat(tasks.owner(owner).matchMedia()).isEqualTo(2);
+  assertThat(page("/owner",as(owner))).contains("2 người chơi chờ nhận video/ảnh highlight");
+  assertThat(page("/owner/matches",as(owner))).contains("📷 2 người chờ video/ảnh");
+  assertThat(page("/matches/"+id,as(owner))).contains("Gửi link video/ảnh").contains("Gửi link video/ảnh trước 20:00 "+String.format("%02d/%02d",tomorrow.plusDays(2).getDayOfMonth(),tomorrow.plusDays(2).getMonthValue()));
+  for(String bad:List.of("javascript:alert(1)","drive.google.com/abc","https://localhost/x",""))
+   assertThatThrownBy(()->matches.sendMedia(id,first.getId(),owner,bad)).isInstanceOf(IllegalArgumentException.class);
+  assertThatThrownBy(()->matches.sendMedia(id,first.getId(),p2,"https://drive.google.com/x")).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+  mvc.perform(post("/matches/"+id+"/members/"+first.getId()+"/media").with(as(owner)).with(csrf()).param("link","https://drive.google.com/drive/folders/highlight-binh"))
+    .andExpect(flash().attribute("success","Đã gửi link video/ảnh highlight và báo người chơi."));
+  assertThat(notes(p1)).anySatisfy(n->assertThat(n).contains("Video/ảnh highlight kèo").contains("đã sẵn sàng"));
+  assertThat(matches.mediaState(matches.get(id),member(id,p1))).isEqualTo("DELIVERED");
+  assertThat(tasks.owner(owner).matchMedia()).isEqualTo(1);
+  // Link chỉ người được gửi và chủ sân thấy.
+  assertThat(page("/matches/"+id,as(p1))).contains("Mở video/ảnh highlight").contains("https://drive.google.com/drive/folders/highlight-binh");
+  assertThat(page("/matches/"+id,as(owner))).contains("https://drive.google.com/drive/folders/highlight-binh").contains("Cập nhật link");
+  assertThat(page("/matches/"+id,as(p2))).doesNotContain("highlight-binh");
+  assertThat(page("/matches/"+id)).doesNotContain("highlight-binh");
+
+  // p2 chưa có video: trước hạn chưa yêu cầu hoàn được; quá 48 giờ sau buổi chơi thì được.
+  var account=BookingService.RefundAccount.of("MB","970412345678","Le Minh Chau");
+  assertThatThrownBy(()->matches.claimMediaRefund(id,p2,account)).hasMessageContaining("có hạn tới 20:00");
+  at(tomorrow.plusDays(2).atTime(20,1));
+  assertThat(page("/matches/"+id,as(p2))).contains("Chưa nhận được video, yêu cầu hoàn phí");
+  assertThatThrownBy(()->matches.claimMediaRefund(id,p1,account)).hasMessageContaining("đã gửi video");
+  mvc.perform(post("/matches/"+id+"/media-refund").with(as(p2)).with(csrf()).param("refundBank","MB").param("refundAccountNo","970412345678").param("refundAccountName","Le Minh Chau"))
+    .andExpect(flash().attribute("success","Đã gửi yêu cầu hoàn phí quay/chụp. Chủ sân hoàn trong vòng 48 giờ."));
+  var claimed=member(id,p2);
+  assertThat(claimed.getRefundAmount()).isEqualByComparingTo("200000");assertThat(claimed.getRefundStatus()).isEqualTo(Booking.REFUND_REQUESTED);
+  assertThat(claimed.getStatus()).isEqualTo("ACCEPTED");
+  assertThat(matches.mediaState(matches.get(id),claimed)).isEqualTo("CLAIMED");
+  assertThat(notes(owner)).anySatisfy(n->assertThat(n).contains("Châu chưa nhận được video/ảnh highlight").contains("200.000 VNĐ"));
+  assertThat(tasks.owner(owner).matchMedia()).isZero();
+  assertThat(tasks.owner(owner).matchRefunds()).isEqualTo(1);
+  assertThat(page("/owner/refunds",as(owner))).contains("hoàn phí quay/chụp (chưa nhận video)").contains("200.000");
+  assertThat(page("/matches/"+id,as(p2))).contains("Bạn đã yêu cầu hoàn phí quay/chụp");
+  assertThatThrownBy(()->matches.claimMediaRefund(id,p2,account)).hasMessageContaining("đã yêu cầu hoàn");
+  assertThatThrownBy(()->matches.sendMedia(id,claimed.getId(),owner,"https://drive.google.com/late")).hasMessageContaining("yêu cầu hoàn phí");
+  // Chủ sân hoàn qua SePay với nội dung HOAN KEO: ghi nhận tự động.
+  assertThat(matches.autoRefunded(owner.getId(),id,claimed.getId(),BigDecimal.valueOf(200000)).outcome()).isEqualTo(PaymentTransaction.MATCHED);
+  assertThat(member(id,p2).getRefundStatus()).isEqualTo(Booking.REFUND_DONE);
  }
 }

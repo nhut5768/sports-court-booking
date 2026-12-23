@@ -57,6 +57,10 @@
         <svg th:replace="~{fragments :: icon('users')}"></svg>
         <span><strong th:text="|${t.matchPayments} người chơi kèo báo đã chuyển tiền|"></strong><small>Mở kèo, đối chiếu tài khoản rồi bấm “Đã nhận tiền”.</small></span><b>Xem kèo →</b>
       </a>
+      <a class="todo-item" th:if="${t.matchMedia > 0}" th:href="@{/owner/matches}">
+        <svg th:replace="~{fragments :: icon('users')}"></svg>
+        <span><strong th:text="|${t.matchMedia} người chơi chờ nhận video/ảnh highlight|"></strong><small th:text="|Mở kèo, dán link video/ảnh cho từng người. Quá ${T(vn.uth.court.PlayMatchService).MEDIA_DELIVERY_HOURS} giờ sau buổi chơi chưa gửi thì người chơi được yêu cầu hoàn phí quay/chụp.|"></small></span><b>Gửi video →</b>
+      </a>
       <a class="todo-item" th:if="${t.allRefunds() > t.overdueRefunds()}" th:href="@{/owner/refunds}">
         <svg th:replace="~{fragments :: icon('refund')}"></svg>
         <span><strong th:text="|${t.allRefunds() - t.overdueRefunds()} khoản hoàn tiền đang chờ|"></strong><small>Chờ khách nhập tài khoản hoặc chờ bạn chuyển khoản trong 48 giờ.</small></span><b>Hoàn tiền →</b>
