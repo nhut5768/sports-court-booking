@@ -25,6 +25,8 @@ public class PlayMatchMember {
   @Column(nullable = false) private boolean forfeited;
   /** Số người đi cùng người chơi; mỗi người chiếm thêm một chỗ và trả thêm một phần tiền sân. */
   @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("0") private int guests;
+  /** Người chơi đặt chụp hình / quay video highlight: trả thêm phí dịch vụ của kèo, một lần cho cả nhóm. */
+  @Column(nullable = false) @org.hibernate.annotations.ColumnDefault("false") private boolean mediaService;
   /** Số chủ kèo phải hoàn khi người chơi rời sớm hoặc kèo bị đóng; null với kèo cũ (hoàn đủ phần đã chuyển). */
   @Column(precision = 12, scale = 0) private BigDecimal refundAmount;
   /** Như đơn đặt sân: WAITING_ACCOUNT, REQUESTED, REFUNDED, NOT_RECEIVED (hằng số trong {@link Booking}). */
@@ -43,6 +45,8 @@ public class PlayMatchMember {
   public String displayName() { return PlayMatchService.displayName(account); }
   public int getGuests() { return guests; }
   public void setGuests(int v) { guests = v; }
+  public boolean isMediaService() { return mediaService; }
+  public void setMediaService(boolean v) { mediaService = v; }
   /** Số chỗ người chơi này chiếm: bản thân cộng người đi cùng. */
   public int seats() { return 1 + guests; }
   /** Tên kèm số người đi cùng, ví dụ "Bình +2". */

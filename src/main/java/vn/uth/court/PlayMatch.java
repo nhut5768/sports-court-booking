@@ -38,6 +38,8 @@ public class PlayMatch {
   @Column(nullable = false) private int acceptedCount;
   @Column(nullable = false, precision = 12, scale = 0) private BigDecimal costPerPerson;
   @Column(length = 500) private String note;
+  /** Phí chụp hình / quay video highlight khi chủ sân bật dịch vụ cho kèo này; null = không có dịch vụ. */
+  @Column(precision = 12, scale = 0) private BigDecimal mediaFee;
   @Column(length = 20) private String bankCode;
   @Column(length = 19) private String bankAccountNo;
   @Column(length = 100) private String bankAccountName;
@@ -75,6 +77,10 @@ public class PlayMatch {
   public void setCostPerPerson(BigDecimal v) { costPerPerson = v; }
   public String getNote() { return note; }
   public void setNote(String v) { note = v; }
+  public BigDecimal getMediaFee() { return mediaFee; }
+  public void setMediaFee(BigDecimal v) { mediaFee = v; }
+  /** Chủ sân nhận đặt chụp hình / quay highlight cho kèo này. */
+  public boolean offersMedia() { return mediaFee != null; }
   public String getBankCode() { return bankCode; }
   public void setBankCode(String v) { bankCode = v; }
   public String getBankAccountNo() { return bankAccountNo; }

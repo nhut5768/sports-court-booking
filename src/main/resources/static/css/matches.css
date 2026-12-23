@@ -45,3 +45,9 @@
 .match-hours{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
 .home-matches .section-heading{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between;margin-bottom:1rem}
 .home-matches .match-card h3{font-size:1.1rem;margin:.25rem 0 .5rem}
+/* Dịch vụ chụp hình / quay video highlight: ô tích nằm ngang, nhãn trên danh sách người chơi. */
+.match-form label.match-check,.match-join label.match-check{flex-direction:row;align-items:flex-start;gap:.6rem;font-weight:400}
+.match-check input[type=checkbox]{width:1.15rem;height:1.15rem;margin-top:.2rem;flex:none;accent-color:#17663a}
+.match-media{display:inline-block;border-radius:999px;background:#fff3d6;color:#7a5200;padding:.15rem .6rem;font-size:.85rem}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .match-media{background-color:hsla(42,90%,60%,.16)!important;color:hsl(42,95%,78%)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .match-check input[type=checkbox]{accent-color:var(--dk-lime)}

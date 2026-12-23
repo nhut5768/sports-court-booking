@@ -41,6 +41,11 @@
   <label>Trình độ
     <select name="level"><option th:each="l : ${levels}" th:value="${l.key}" th:text="${l.value}"></option></select>
   </label>
+  <label class="match-check">
+    <input type="checkbox" name="media" value="true">
+    <span><strong th:text="|Có dịch vụ chụp hình / quay video highlight (+${T(vn.uth.court.Vnd).format(mediaFee)})|"></strong>
+      <small class="muted d-block">Bật khi sân có máy và người quay chụp trong giờ chơi. Khách muốn thì tích lúc vào kèo và chuyển thêm phí này cùng phần tiền sân; khách không tích thì trả như bình thường.</small></span>
+  </label>
   <label>Ghi chú (không bắt buộc)
     <textarea name="note" maxlength="500" rows="3" placeholder="Ví dụ: đánh đôi giao lưu, sân có sẵn cầu"></textarea>
   </label>
@@ -50,7 +55,8 @@
 <section class="admin-card"><h2>Kèo của bạn</h2>
 <div class="table-responsive"><table class="table"><thead><tr><th>Sân</th><th>Thời gian</th><th>Người chơi</th><th>Mỗi người</th><th>Trạng thái</th><th></th></tr></thead><tbody>
 <tr th:each="v : ${matches}"><td th:text="${v.title()}"></td><td th:text="|${v.date} · ${v.time}|"></td>
-<td th:text="|${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)}"></td>
+<td th:text="|${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td><span th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)}"></span>
+<small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight</small></td>
 <td th:text="${v.stateLabel}"></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
 <tr th:if="${#lists.isEmpty(matches)}"><td colspan="6">Bạn chưa mở kèo nào.</td></tr></tbody></table></div></section>
 </main>

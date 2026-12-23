@@ -28,6 +28,8 @@ public class PlayMatchService {
   public static final int PAY_MINUTES = 30;
   /** Số người đi cùng tối đa của một người chơi. */
   public static final int MAX_GUESTS = 5;
+  /** Phí chụp hình / quay video highlight (thuê máy và người quay chụp trong giờ chơi), một lần cho cả nhóm của người chơi. */
+  public static final BigDecimal MEDIA_FEE = BigDecimal.valueOf(200_000);
   /** dd/MM/yyyy: an ISO date followed by an hour would look like a private number run to the assistant's PII scrub. */
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
   /** Booking states in which an old customer-hosted match is still playable. */
@@ -128,6 +130,13 @@ public class PlayMatchService {
    */
   @Transactional
   public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note) {
+    return createForOwner(actor, courtId, date, startHour, endHour, level, players, note, false);
+  }
+
+  /** Như trên; {@code media} = sân nhận đặt chụp hình / quay video highlight ({@link #MEDIA_FEE}) cho kèo này. */
+  @Transactional
+  public PlayMatch createForOwner(Account actor, Long courtId, LocalDate date, int startHour, int endHour, String level, int players, String note,
+      boolean media) {
     var owner = actor == null ? null : accounts.findById(actor.getId()).orElse(null);
     if (owner == null || !owner.isOwner() || owner.isLocked() || !owner.canManageCourts())
       throw new AccessDeniedException("Chỉ chủ sân đang hoạt động được mở kèo giao lưu.");
@@ -153,6 +162,7 @@ public class PlayMatchService {
     m.setSlotsNeeded(players);
     m.setCostPerPerson(share(total, players));
     m.setNote(text(note, 500, "Ghi chú"));
+    m.setMediaFee(media ? MEDIA_FEE : null);
     m.setBankCode(owner.getBankCode());
     m.setBankAccountNo(owner.getBankAccountNo());
     m.setBankAccountName(owner.getBankAccountName());
@@ -169,7 +179,8 @@ public class PlayMatchService {
   private void announce(PlayMatch m) {
     var v = view(m);
     String message = "Kèo giao lưu mới: " + v.court().getSport() + " tại " + v.title() + ", " + m.getPlayDate().format(DAY) + " " + v.time()
-        + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", cần " + m.getSlotsNeeded() + " người, " + Vnd.format(m.getCostPerPerson()) + "/người. Vào xem và tham gia!";
+        + ", trình độ " + m.levelLabel().toLowerCase(Locale.ROOT) + ", cần " + m.getSlotsNeeded() + " người, " + Vnd.format(m.getCostPerPerson()) + "/người"
+        + (m.offersMedia() ? ", có quay/chụp highlight" : "") + ". Vào xem và tham gia!";
     notifications.broadcastToCustomers(message.length() > 300 ? message.substring(0, 300) : message, "/matches/" + m.getId(), booking.now());
   }
 
@@ -298,9 +309,17 @@ public class PlayMatchService {
     return p.getRefundAmount() != null ? p.getRefundAmount() : due(m, p);
   }
 
-  /** Phần tiền sân người chơi phải trả: mỗi chỗ (bản thân và người đi cùng) một phần. */
+  /**
+   * Số người chơi phải trả: mỗi chỗ (bản thân và người đi cùng) một phần tiền sân, cộng phí chụp hình / quay highlight
+   * nếu người chơi đã đặt. Thanh toán, tự xác nhận tiền và hoàn tiền đều tính từ số này.
+   */
   public static BigDecimal due(PlayMatch m, PlayMatchMember p) {
-    return m.getCostPerPerson().multiply(BigDecimal.valueOf(p.seats()));
+    return m.getCostPerPerson().multiply(BigDecimal.valueOf(p.seats())).add(mediaCharge(m, p));
+  }
+
+  /** Phí chụp hình / quay highlight người chơi này phải trả (0 nếu không đặt). */
+  public static BigDecimal mediaCharge(PlayMatch m, PlayMatchMember p) {
+    return p.isMediaService() && m.offersMedia() ? m.getMediaFee() : BigDecimal.ZERO;
   }
 
   /** Số giờ trước giờ chơi mà rời kèo vẫn được hoàn tiền. */
@@ -373,6 +392,12 @@ public class PlayMatchService {
   /** Vào kèo kèm {@code guests} người đi cùng: cả nhóm chiếm 1 + guests chỗ và trả từng ấy phần tiền sân. */
   @Transactional
   public PlayMatchMember request(Long matchId, Account actor, String message, int guests) {
+    return request(matchId, actor, message, guests, false);
+  }
+
+  /** Như trên; {@code media} = đặt thêm chụp hình / quay video highlight, trả thêm phí dịch vụ của kèo. */
+  @Transactional
+  public PlayMatchMember request(Long matchId, Account actor, String message, int guests, boolean media) {
     var a = player(actor);
     if (guests < 0 || guests > MAX_GUESTS) throw new IllegalArgumentException("Mỗi người được dẫn tối đa " + MAX_GUESTS + " người đi cùng.");
     expireOverdue();
@@ -380,6 +405,7 @@ public class PlayMatchService {
     if (isHost(m, a)) throw new IllegalArgumentException("Bạn là chủ kèo này.");
     var v = view(m);
     if (!v.open()) throw new IllegalArgumentException("Kèo không còn nhận người: " + v.stateLabel() + ".");
+    if (media && !m.offersMedia()) throw new IllegalArgumentException("Kèo này không có dịch vụ chụp hình / quay video highlight.");
     var p = members.findByMatchIdAndAccountId(m.getId(), a.getId()).orElse(null);
     if (p != null && (p.holdsSeat() || "PENDING".equals(p.getStatus()))) throw new IllegalArgumentException("Bạn đã giữ chỗ hoặc đã ở trong kèo.");
     if (p != null && "REJECTED".equals(p.getStatus())) throw new IllegalArgumentException("Chủ kèo đã từ chối yêu cầu trước của bạn.");
@@ -404,10 +430,11 @@ public class PlayMatchService {
     p.setRefundDueAt(null);
     p.setForfeited(false);
     p.setGuests(guests);
+    p.setMediaService(media);
     m.setAcceptedCount(m.getAcceptedCount() + p.seats());
     m.setUpdatedAt(booking.now());
     matches.save(m);
-    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "");
+    String who = displayName(a) + (guests > 0 ? " (cùng " + guests + " người đi cùng)" : "") + (media ? ", có đặt chụp hình / quay highlight," : "");
     if (m.prepay()) {
       p.setStatus("AWAITING_PAYMENT");
       p.setPaymentDueAt(payBy(v));

@@ -42,6 +42,16 @@ Hoàn tiền (chủ kèo tự chuyển trả, rồi bấm **Đã hoàn tiền** 
 
 Việc hết hạn được xử lý mỗi lần có người mở danh sách/trang kèo hoặc thao tác trên kèo, nên không cần job chạy nền.
 
+## Dịch vụ chụp hình / quay video highlight
+
+Dịch vụ tùy chọn, phí 200.000đ (`PlayMatchService.MEDIA_FEE`). Phí này là tiền thuê máy và người quay chụp trong giờ chơi.
+
+1. **Chủ sân bật khi mở kèo:** tích ô "Có dịch vụ chụp hình / quay video highlight" ở `/owner/matches`. Mức phí lúc mở kèo được lưu vào `play_matches.media_fee`, nên đổi hằng số sau này không ảnh hưởng kèo cũ. Kèo không bật thì khách không thấy ô tích, và gửi lên cũng bị từ chối.
+2. **Khách tích khi vào kèo nếu muốn:** "Tôi muốn chụp hình / quay video highlight". Khách tích thì số tiền phải chuyển = phần tiền sân × số chỗ + 200.000đ. Phí chỉ tính một lần cho cả nhóm, dù khách dẫn theo người đi cùng. Khách không tích thì trả như bình thường.
+3. Chủ sân thấy nhãn "📷 Đặt quay/chụp highlight" cạnh người đã đặt trên trang kèo, và nhận thông báo khi khách giữ chỗ có đặt dịch vụ.
+
+Mọi khoản tiền đều tính từ `PlayMatchService.due()`: mã QR, SePay tự xác nhận (chuyển thiếu phí dịch vụ thì chưa xác nhận), hoàn tiền khi rời kèo đúng hạn (90% của toàn bộ số đã chuyển), và hoàn đủ khi chủ sân đóng kèo. Rời sát giờ thì mất cả phí dịch vụ, như phần tiền sân. Dữ liệu ở migration `V38__keo_quay_chup_highlight.sql`.
+
 ## Tiền và quyền riêng tư
 
 - Sân Nhà **không thu, không giữ** tiền chia. Tiền chuyển thẳng vào tài khoản của chủ kèo; Sân Nhà chỉ ghi lại các bước báo chuyển, xác nhận và hoàn tiền.

@@ -135,6 +135,7 @@ public class PlayMatchController {
     m.addAttribute("maxPlayers", PlayMatchService.MAX_SLOTS);
     m.addAttribute("maxHours", PlayMatchService.MAX_HOURS);
     m.addAttribute("payMinutes", PlayMatchService.PAY_MINUTES);
+    m.addAttribute("mediaFee", PlayMatchService.MEDIA_FEE);
     m.addAttribute("cutoffHours", AppConstants.REFUND_CUTOFF_HOURS);
     m.addAttribute("refundPercent", AppConstants.REFUND_PERCENT);
     return "owner-matches";
@@ -143,9 +144,10 @@ public class PlayMatchController {
   @PostMapping("/owner/matches")
   String createForOwner(@RequestParam Long court, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam int startHour, @RequestParam int endHour, @RequestParam(defaultValue = "ANY") String level,
-      @RequestParam int players, @RequestParam(required = false) String note, Principal p, RedirectAttributes r) {
+      @RequestParam int players, @RequestParam(required = false) String note, @RequestParam(defaultValue = "false") boolean media,
+      Principal p, RedirectAttributes r) {
     try {
-      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note);
+      var match = service.createForOwner(viewer(p), court, date, startHour, endHour, level, players, note, media);
       r.addFlashAttribute("success", "Đã mở kèo và gửi thông báo gợi ý tới khách trên Sân Nhà. Các giờ của kèo đã được giữ, khách khác không đặt trùng.");
       return "redirect:/matches/" + match.getId();
     } catch (IllegalArgumentException e) {
@@ -166,9 +168,10 @@ public class PlayMatchController {
 
   @PostMapping("/matches/{id}/join")
   String join(@PathVariable Long id, @RequestParam(required = false) String message, @RequestParam(defaultValue = "0") int guests,
+      @RequestParam(defaultValue = "false") boolean media,
       Principal p, RedirectAttributes r) {
     try {
-      var seat = service.request(id, viewer(p), message, guests);
+      var seat = service.request(id, viewer(p), message, guests, media);
       String seats = seat.getGuests() > 0 ? " " + seat.seats() + " chỗ (bạn và " + seat.getGuests() + " người đi cùng)" : " chỗ";
       r.addFlashAttribute("success", "AWAITING_PAYMENT".equals(seat.getStatus())
           ? "Đã giữ" + seats + ". Chuyển " + Vnd.format(PlayMatchService.due(seat.getMatch(), seat)) + " trong " + PlayMatchService.PAY_MINUTES + " phút rồi bấm “Tôi đã chuyển tiền”."
