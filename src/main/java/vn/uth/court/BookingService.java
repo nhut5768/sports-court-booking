@@ -692,6 +692,33 @@ public class BookingService {
     notifications.markAllRead(account.getId(), now());
   }
 
+  public record FeedItem(long id, String message, String link, String time) {}
+
+  /** latest: mốc mới; unread: số chưa đọc; items: thông báo đến sau mốc after (after < 0 là lần đầu mở trang, không trả lại cái cũ). */
+  public record NotificationFeed(long latest, long unread, List<FeedItem> items) {}
+
+  /** Thông báo nổi: những gì mới đến kể từ lần hỏi trước, kèm link mở đúng trang của người nhận. */
+  @Transactional(readOnly = true)
+  public NotificationFeed notificationFeed(Account account, long after) {
+    long latest = notifications.latestId(account.getId());
+    long unread = notifications.countByAccountIdAndReadAtIsNull(account.getId());
+    if (after < 0 || after >= latest) return new NotificationFeed(latest, unread, List.of());
+    var when = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM");
+    var items = notifications.unreadAfter(account.getId(), after).stream()
+        .map(n -> new FeedItem(n.getId(), n.getMessage(), notificationLink(n, account), n.getCreatedAt().format(when)))
+        .toList();
+    return new NotificationFeed(latest, unread, items);
+  }
+
+  /** Link của thông báo: link riêng nếu có; đơn đặt thì chủ sân mở trang quản lý đơn, khách mở trang đơn của mình. */
+  static String notificationLink(Notification n, Account viewer) {
+    if (n.getLink() != null) return n.getLink();
+    var b = n.getBooking();
+    if (b == null) return "/bookings";
+    var owner = b.getCourt() == null ? null : b.getCourt().getOwner();
+    return owner != null && owner.getId().equals(viewer.getId()) ? "/owner/bookings/" + b.getId() : "/bookings/" + b.getId();
+  }
+
   /** Người xem bấm vào một thông báo: đánh dấu đúng thông báo đó đã đọc. Thông báo của người khác thì bỏ qua. */
   @Transactional
   public boolean markNotificationRead(Account account, Long id) {

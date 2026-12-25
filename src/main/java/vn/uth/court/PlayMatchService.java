@@ -329,7 +329,7 @@ public class PlayMatchService {
     p.setPaymentReportedAt(booking.now());
     members.save(p);
     var v = view(m);
-    notify(m.getHost(), m, displayName(actor) + " báo đã chuyển thay " + Vnd.format(due(m, p)) + " phần của " + displayName(p.getAccount())
+    notifyToConfirm(m, displayName(actor) + " báo đã chuyển thay " + Vnd.format(due(m, p)) + " phần của " + displayName(p.getAccount())
         + " cho " + describe(v) + ". Kiểm tra tài khoản rồi xác nhận.");
     notify(p.getAccount(), m, displayName(actor) + " đã chuyển thay phần tiền sân của bạn cho " + describe(v) + ".");
   }
@@ -540,6 +540,24 @@ public class PlayMatchService {
     return members.openRefundsForHost(host.getId(), List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED));
   }
 
+  /** Một khoản người chơi báo đã chuyển, chủ kèo xác nhận ngay trên trang kèo của mình. */
+  public record PaymentTask(PlayMatchMember member, View view, BigDecimal amount, String note) {
+    public String who() { return member.partyLabel(); }
+  }
+
+  /** Mọi khoản đang chờ chủ kèo xác nhận, trên mọi kèo của họ, báo sớm nhất trước. */
+  @Transactional(readOnly = true)
+  public List<PaymentTask> paymentsToConfirm(Account host) {
+    Map<Long, View> views = new HashMap<>();
+    return members.paymentsSentForHost(host.getId()).stream()
+        .map(p -> {
+          var pay = payment(p.getMatch(), p);
+          return new PaymentTask(p, views.computeIfAbsent(p.getMatch().getId(), k -> view(p.getMatch())), due(p.getMatch(), p),
+              pay == null ? null : pay.note());
+        })
+        .toList();
+  }
+
   @Transactional(readOnly = true)
   public List<PlayMatchMember> settledRefundsForHost(Account host) {
     return members.settledRefundsForHost(host.getId(), List.of(Booking.REFUND_DONE, Booking.REFUND_NOT_RECEIVED), PageRequest.of(0, 30));
@@ -698,9 +716,21 @@ public class PlayMatchService {
   }
 
   private void notify(Account to, PlayMatch m, String message) {
+    notify(to, m, message, "/matches/" + m.getId());
+  }
+
+  /** Báo chủ kèo có khoản cần xác nhận: mở thẳng hộp "Chờ bạn xác nhận tiền" đầu trang kèo. */
+  private void notifyToConfirm(PlayMatch m, String message) {
+    notify(m.getHost(), m, message, "/matches/" + m.getId() + CONFIRM_ANCHOR);
+  }
+
+  /** Neo của hộp xác nhận tiền trên trang kèo. */
+  public static final String CONFIRM_ANCHOR = "#xac-nhan-tien";
+
+  private void notify(Account to, PlayMatch m, String message, String link) {
     var n = new Notification();
     n.setAccount(to);
-    n.setLink("/matches/" + m.getId());
+    n.setLink(link);
     n.setMessage(message.length() > 300 ? message.substring(0, 300) : message);
     n.setCreatedAt(booking.now());
     notifications.save(n);
@@ -845,7 +875,7 @@ public class PlayMatchService {
     p.setStatus("PAYMENT_SENT");
     p.setPaymentReportedAt(booking.now());
     members.save(p);
-    notify(m.getHost(), m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(due(m, p)) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
+    notifyToConfirm(m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(due(m, p)) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
   }
 
   /** The host confirms receipt (seat final) or says nothing arrived (player gets another payment window). */

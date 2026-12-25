@@ -16,6 +16,58 @@
 </ol></details>
 <a th:href="@{/matches}">Xem trang kèo của khách</a> · <a th:href="@{/owner(view='calendar')}">Lịch đặt</a></section>
 
+<section class="admin-card owner-todo" id="can-xu-ly" data-live-refresh aria-labelledby="todo-title"
+         th:with="todoCount=${#lists.size(toConfirm) + mediaToSend.size() + refundsDue}">
+<div class="owner-todo-head"><h2 id="todo-title">Cần xử lý</h2>
+  <span th:if="${todoCount > 0}" class="owner-todo-count" th:text="|${todoCount} việc|"></span>
+  <span th:unless="${todoCount > 0}" class="owner-todo-count is-clear">Đã xong hết</span></div>
+<p th:unless="${todoCount > 0}" class="owner-todo-empty">Không có việc nào đang chờ bạn. Khi người chơi báo đã chuyển tiền, khoản đó hiện ngay tại đây để bạn xác nhận, kèm thông báo nổi ở góc màn hình.</p>
+
+<div th:unless="${#lists.isEmpty(toConfirm)}" class="owner-todo-group">
+  <h3 th:text="|Xác nhận tiền chuyển khoản (${#lists.size(toConfirm)})|"></h3>
+  <p class="owner-todo-hint">Mở ứng dụng ngân hàng, thấy tiền về đúng số và đúng nội dung thì bấm <strong>Đã nhận tiền</strong>: người chơi vào kèo ngay và nhận thông báo.</p>
+  <ul class="owner-todo-list">
+    <li th:each="t : ${toConfirm}" class="owner-todo-item">
+      <div class="owner-todo-main">
+        <p class="owner-todo-who"><strong th:text="${t.who()}"></strong>
+          <span class="owner-todo-amount" th:text="${T(vn.uth.court.Vnd).format(t.amount)}"></span></p>
+        <p class="owner-todo-meta"><a th:href="@{/matches/{id}(id=${t.view.match.id})}" th:text="${t.view.title()}"></a><span th:text="| · ${t.view.date} · ${t.view.time}|"></span></p>
+        <p class="owner-todo-meta"><span th:if="${t.note != null}">Nội dung CK <code th:text="${t.note}"></code></span><span th:if="${t.member.paymentReportedAt != null}" th:text="| · báo chuyển lúc ${#temporals.format(t.member.paymentReportedAt,'HH:mm dd/MM')}|"></span></p>
+      </div>
+      <div class="owner-todo-actions">
+        <form method="post" th:action="@{/matches/{id}/members/{mid}/received(id=${t.view.match.id},mid=${t.member.id})}">
+          <input type="hidden" name="back" value="owner">
+          <button class="btn btn-primary btn-sm" type="submit">Đã nhận tiền</button></form>
+        <form method="post" th:action="@{/matches/{id}/members/{mid}/not-received(id=${t.view.match.id},mid=${t.member.id})}">
+          <input type="hidden" name="back" value="owner">
+          <button class="btn btn-outline-secondary btn-sm" type="submit">Chưa nhận được</button></form>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<div th:unless="${mediaToSend.isEmpty()}" class="owner-todo-group">
+  <h3 th:text="|Gửi video/ảnh highlight (${mediaToSend.size()} kèo)|"></h3>
+  <ul class="owner-todo-list">
+    <li th:each="v : ${matches}" th:if="${mediaToSend.containsKey(v.match.id)}" class="owner-todo-item">
+      <div class="owner-todo-main">
+        <p class="owner-todo-who"><strong th:text="|${mediaToSend.get(v.match.id)} người chờ link video/ảnh|"></strong></p>
+        <p class="owner-todo-meta" th:text="|${v.title()} · ${v.date} · ${v.time}|"></p>
+      </div>
+      <div class="owner-todo-actions"><a class="btn btn-outline-primary btn-sm" th:href="@{/matches/{id}(id=${v.match.id})} + '#members-title'">Gửi link</a></div>
+    </li>
+  </ul>
+</div>
+
+<div th:if="${refundsDue > 0}" class="owner-todo-group">
+  <h3 th:text="|Hoàn tiền cho người chơi (${refundsDue})|"></h3>
+  <div class="owner-todo-item">
+    <p class="owner-todo-main owner-todo-meta">Người chơi rời kèo hoặc kèo bị đóng đã gửi tài khoản nhận hoàn tiền. Chuyển trong hạn rồi bấm xác nhận.</p>
+    <div class="owner-todo-actions"><a class="btn btn-outline-primary btn-sm" th:href="@{/owner/refunds}">Mở Hoàn tiền cho khách</a></div>
+  </div>
+</div>
+</section>
+
 <section class="admin-card" id="new-match"><h2>Mở kèo mới</h2>
 <p th:unless="${bankReady}" class="alert alert-warning">Bạn chưa có tài khoản nhận tiền. <a th:href="@{/account}">Cập nhật trong Cài đặt</a> trước khi mở kèo, vì người chơi chuyển phần tiền sân vào tài khoản này.</p>
 <p th:if="${#lists.isEmpty(courts)}" class="alert alert-warning">Bạn chưa có sân con nào đang nhận đặt. <a th:href="@{/owner/venues}">Thêm hoặc mở lại sân</a>.</p>
@@ -63,7 +115,7 @@
 <tr th:each="v : ${matches}"><td th:text="${v.title()}"></td><td th:text="|${v.date} · ${v.time}|"></td>
 <td th:text="${v.match.teamMatch} ? |${v.match.acceptedCount} / ${v.match.slotsNeeded} đội (${v.match.teamSize} người/đội)| : |${v.match.acceptedCount} / ${v.match.slotsNeeded}|"></td><td><span th:text="${T(vn.uth.court.Vnd).format(v.match.costPerPerson)} + (${v.match.teamMatch} ? '/đội' : '')"></span>
 <small th:if="${v.match.offersMedia()}" class="muted d-block">📷 có quay/chụp highlight</small></td>
-<td><span th:text="${v.stateLabel}"></span><span th:if="${mediaToSend.containsKey(v.match.id)}" class="match-media d-block mt-1" th:text="|📷 ${mediaToSend.get(v.match.id)} người chờ video/ảnh|"></span></td><td><a th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
+<td><span th:if="${confirmByMatch.containsKey(v.match.id)}" class="owner-todo-badge d-block mb-1" th:text="|${confirmByMatch.get(v.match.id)} khoản chờ xác nhận|"></span><span th:text="${v.stateLabel}"></span><span th:if="${mediaToSend.containsKey(v.match.id)}" class="match-media d-block mt-1" th:text="|📷 ${mediaToSend.get(v.match.id)} người chờ video/ảnh|"></span></td><td><a th:if="${confirmByMatch.containsKey(v.match.id)}" class="btn btn-primary btn-sm" th:href="@{/matches/{id}(id=${v.match.id})} + '#xac-nhan-tien'">Xác nhận tiền →</a><a th:unless="${confirmByMatch.containsKey(v.match.id)}" th:href="@{/matches/{id}(id=${v.match.id})}">Quản lý →</a></td></tr>
 <tr th:if="${#lists.isEmpty(matches)}"><td colspan="6">Bạn chưa mở kèo nào.</td></tr></tbody></table></div></section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

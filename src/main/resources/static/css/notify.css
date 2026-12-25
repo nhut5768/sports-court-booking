@@ -1,0 +1,65 @@
+/* Thông báo nổi (san-nha-notify.js): góc trên bên phải, dưới thanh menu; tin nhắn nổi vẫn ở góc dưới nên không chồng nhau. */
+.sn-notify-stack{position:fixed;top:88px;right:max(20px,env(safe-area-inset-right));z-index:1110;width:min(380px,calc(100vw - 24px));display:grid;gap:10px;pointer-events:none}
+.sn-notify{position:relative;display:flex;border:1px solid #cfe2d8;border-radius:14px;background:#fff;box-shadow:0 12px 34px #123e2e2e;overflow:hidden;pointer-events:auto;animation:sn-notify-in .26s cubic-bezier(.2,.8,.2,1)}
+.sn-notify.is-leaving{animation:sn-notify-out .22s ease forwards}
+.sn-notify-link{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;padding:14px 40px 16px 14px;color:#183c2e;text-decoration:none}
+.sn-notify-link:hover,.sn-notify-link:focus-visible{background:#f3faf6;color:#183c2e}
+.sn-notify-link:focus-visible{outline:2px solid #08745c;outline-offset:-2px}
+.sn-notify-icon{flex:none;width:36px;height:36px;border-radius:50%;background:#e3f4ec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2308745c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center/18px no-repeat}
+.sn-notify-body{display:grid;gap:3px;min-width:0}
+.sn-notify-body strong{font-size:.86rem;color:#08745c}
+.sn-notify-text{font-size:.88rem;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.sn-notify-body small{font-size:.76rem;color:#5d7268}
+.sn-notify-close{position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:#5d7268;font-size:1.25rem;line-height:1;cursor:pointer}
+.sn-notify-close:hover,.sn-notify-close:focus-visible{background:#edf4f0;color:#183c2e}
+.sn-notify-timer{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#08745c;transform-origin:left;animation:sn-notify-timer linear forwards}
+.sn-notify.is-paused .sn-notify-timer{animation-play-state:paused}
+@keyframes sn-notify-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes sn-notify-out{to{opacity:0;transform:translateX(24px)}}
+@keyframes sn-notify-timer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:575px){.sn-notify-stack{top:72px;right:12px;left:12px;width:auto}}
+@media(prefers-reduced-motion:reduce){.sn-notify,.sn-notify.is-leaving{animation:none}.sn-notify-timer{display:none}}
+html[data-theme="dark"] .sn-notify{background:#10261d;border-color:rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+html[data-theme="dark"] .sn-notify-link{color:#ecf4ef}
+html[data-theme="dark"] .sn-notify-link:hover,html[data-theme="dark"] .sn-notify-link:focus-visible{background:#153126;color:#ecf4ef}
+html[data-theme="dark"] .sn-notify-body strong{color:#46d49c}
+html[data-theme="dark"] .sn-notify-body small,html[data-theme="dark"] .sn-notify-close{color:#93ab9f}
+html[data-theme="dark"] .sn-notify-close:hover{background:rgba(255,255,255,.08);color:#ecf4ef}
+html[data-theme="dark"] .sn-notify-icon{background-color:rgba(70,212,156,.16)}
+html[data-theme="dark"] .sn-notify-timer{background:#46d49c}
+
+/* Mục Cần xử lý trên trang Kèo giao lưu của chủ sân: xác nhận tiền ngay tại chỗ. */
+.owner-todo{margin-bottom:1.5rem;border-color:#bfe0cf}
+.owner-todo.is-refreshed{animation:sn-todo-flash 1.2s ease}
+.owner-todo-head{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.5rem}
+.owner-todo-head h2{margin:0}
+.owner-todo-count{display:inline-block;border-radius:999px;background:#fde8c8;color:#7a4300;padding:.2rem .7rem;font-size:.82rem;font-weight:600}
+.owner-todo-count.is-clear{background:#e5f3e9;color:#185337}
+.owner-todo-empty{margin:.25rem 0 0;color:#53635b;font-size:.9rem}
+.owner-todo-group{margin-top:1rem}
+.owner-todo-group h3{font-size:1rem;margin:0 0 .35rem}
+.owner-todo-hint{margin:0 0 .6rem;color:#53635b;font-size:.86rem}
+.owner-todo-list{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.owner-todo-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;border:1px solid #e4eae4;border-radius:14px;padding:.8rem 1rem;background:#fbfdfc}
+.owner-todo-main{min-width:0;flex:1 1 280px}
+.owner-todo-main p{margin:0}
+.owner-todo-who{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.owner-todo-amount{font-weight:700;color:#08745c;font-size:1.05rem}
+.owner-todo-meta{color:#53635b;font-size:.84rem;margin-top:.15rem!important;overflow-wrap:anywhere}
+.owner-todo-meta code{color:#123e2e;background:#eef4f0;border-radius:6px;padding:.05rem .35rem}
+.owner-todo-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.owner-todo-actions form{margin:0}
+.owner-todo-badge{display:inline-block;width:max-content;border-radius:999px;background:#fde8c8;color:#7a4300;padding:.12rem .6rem;font-size:.8rem;font-weight:600}
+@keyframes sn-todo-flash{0%{box-shadow:0 0 0 3px #08745c55}100%{box-shadow:0 8px 28px #123e2e05}}
+@media(prefers-reduced-motion:reduce){.owner-todo.is-refreshed{animation:none}}
+html[data-theme="dark"] body.sn-app .owner-todo{border-color:rgba(70,212,156,.28)}
+html[data-theme="dark"] body.sn-app .owner-todo-item{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] body.sn-app .owner-todo-empty,html[data-theme="dark"] body.sn-app .owner-todo-hint,html[data-theme="dark"] body.sn-app .owner-todo-meta{color:#93ab9f}
+html[data-theme="dark"] body.sn-app .owner-todo-amount{color:#46d49c}
+html[data-theme="dark"] body.sn-app .owner-todo-meta code{background:rgba(255,255,255,.08);color:#ecf4ef}
+html[data-theme="dark"] body.sn-app .owner-todo-count,html[data-theme="dark"] body.sn-app .owner-todo-badge{background:hsla(32,90%,60%,.18);color:hsl(36,95%,78%)}
+html[data-theme="dark"] body.sn-app .owner-todo-count.is-clear{background:rgba(70,212,156,.16);color:#9fe8c7}
+/* Hộp "Chờ bạn xác nhận tiền" đầu trang kèo (thông báo báo-chuyển-tiền mở thẳng tới đây). */
+#can-xu-ly,#xac-nhan-tien{scroll-margin-top:110px}
+.match-confirm{margin-bottom:1.25rem;border:1px solid #bfe0cf}
+.match-confirm-zone:target .match-confirm{box-shadow:0 0 0 3px #08745c55}

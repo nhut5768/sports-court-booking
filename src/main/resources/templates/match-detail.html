@@ -7,6 +7,27 @@
   <p><a th:href="@{/matches}">← Tất cả kèo</a></p>
   <div th:replace="~{fragments :: flash}"></div>
 
+  <div th:if="${host}" id="xac-nhan-tien" class="match-confirm-zone" data-live-refresh th:with="sent=${members.?[status == 'PAYMENT_SENT']}">
+    <section th:unless="${#lists.isEmpty(sent)}" class="surface owner-todo match-confirm" aria-labelledby="confirm-title">
+      <div class="owner-todo-head"><h2 id="confirm-title">Chờ bạn xác nhận tiền</h2>
+        <span class="owner-todo-count" th:text="|${#lists.size(sent)} khoản|"></span></div>
+      <p class="owner-todo-hint">Mở ứng dụng ngân hàng, thấy tiền về đúng số và đúng nội dung thì bấm <strong>Đã nhận tiền</strong>: người chơi vào kèo ngay và nhận thông báo.</p>
+      <ul class="owner-todo-list">
+        <li th:each="p : ${sent}" class="owner-todo-item">
+          <div class="owner-todo-main">
+            <p class="owner-todo-who"><strong th:text="${p.partyLabel()}"></strong>
+              <span class="owner-todo-amount" th:text="${T(vn.uth.court.Vnd).format(T(vn.uth.court.PlayMatchService).due(m, p))}"></span></p>
+            <p class="owner-todo-meta"><span>Nội dung CK <code th:text="|SANNHA KEO ${m.id} ${p.id}|"></code></span><span th:if="${p.paymentReportedAt != null}" th:text="| · báo chuyển lúc ${#temporals.format(p.paymentReportedAt,'HH:mm dd/MM')}|"></span></p>
+          </div>
+          <div class="owner-todo-actions">
+            <form method="post" th:action="@{/matches/{id}/members/{mid}/received(id=${m.id},mid=${p.id})}"><button class="btn btn-primary btn-sm" type="submit">Đã nhận tiền</button></form>
+            <form method="post" th:action="@{/matches/{id}/members/{mid}/not-received(id=${m.id},mid=${p.id})}"><button class="btn btn-outline-secondary btn-sm" type="submit">Chưa nhận được</button></form>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+
   <section class="surface match-summary">
     <p class="eyebrow" th:text="|${c.sport} · ${c.area}|"></p>
     <h1 th:text="${view.title()}"></h1>
