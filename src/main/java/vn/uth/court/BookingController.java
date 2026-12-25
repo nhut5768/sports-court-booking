@@ -101,6 +101,14 @@ public class BookingController {
     return "bookings";
   }
 
+  /** Bấm vào một thông báo (trang gọi nền trước khi mở link): đánh dấu đúng thông báo đó đã đọc. */
+  @PostMapping("/notifications/{id}/read")
+  @org.springframework.web.bind.annotation.ResponseBody
+  org.springframework.http.ResponseEntity<Void> readOne(@PathVariable Long id, Principal p) {
+    service.markNotificationRead(accounts.current(p.getName()), id);
+    return org.springframework.http.ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/notifications/read")
   String readAll(Principal p) {
     service.markAllNotificationsRead(accounts.current(p.getName()));

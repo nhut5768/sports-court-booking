@@ -692,6 +692,12 @@ public class BookingService {
     notifications.markAllRead(account.getId(), now());
   }
 
+  /** Người xem bấm vào một thông báo: đánh dấu đúng thông báo đó đã đọc. Thông báo của người khác thì bỏ qua. */
+  @Transactional
+  public boolean markNotificationRead(Account account, Long id) {
+    return notifications.markOneRead(account.getId(), id, now()) > 0;
+  }
+
   /** Tài khoản khách nhận tiền hoàn. */
   public record RefundAccount(String bankCode, String accountNo, String accountName) {
     public static RefundAccount of(String bank, String number, String name) {

@@ -74,4 +74,12 @@
  const desktop=matchMedia('(min-width: 992px)'),sidebar=document.querySelector('.owner-navigation');
  const expandSidebar=()=>{if(sidebar&&desktop.matches)sidebar.open=true;};
  desktop.addEventListener('change',expandSidebar);expandSidebar();
+ // Bấm vào một thông báo chưa đọc: báo máy chủ đánh dấu đã đọc (keepalive để kịp gửi khi trang chuyển đi), rồi mở link như thường.
+ const markRead=link=>{const url=link.dataset.notificationRead;if(!url)return;delete link.dataset.notificationRead;
+  const token=document.querySelector('meta[name="_csrf"]'),header=document.querySelector('meta[name="_csrf_header"]'),headers={};
+  if(token&&header)headers[header.content]=token.content;
+  fetch(url,{method:'POST',credentials:'same-origin',keepalive:true,headers}).catch(()=>{});
+  const item=link.closest('.is-unread');if(item)item.classList.remove('is-unread');
+  document.querySelectorAll('a[href$="#notifications"] .nav-badge').forEach(badge=>{const left=(parseInt(badge.textContent,10)||1)-1;if(left>0)badge.textContent=left;else badge.remove();});};
+ ['click','auxclick'].forEach(type=>document.addEventListener(type,event=>{const link=event.target.closest&&event.target.closest('a[data-notification-read]');if(link&&(type==='click'||event.button===1))markRead(link);}));
 })();
