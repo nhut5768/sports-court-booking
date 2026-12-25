@@ -1,9 +1,9 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="menu">
-<div class="workspace-toolbar"><button type="button" class="btn btn-outline-success" data-workspace-open aria-controls="workspace-nav" aria-expanded="false"><svg th:replace="~{fragments :: icon('menu')}"></svg><span>Menu quản lý</span><th:block th:with="n=${viewer.admin ? (adminTasks == null ? 0 : adminTasks.total()) : (ownerTasks == null ? 0 : ownerTasks.total())}"><span class="nav-badge" th:if="${n > 0}" th:text="${n}" th:aria-label="|${n} việc cần xử lý|"></span></th:block></button><span th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></span></div>
+<div class="workspace-toolbar"><button type="button" class="btn btn-outline-success" data-workspace-open aria-controls="workspace-nav" aria-expanded="false"><svg th:replace="~{fragments :: icon('menu')}"></svg><span th:text="${viewer.role == 'CUSTOMER'} ? 'Menu' : 'Menu quản lý'">Menu quản lý</span><th:block th:with="n=${viewer.admin ? (adminTasks == null ? 0 : adminTasks.total()) : viewer.owner ? (ownerTasks == null ? 0 : ownerTasks.total()) : (unreadNotifications == null ? 0 : unreadNotifications)}"><span class="nav-badge" th:if="${n > 0}" th:text="${n}" th:aria-label="|${n} việc cần xử lý|"></span></th:block></button><span th:text="${viewer.admin?'Quản trị hệ thống':viewer.owner?'Không gian chủ sân':'Không gian người chơi'}"></span></div>
 <button type="button" class="workspace-scrim" data-workspace-close aria-label="Đóng menu" hidden></button>
-<aside class="workspace-nav" id="workspace-nav" aria-label="Điều hướng quản lý">
+<aside class="workspace-nav" id="workspace-nav" th:classappend="${viewer.role == 'CUSTOMER'} ? 'is-customer'" th:aria-label="${viewer.role == 'CUSTOMER'} ? 'Điều hướng người chơi' : 'Điều hướng quản lý'">
 <div class="ws-panel">
- <div class="workspace-brand"><span class="workspace-logo"><svg th:replace="~{fragments :: logo}"></svg></span><div><strong>Sân Nhà</strong><small th:text="${viewer.admin?'Quản trị hệ thống':'Không gian chủ sân'}"></small></div><button type="button" data-workspace-collapse aria-label="Thu gọn menu" title="Thu gọn menu">‹</button><button type="button" data-workspace-close class="workspace-close" aria-label="Đóng menu">×</button></div>
+ <div class="workspace-brand"><span class="workspace-logo"><svg th:replace="~{fragments :: logo}"></svg></span><div><strong>Sân Nhà</strong><small th:text="${viewer.admin?'Quản trị hệ thống':viewer.owner?'Không gian chủ sân':'Không gian người chơi'}"></small></div><button type="button" data-workspace-collapse aria-label="Thu gọn menu" title="Thu gọn menu">‹</button><button type="button" data-workspace-close class="workspace-close" aria-label="Đóng menu">×</button></div>
  <label class="ws-search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" data-ws-filter placeholder="Tìm chức năng…" aria-label="Tìm chức năng trong menu" autocomplete="off"><kbd aria-hidden="true">Ctrl K</kbd></label>
  <p class="ws-empty" data-ws-empty hidden>Không có mục nào khớp.</p>
  <th:block th:if="${viewer.owner}" th:with="t=${ownerTasks}">
@@ -61,6 +61,31 @@
    <p th:text="${t != null and t.total() > 0} ? |${t.total()} việc đang chờ xử lý. Xem danh sách →| : 'Đã xử lý hết việc đang chờ.'"></p>
   </a>
  </th:block>
+ <th:block th:if="${viewer.role == 'CUSTOMER'}" th:with="unread=${unreadNotifications == null ? 0 : unreadNotifications}">
+  <p class="workspace-section">ĐẶT SÂN</p>
+  <nav aria-label="Đặt sân">
+   <a th:href="@{/}" title="Tìm sân"><svg th:replace="~{fragments :: icon('search')}"></svg><span>Tìm sân</span></a>
+   <a th:href="@{/bookings}" title="Đơn đặt của tôi"><svg th:replace="~{fragments :: icon('receipt')}"></svg><span>Đơn đặt của tôi</span></a>
+   <a th:href="@{/bookings} + '#notifications'" title="Thông báo"><svg th:replace="~{fragments :: icon('bell')}"></svg><span>Thông báo</span><span class="nav-badge nav-badge-urgent" th:if="${unread > 0}" th:text="${unread}" th:aria-label="|${unread} thông báo chưa đọc|"></span></a>
+   <a th:href="@{/messages}" title="Tin nhắn" data-open-chat><svg th:replace="~{fragments :: icon('chat')}"></svg><span>Tin nhắn</span><span class="nav-badge" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span></a>
+  </nav>
+  <p class="workspace-section">CHƠI CÙNG NHAU</p>
+  <nav aria-label="Chơi cùng nhau">
+   <a th:href="@{/matches}" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('users')}"></svg><span>Kèo giao lưu</span></a>
+   <a th:href="@{/teammates}" title="Tin tìm đội, lời mời, đánh giá"><svg th:replace="~{fragments :: icon('flag')}"></svg><span>Tin tìm đội &amp; lời mời</span></a>
+   <a th:href="@{/teammates/profile}" title="Hồ sơ người chơi"><svg th:replace="~{fragments :: icon('user')}"></svg><span>Hồ sơ người chơi</span></a>
+   <a th:href="@{/community}" title="Cộng đồng"><svg th:replace="~{fragments :: icon('heart')}"></svg><span>Cộng đồng</span></a>
+  </nav>
+  <p class="workspace-section">TÀI KHOẢN</p>
+  <nav aria-label="Tài khoản">
+   <a th:href="@{/account}" title="Hồ sơ &amp; ngân hàng"><svg th:replace="~{fragments :: icon('settings')}"></svg><span>Hồ sơ &amp; ngân hàng</span></a>
+   <a th:href="@{/account/password}" title="Đổi mật khẩu"><svg th:replace="~{fragments :: icon('shield')}"></svg><span>Đổi mật khẩu</span></a>
+  </nav>
+  <a class="workspace-note" th:href="${unread > 0} ? @{/bookings} + '#notifications' : @{/}" th:classappend="${unread > 0} ? 'has-tasks'">
+   <svg th:replace="~{fragments :: icon(${unread > 0} ? 'bell' : 'search')}"></svg>
+   <p th:text="${unread > 0} ? |${unread} thông báo chưa đọc. Xem ngay →| : 'Tìm sân trống và đặt giờ chơi mới →'"></p>
+  </a>
+ </th:block>
  <div class="ws-profile" th:with="nm=${viewer.name == null or viewer.name.isBlank() ? '?' : viewer.name.trim()}">
   <span class="ws-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(nm.substring(nm.lastIndexOf(' ') + 1, nm.lastIndexOf(' ') + 2))}">A</span>
   <div><strong th:text="${viewer.name}">Tên</strong><small th:text="${viewer.email}">email</small></div>
@@ -84,8 +109,13 @@
   <a th:href="@{/admin/revenue}" aria-label="Thu phí chủ sân" title="Thu phí chủ sân"><svg th:replace="~{fragments :: icon('wallet')}"></svg></a>
   <a th:href="@{/admin/audit}" aria-label="Nhật ký" title="Nhật ký"><svg th:replace="~{fragments :: icon('list')}"></svg></a>
  </th:block>
- <a th:href="@{/}" aria-label="Tìm sân" title="Tìm sân"><svg th:replace="~{fragments :: icon('search')}"></svg></a>
+ <th:block th:if="${viewer.role == 'CUSTOMER'}">
+  <a class="ws-rail-main" th:href="@{/}" aria-label="Đặt sân mới" title="Đặt sân mới"><svg th:replace="~{fragments :: icon('plus')}"></svg></a>
+  <a th:href="@{/matches}" aria-label="Kèo giao lưu" title="Kèo giao lưu"><svg th:replace="~{fragments :: icon('users')}"></svg></a>
+  <a th:href="@{/bookings}" aria-label="Đơn đặt của tôi" title="Đơn đặt của tôi"><svg th:replace="~{fragments :: icon('calendar')}"></svg></a>
+ </th:block>
+ <a th:unless="${viewer.role == 'CUSTOMER'}" th:href="@{/}" aria-label="Tìm sân" title="Tìm sân"><svg th:replace="~{fragments :: icon('search')}"></svg></a>
   <button type="button" class="sn-theme-toggle" data-theme-toggle aria-pressed="true" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối"><svg class="sn-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="sn-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg></button>
- <span class="ws-rail-label" data-ws-current aria-hidden="true" th:text="${viewer.admin ? 'Quản trị' : 'Chủ sân'}">Chủ sân</span>
+ <span class="ws-rail-label" data-ws-current aria-hidden="true" th:text="${viewer.admin ? 'Quản trị' : viewer.owner ? 'Chủ sân' : 'Người chơi'}">Chủ sân</span>
 </div>
 </aside></th:block>

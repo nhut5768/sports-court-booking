@@ -17,6 +17,32 @@ Các lớp nạp sau `theme-premium.css`, theo thứ tự:
 - `theme-dark-auto.css` (sinh tự động, **không sửa tay**): bản tối cùng sắc màu cho **mọi** nền sáng trong CSS của site (nền trắng → kính tối; vàng/xanh/đỏ nhạt → cùng màu trong suốt, chữ sáng cùng tông). Thêm/sửa CSS có nền sáng thì chạy lại `node scripts/gen-dark-theme.mjs`.
 - `theme-dark.css` (nạp cuối, thắng file tự sinh): **giao diện tối mặc định**, cùng ngôn ngữ với trang đăng nhập — nền rêu đêm có quầng chanh phía trên, thẻ kính tối viền sáng mảnh, chữ ngà, điểm nhấn chanh; cảnh báo tiền vẫn màu hổ phách. Chỉ tác dụng khi `<html data-theme="dark">`; trang đèn (`sn-lamp`) giữ nguyên. Đổi màu tối ở khối biến `--dk-*` đầu file.
 
+## Cột menu của khách
+
+Khách đã đăng nhập dùng cột menu bên trái giống chủ sân trên các trang của mình: `/bookings`, `/matches`, `/teammates`, `/community`, `/messages`, `/account` (`WebAdvice.CUSTOMER_PATHS`). Trang chủ tìm sân và trang sân giữ giao diện công khai. Khách vãng lai vẫn thấy menu ngang như cũ.
+
+Menu dùng chung `workspace-nav.html` (khối `viewer.role == 'CUSTOMER'`, lớp `is-customer`), gồm các nhóm:
+
+- Đặt sân: Tìm sân, Đơn đặt của tôi, Thông báo (số chưa đọc), Tin nhắn.
+- Chơi cùng nhau: Kèo giao lưu, Tin tìm đội & lời mời, Hồ sơ người chơi, Cộng đồng.
+- Tài khoản: Hồ sơ & ngân hàng, Đổi mật khẩu.
+
+Thẻ cuối menu báo số thông báo chưa đọc, hoặc mời đặt sân mới. Thanh nhanh bên phải có: Đặt sân mới, Kèo giao lưu, Đơn đặt, nút sáng/tối. Mục đang mở sáng theo đường dẫn khớp dài nhất (`template-navigation.js`). Trên điện thoại, menu mở bằng nút "Menu" như của chủ sân.
+
+## Khung Chat Sân Nhà
+
+`css/chat-pro.css` (nạp sau theme-dark.css):
+
+- Header có avatar logo, chấm trạng thái và dòng "Trợ lý trực tuyến".
+- Ba chế độ (Tìm & đặt sân / Nhắn chủ sân / Hội thoại) dạng nút phân đoạn có icon.
+- Tin của trợ lý và chủ sân có avatar nhỏ bên trái; tin của bạn là bong bóng xanh bên phải; nhãn người gửi dạng chip.
+- Gợi ý hỏi nhanh dưới lời chào (`data-chat-quick`): bấm là gửi như tự gõ.
+- Ba chấm nhảy khi đang trả lời.
+- Ô soạn tin bo tròn, nút gửi dạng icon.
+- Dòng thống kê lượt gọi AI được ẩn khỏi giao diện (vẫn cập nhật trong DOM).
+
+Giao diện tối có màu riêng ở cuối file.
+
 ## Sáng / tối
 `vendor/san-nha-theme.js` nạp chặn ngay đầu `<head>` nên trang vẽ đúng màu từ khung hình đầu (không nháy trắng). Mặc định **tối**; nút mặt trời/mặt trăng (`[data-theme-toggle]`) ở thanh trên và cột thao tác nhanh của sidebar đổi chế độ, nhớ trong `localStorage` (`sn-theme`) và đồng bộ giữa các tab. Khi đổi, màu mới mở ra thành vòng tròn từ chính nút bấm (View Transitions); trình duyệt cũ hoặc người dùng giảm chuyển động thì đổi ngay.
 

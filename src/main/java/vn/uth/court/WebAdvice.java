@@ -28,6 +28,9 @@ public class WebAdvice {
     this.tasks = tasks;
   }
 
+  /** Đường dẫn khách dùng cột menu (xem fragments siteHeader). */
+  static final java.util.List<String> CUSTOMER_PATHS = java.util.List.of("/bookings", "/matches", "/teammates", "/community", "/messages", "/account", "/notifications");
+
   @ModelAttribute
   public void common(Model m, Principal p,jakarta.servlet.http.HttpServletRequest request) {
     String path=request.getRequestURI().substring(request.getContextPath().length());
@@ -35,6 +38,8 @@ public class WebAdvice {
     if(path.equals("/api/messages")||path.startsWith("/api/messages/"))return;
     boolean workspace=path.startsWith("/owner")||path.startsWith("/admin")||path.startsWith("/account");
     m.addAttribute("workspaceMode",workspace);
+    // Trang của khách đã đăng nhập dùng cột menu bên trái như chủ sân; trang chủ tìm sân và trang sân giữ giao diện công khai.
+    m.addAttribute("customerSpace",CUSTOMER_PATHS.stream().anyMatch(x->path.equals(x)||path.startsWith(x+"/")));
     m.addAttribute("today", bookings.today());
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);

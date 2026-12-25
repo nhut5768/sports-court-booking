@@ -310,6 +310,8 @@ launch.onclick=()=>panel.hidden?open():hide();root.querySelector('.sn-chat-close
  const matchPoll=setInterval(()=>{if(mode==='match'&&!panel.hidden&&!document.hidden)syncMatch();},5000);
  document.querySelectorAll('[data-open-match-chat]').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();if(busy)return;panel.hidden=false;launch.setAttribute('aria-expanded','true');connect();chooseMatch({id:button.dataset.openMatchChat,title:button.dataset.matchTitle,when:button.dataset.matchWhen,base:button.dataset.chatBase});}));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&mode==='match')syncMatch();if(!document.hidden&&!panel.hidden&&selected)sync();});window.addEventListener('pagehide',()=>{clearInterval(recovery);clearInterval(matchPoll);});
+ // Gợi ý hỏi nhanh dưới lời chào: điền câu hỏi rồi gửi như người dùng tự gõ (ủy quyền sự kiện nên vẫn chạy sau khi khôi phục hội thoại).
+ log.addEventListener('click',event=>{const chip=event.target.closest('[data-chat-quick]');if(!chip||busy||mode!=='ai')return;input.value=chip.dataset.chatQuick;chip.closest('.sn-chat-quick')?.remove();form.requestSubmit();});
  restoreTranscript();new MutationObserver(saveTranscript).observe(log,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
  document.querySelectorAll('form[action$="/logout"]').forEach(f=>f.addEventListener('submit',forgetTranscripts));
  if(document.querySelector('[data-auto-chat]')){open();const id=Number(new URL(location.href).searchParams.get('conversation'));if(id)choose(id);else if(role==='OWNER')inbox();else directory();}

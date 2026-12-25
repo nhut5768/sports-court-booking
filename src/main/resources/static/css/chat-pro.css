@@ -1,0 +1,109 @@
+/* Khung Chat Sân Nhà: header có avatar và trạng thái, chuyển chế độ dạng phân đoạn, bong bóng có avatar,
+   gợi ý hỏi nhanh, ô soạn tin bo tròn với nút gửi dạng icon. Nạp sau theme-dark.css; màu tối ở cuối file. */
+.sn-assistant .sn-chat-panel{width:400px;height:640px;border:1px solid #d9e6df;border-radius:24px;background:#fff;
+  box-shadow:0 28px 70px -22px rgba(10,48,36,.42),0 2px 8px rgba(10,48,36,.06);overflow:hidden}
+
+/* Header */
+.sn-assistant .sn-chat-heading{position:relative;justify-content:flex-start;gap:12px;padding:16px 18px;
+  background:radial-gradient(120% 140% at 0 0,#1f7a5b 0%,#0e5440 46%,#0a3d2f 100%);overflow:hidden}
+.sn-assistant .sn-chat-heading::after{content:'';position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,241,105,.22),transparent 65%);pointer-events:none}
+.sn-chat-avatar{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;
+  background:linear-gradient(145deg,#ffffff26,#ffffff0d);border:1px solid #ffffff30;color:#fff;box-shadow:inset 0 1px 0 #ffffff26}
+.sn-chat-avatar svg{width:30px;height:30px}
+.sn-chat-avatar::after{content:'';position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#7ee08f;border:2px solid #0e5440}
+.sn-chat-titles{min-width:0;flex:1}
+.sn-assistant .sn-chat-eyebrow{display:none}
+.sn-assistant .sn-chat-heading h2{margin:0;font-size:1.06rem;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.sn-chat-presence{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:.72rem;color:#cfe9dd}
+.sn-chat-presence i{width:7px;height:7px;border-radius:50%;background:#7ee08f;box-shadow:0 0 0 3px rgba(126,224,143,.2)}
+.sn-assistant .sn-chat-close{position:relative;z-index:1;flex:none;width:34px;height:34px;display:grid;place-items:center;background:#ffffff14;
+  border:1px solid #ffffff22;font-size:1.3rem;line-height:1;transition:background .15s}
+.sn-assistant .sn-chat-close:hover{background:#ffffff26}
+
+/* Chế độ: Tìm & đặt sân / Nhắn chủ sân / Hội thoại */
+.sn-assistant .sn-chat-tools{display:flex;gap:4px;margin:12px 14px 0;padding:4px;border-radius:14px;background:#eef4f1;border:1px solid #e1ebe6}
+.sn-assistant .sn-chat-tools button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;
+  border:0;border-radius:10px;background:transparent;color:#4b6a5d;font-size:.74rem;font-weight:600;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.sn-assistant .sn-chat-tools button svg{width:15px;height:15px;flex:none}
+.sn-assistant .sn-chat-tools button:hover{color:#0b5d47;background:#ffffff99}
+.sn-assistant .sn-chat-tools button[aria-pressed=true]{background:#fff;color:#0b5d47;box-shadow:0 2px 8px rgba(10,48,36,.12)}
+.sn-assistant .sn-chat-tools [data-unified-unread]:not(:empty){min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e2513d;color:#fff;font-size:.62rem;display:inline-grid;place-items:center}
+
+.sn-assistant .sn-chat-peer{padding:10px 18px 0;font-size:.74rem;color:#4b6a5d}
+.sn-assistant .sn-chat-notice{display:flex;gap:8px;align-items:flex-start;margin:8px 14px 0;padding:8px 12px;border-radius:12px;background:#f5f9f7;
+  border:1px dashed #d5e4dc;color:#62786e;font-size:.66rem;line-height:1.45}
+.sn-assistant .sn-chat-notice::before{content:'🔒';font-size:.75rem;line-height:1.2}
+
+/* Tin nhắn */
+.sn-assistant .sn-chat-messages{gap:14px;padding:16px 16px 10px;background:linear-gradient(180deg,#fbfdfc,#f3f8f5)}
+.sn-assistant .sn-chat-bubble{max-width:86%;padding:11px 14px;border-radius:18px;font-size:.84rem;line-height:1.5;box-shadow:0 1px 2px rgba(10,48,36,.06)}
+.sn-assistant .sn-chat-bot,.sn-assistant .sn-chat-owner{position:relative;margin-left:34px;border-radius:4px 18px 18px 18px;background:#fff;border:1px solid #e3ece7;color:#22453a}
+.sn-assistant .sn-chat-bot::before,.sn-assistant .sn-chat-owner::before{content:'';position:absolute;left:-34px;top:0;width:26px;height:26px;border-radius:9px;
+  background:#0e5440 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5 12 6l7 6.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='15.5' r='3.6' fill='%23c8f169'/%3E%3C/svg%3E") center/18px no-repeat}
+.sn-assistant .sn-chat-owner::before{background-color:#5a7d2a}
+.sn-assistant .sn-chat-user{border-radius:18px 4px 18px 18px;background:linear-gradient(135deg,#13805f,#0a5a44);color:#fff;border:0;box-shadow:0 6px 14px -8px rgba(10,90,68,.7)}
+.sn-assistant .sn-chat-error{background:#fff4f1;border-color:#f3d2ca;color:#963c31}
+.sn-assistant .sn-chat-author{display:inline-block;margin-bottom:6px;padding:2px 8px;border-radius:999px;background:#eef5f1;color:#3f6b58;font-size:.62rem;font-weight:700;letter-spacing:.01em}
+.sn-assistant .sn-chat-user .sn-chat-author{background:#ffffff26;color:#e6f5ee}
+.sn-assistant .sn-chat-bubble time{font-size:.6rem;opacity:.7}
+.sn-assistant .sn-chat-section{align-self:center;margin:4px 0 0;padding:3px 10px;border-radius:999px;background:#e9f2ed;font-size:.62rem}
+
+/* Gợi ý hỏi nhanh dưới lời chào */
+.sn-chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin-left:34px}
+.sn-chat-quick button{padding:7px 12px;border:1px solid #cfe2d7;border-radius:999px;background:#fff;color:#0b5d47;font-size:.74rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.sn-chat-quick button:hover{background:#eef7f2;border-color:#9fcdb4;transform:translateY(-1px)}
+.sn-chat-quick button:focus-visible{outline:2px solid #0b5d47;outline-offset:2px}
+
+/* Đang trả lời: ba chấm nhảy */
+.sn-assistant .sn-chat-status{display:flex;align-items:center;gap:8px;min-height:20px;padding:2px 18px;font-size:.7rem}
+.sn-assistant .sn-chat-status:not(:empty)::before{content:'';width:26px;height:8px;flex:none;
+  background:radial-gradient(circle,#13805f 45%,transparent 50%) 0 50%/8px 8px no-repeat,radial-gradient(circle,#13805f 45%,transparent 50%) 9px 50%/8px 8px no-repeat,radial-gradient(circle,#13805f 45%,transparent 50%) 18px 50%/8px 8px no-repeat;
+  animation:sn-chat-typing 1s infinite ease-in-out}
+@keyframes sn-chat-typing{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* Ô soạn tin */
+.sn-assistant .sn-chat-form{margin:6px 14px 4px;padding:6px 6px 6px 14px;gap:8px;border:1px solid #d6e4dc;border-radius:18px;background:#fff;
+  box-shadow:0 4px 14px -10px rgba(10,48,36,.5);transition:border-color .15s,box-shadow .15s}
+.sn-assistant .sn-chat-form:focus-within{border-color:#13836e;box-shadow:0 0 0 4px rgba(19,131,110,.12)}
+.sn-assistant .sn-chat-form textarea{height:40px;min-height:40px;max-height:110px;padding:9px 0;border:0!important;background:transparent;resize:none;font-size:.86rem;box-shadow:none!important}
+.sn-assistant .sn-chat-form textarea:focus,.sn-assistant .sn-chat-form textarea:focus-visible{box-shadow:none;outline:0!important}
+.sn-assistant .sn-chat-form button{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:13px;
+  background:linear-gradient(135deg,#13805f,#0a5a44);transition:transform .15s,opacity .15s}
+.sn-assistant .sn-chat-form button:hover:not(:disabled){transform:translateY(-1px)}
+.sn-assistant .sn-chat-form button:disabled{opacity:.45;cursor:not-allowed}
+.sn-assistant .sn-chat-form button svg{width:19px;height:19px;fill:#fff;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.sn-assistant .sn-chat-form button svg path+path{fill:none;stroke:#0a5a44}
+.sn-chat-send-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sn-assistant .sn-chat-bottom{padding:4px 18px 12px;font-size:.66rem}
+.sn-assistant .sn-chat-bottom a,.sn-assistant .sn-chat-reset{color:#4b7a64;text-decoration:none}
+.sn-assistant .sn-chat-bottom a:hover,.sn-assistant .sn-chat-reset:hover{color:#0b5d47;text-decoration:underline}
+
+@media(max-width:575px){
+  .sn-assistant .sn-chat-panel{width:calc(100vw - 24px);height:min(640px,calc(100dvh - 96px));border-radius:20px}
+  .sn-assistant .sn-chat-tools button{font-size:.7rem;gap:4px;padding:6px 4px}
+  .sn-assistant .sn-chat-tools button svg{display:none}
+  .sn-chat-quick{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.sn-assistant .sn-chat-status:not(:empty)::before{animation:none}.sn-chat-quick button:hover,.sn-assistant .sn-chat-form button:hover:not(:disabled){transform:none}}
+
+/* Giao diện tối */
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-panel{border-color:rgba(255,255,255,.12)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-heading{background:radial-gradient(120% 140% at 0 0,#1d6a4f 0%,#0f3d2d 50%,#0a2a20 100%)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-chat-avatar::after{border-color:#0f3d2d}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-tools{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-tools button{background:transparent!important;border:0!important;color:#a9c4b7!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-tools button[aria-pressed=true]{background:rgba(200,241,105,.14)!important;color:#c8f169!important;box-shadow:none}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-notice{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-messages{background:linear-gradient(180deg,#0c2219,#0a1d15)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-messages .sn-chat-user{background:linear-gradient(135deg,#1f7a57,#145a40)!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-author{background:rgba(255,255,255,.07)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-section{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-chat-quick button{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:#c8f169}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-chat-quick button:hover{background:rgba(200,241,105,.1);border-color:rgba(200,241,105,.4)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-status:not(:empty)::before{background:radial-gradient(circle,#c8f169 45%,transparent 50%) 0 50%/8px 8px no-repeat,radial-gradient(circle,#c8f169 45%,transparent 50%) 9px 50%/8px 8px no-repeat,radial-gradient(circle,#c8f169 45%,transparent 50%) 18px 50%/8px 8px no-repeat}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-form{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-form:focus-within{border-color:#c8f169;box-shadow:0 0 0 4px rgba(200,241,105,.12)}
+html[data-theme="dark"] body.sn-app #sn-chat-input,html[data-theme="dark"] body.sn-app #sn-chat-input:focus{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-form button svg{fill:#061b14;stroke:#061b14}
+html[data-theme="dark"] body.sn-app:not(.sn-lamp) .sn-assistant .sn-chat-form button svg path+path{stroke:#c8f169}
