@@ -55,11 +55,16 @@
     <p th:if="${!#lists.isEmpty(inbox)}" class="match-mine-alert"><a th:href="@{/teammates}"><strong th:text="|📩 ${#lists.size(inbox)} lời mời hoặc lời thách đấu đang chờ bạn trả lời|"></strong></a></p>
     <p th:if="${pendingRatings > 0}" class="match-mine-alert"><a th:href="@{/teammates} + '#ratings'"><strong th:text="|⭐ ${pendingRatings} người đã chơi cùng đang chờ bạn đánh giá|"></strong></a></p>
     <ul class="match-mine-list">
-      <li th:each="v : ${mine}"><a th:href="@{/matches/{id}(id=${v.match.id})}">
+      <li th:each="v : ${mine}" th:with="mb=${mineMedia.get(v.match.id)}"><a th:href="@{/matches/{id}(id=${v.match.id})}">
         <strong th:text="${v.title()}"></strong>
         <span th:text="|${v.date} · ${v.time}|"></span>
         <span class="match-state" th:text="${v.stateLabel}"></span>
-      </a></li>
+      </a>
+        <a th:if="${mb != null and mb.delivered()}" class="match-video is-ready" th:href="${mb.link}" target="_blank" rel="noopener noreferrer nofollow"
+           th:aria-label="|Mở video/ảnh highlight của kèo ${v.title()}|">📷 Đã có video · Xem</a>
+        <a th:if="${mb != null and mb.overdue()}" class="match-video is-late" th:href="@{/matches/{id}(id=${v.match.id})} + '#media'">📷 Quá hạn video · yêu cầu hoàn phí</a>
+        <span th:if="${mb != null and !mb.delivered() and !mb.overdue()}" class="match-video">📷 Chờ video highlight</span>
+      </li>
       <li th:each="r : ${myRequests}"><a th:href="@{/teammates/{id}(id=${r.id})}">
         <strong th:text="|${r.kindLabel()} ${r.sport}|"></strong>
         <span th:text="|${r.dateLabel()} · ${r.timeLabel()}|"></span>
