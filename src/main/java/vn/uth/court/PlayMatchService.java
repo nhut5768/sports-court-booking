@@ -583,6 +583,28 @@ public class PlayMatchService {
     return booking.now().isAfter(mediaDeadline(m)) ? "OVERDUE" : "PENDING";
   }
 
+  /** Nhãn video/ảnh highlight của người xem trên danh sách Kèo của bạn: state như mediaState, link khi đã gửi. */
+  public record MediaBadge(String state, String link) {
+    public boolean delivered() { return "DELIVERED".equals(state); }
+    public boolean overdue() { return "OVERDUE".equals(state); }
+  }
+
+  /** Theo từng kèo người xem có đặt quay/chụp: đã có video (kèm link), đang chờ, hay quá hạn. Đã yêu cầu hoàn phí thì không gắn nhãn. */
+  @Transactional(readOnly = true)
+  public Map<Long, MediaBadge> mediaBadges(List<View> views, Account viewer) {
+    Map<Long, MediaBadge> out = new HashMap<>();
+    if (viewer == null) return out;
+    for (var v : views) {
+      var m = v.match();
+      if (!m.offersMedia()) continue;
+      membership(m, viewer).ifPresent(p -> {
+        String s = mediaState(m, p);
+        if (s != null && !"CLAIMED".equals(s)) out.put(m.getId(), new MediaBadge(s, p.getMediaLink()));
+      });
+    }
+    return out;
+  }
+
   /** Số người chơi còn chờ video/ảnh của từng kèo đã bắt đầu (chưa gửi, chưa yêu cầu hoàn phí), cho bảng kèo của chủ sân. */
   @Transactional(readOnly = true)
   public Map<Long, Long> mediaToSend(List<View> views) {

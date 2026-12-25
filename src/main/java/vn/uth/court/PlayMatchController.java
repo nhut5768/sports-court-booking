@@ -69,7 +69,9 @@ public class PlayMatchController {
     m.addAttribute("q", keyword);
     m.addAttribute("filtered", !s.isEmpty() || !a.isEmpty() || date != null || !l.isEmpty() || !t.isEmpty() || max != null || !keyword.isEmpty());
     var viewer = viewer(p);
-    m.addAttribute("mine", viewer == null ? java.util.List.of() : service.involving(viewer));
+    var mine = viewer == null ? java.util.List.<PlayMatchService.View>of() : service.involving(viewer);
+    m.addAttribute("mine", mine);
+    m.addAttribute("mineMedia", service.mediaBadges(mine, viewer));
     // Ghép đội gộp vào trang này: tin đã đăng, lời mời chờ trả lời và đánh giá sau buổi chơi của người xem.
     m.addAttribute("myRequests", teams.mine(viewer));
     m.addAttribute("inbox", teams.inbox(viewer));

@@ -78,6 +78,7 @@ Dịch vụ tùy chọn, phí 200.000đ (`PlayMatchService.MEDIA_FEE`). Phí nà
 
 1. **Chủ sân gửi link sau buổi chơi:** sau giờ bắt đầu, trang kèo của chủ sân có ô "Gửi link video/ảnh" cạnh từng người đã đặt. Chủ sân dán link Drive, YouTube hay Google Photos. Chỉ nhận link `http(s)` có tên miền, tối đa 500 ký tự; sửa lại được bằng "Cập nhật link". Sân Nhà không lưu file video, nên ổ đĩa VPS không bị đầy.
 2. **Khách nhận thông báo** và thấy nút "Mở video/ảnh highlight" trong mục "📷 Video / ảnh highlight" trên trang kèo. Link chỉ người đó và chủ sân thấy.
+   Trên danh sách **Kèo của bạn** (`/matches`), mỗi kèo người đó có đặt quay/chụp gắn nhãn: "📷 Chờ video highlight", "📷 Đã có video · Xem" (bấm là mở thẳng link ở tab mới) hoặc "📷 Quá hạn video · yêu cầu hoàn phí" (dẫn tới mục hoàn phí trên trang kèo). Đã yêu cầu hoàn phí thì thôi gắn nhãn.
 3. **Nhắc chủ sân:** việc cần làm ở `/owner` ("… người chơi chờ nhận video/ảnh highlight"), số trên menu Kèo giao lưu, và dòng "📷 … người chờ video/ảnh" trong bảng kèo. Chỉ tính từ khi buổi chơi bắt đầu.
 4. **Hạn giao:** 48 giờ sau giờ kết thúc buổi chơi (`MEDIA_DELIVERY_HOURS`). Quá hạn mà chưa có link, khách (đã được xác nhận tiền) bấm "Chưa nhận được video, yêu cầu hoàn phí" và nhập tài khoản. Khoản hoàn bằng đúng phí dịch vụ, đi qua luồng hoàn tiền của kèo:
    - chủ sân hoàn trong 48 giờ, có QR hoàn tiền;
