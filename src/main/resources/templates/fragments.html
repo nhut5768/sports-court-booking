@@ -57,6 +57,7 @@
   <link rel="stylesheet" th:href="@{/css/theme-dark-auto.css}">
   <link rel="stylesheet" th:href="@{/css/theme-dark.css}">
   <link rel="stylesheet" th:href="@{/css/notify.css}">
+  <link rel="stylesheet" th:href="@{/css/chat-pro.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
   <script defer th:src="@{/vendor/san-nha-season.js}"></script>
   <script defer th:src="@{/vendor/san-nha-offline.js}"></script>
@@ -124,7 +125,7 @@
       <a sec:authorize="isAnonymous()" class="btn btn-primary btn-sm" th:href="@{/register}">Tạo tài khoản</a>
     </div>
   </nav>
-<th:block th:if="${viewer != null and (viewer.owner or viewer.admin) and workspaceMode}"><th:block th:replace="~{workspace-nav :: menu}"></th:block></th:block>
+<th:block th:if="${viewer != null and (((viewer.owner or viewer.admin) and workspaceMode) or (viewer.role == 'CUSTOMER' and customerSpace))}"><th:block th:replace="~{workspace-nav :: menu}"></th:block></th:block>
 </header>
 
 <section th:fragment="workspaceArt(kind, title, description)" class="sn-feature-banner" aria-label="Giới thiệu chức năng">
@@ -193,20 +194,20 @@
       <span class="sn-chat-bubble">Chào bạn! Cần tìm sân?</span><span class="sn-chat-unread" data-chat-unread th:hidden="${chatUnreadCount == null or chatUnreadCount == 0}" th:text="${chatUnreadCount}"></span>
     </button>
     <section id="sn-chat-panel" class="sn-chat-panel" role="dialog" aria-labelledby="sn-chat-title" hidden>
-      <header class="sn-chat-heading"><div><span class="sn-chat-eyebrow">ĐỒNG HÀNH CÙNG BẠN</span><h2 id="sn-chat-title">Chat Sân Nhà</h2></div><button type="button" class="sn-chat-close" aria-label="Đóng trợ lý">×</button></header>
-      <div class="sn-chat-tools"><button type="button" data-chat-ai>Tìm &amp; đặt sân</button><button type="button" data-chat-owners>Nhắn chủ sân</button><button type="button" data-chat-inbox>Hội thoại <span data-unified-unread></span></button></div>
+      <header class="sn-chat-heading"><span class="sn-chat-avatar" aria-hidden="true"><svg th:replace="~{fragments :: logo}"></svg></span><div class="sn-chat-titles"><span class="sn-chat-eyebrow">ĐỒNG HÀNH CÙNG BẠN</span><h2 id="sn-chat-title">Chat Sân Nhà</h2><span class="sn-chat-presence"><i aria-hidden="true"></i>Trợ lý trực tuyến · trả lời ngay</span></div><button type="button" class="sn-chat-close" aria-label="Đóng trợ lý">×</button></header>
+      <div class="sn-chat-tools" role="group" aria-label="Chế độ chat"><button type="button" data-chat-ai><svg th:replace="~{fragments :: icon('search')}"></svg>Tìm &amp; đặt sân</button><button type="button" data-chat-owners><svg th:replace="~{fragments :: icon('court')}"></svg>Nhắn chủ sân</button><button type="button" data-chat-inbox><svg th:replace="~{fragments :: icon('chat')}"></svg>Hội thoại <span data-unified-unread></span></button></div>
       <p class="sn-chat-peer" role="status">Hỏi về sân hoặc yêu cầu đặt sân bằng lời của bạn.</p>
       <p class="sn-chat-notice">AI hỗ trợ hội thoại; Sân Nhà kiểm tra dữ liệu và thực hiện thao tác sau xác nhận. Không gửi thông tin nhạy cảm.</p>
       <div class="sn-chat-suggestions" hidden></div>
       <button type="button" class="sn-chat-older" hidden>Tải tin nhắn trước</button>
-      <div class="sn-chat-messages" role="log" aria-label="Hội thoại với trợ lý" aria-live="polite" aria-relevant="additions"><p class="sn-chat-bubble sn-chat-bot">Chào bạn! Tôi có thể giúp bạn tìm hiểu, so sánh và đặt sân. Bạn cần gì hôm nay?</p></div>
+      <div class="sn-chat-messages" role="log" aria-label="Hội thoại với trợ lý" aria-live="polite" aria-relevant="additions"><p class="sn-chat-bubble sn-chat-bot">Chào bạn! Tôi có thể giúp bạn tìm hiểu, so sánh và đặt sân. Bạn cần gì hôm nay?</p><div class="sn-chat-quick" aria-label="Gợi ý câu hỏi"><button type="button" data-chat-quick="Tìm sân cầu lông còn trống tối nay">🏸 Sân cầu lông tối nay</button><button type="button" data-chat-quick="Sân bóng đá mini gần Thủ Đức cuối tuần này">⚽ Bóng đá cuối tuần</button><button type="button" data-chat-quick="Thanh toán và hoàn tiền khi hủy sân thế nào?">💳 Thanh toán &amp; hoàn tiền</button></div></div>
       <p class="sn-chat-status" role="status" aria-live="polite"></p>
       <form class="sn-chat-form" method="post" th:action="@{/api/assistant/messages}">
         <label class="visually-hidden" for="sn-chat-input">Tin nhắn cho trợ lý</label>
         <textarea id="sn-chat-input" name="message" rows="1" maxlength="1000" placeholder="Bạn muốn tìm sân ở đâu?" required></textarea>
-        <button type="submit" aria-label="Gửi tin nhắn">Gửi</button>
+        <button type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12Z"/><path d="m11.5 13.5 4-4"/></svg><span class="sn-chat-send-text">Gửi</span></button>
       </form>
-      <p class="sn-chat-usage" data-assistant-usage aria-live="polite">AI: 0 lượt yêu cầu</p>
+      <p class="sn-chat-usage" data-assistant-usage hidden>AI: 0 lượt yêu cầu</p>
       <div class="sn-chat-bottom"><a th:href="@{/}">Tìm sân thường</a><button type="button" class="sn-chat-reset">Xóa điều kiện</button></div>
     </section>
   </div>
