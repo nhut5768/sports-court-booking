@@ -46,6 +46,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
       @Param("now") LocalDateTime now);
 
   @Modifying
+  @Query("update Notification n set n.readAt = :now where n.id = :id and n.account.id = :accountId and n.readAt is null")
+  int markOneRead(@Param("accountId") Long accountId, @Param("id") Long id, @Param("now") LocalDateTime now);
+
+  @Modifying
   @Query(
       "update Notification n set n.readAt = :now where n.account.id = :accountId and n.readAt is null")
   int markAllRead(@Param("accountId") Long accountId, @Param("now") LocalDateTime now);
