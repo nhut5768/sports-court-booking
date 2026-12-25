@@ -68,7 +68,13 @@ class OwnerMatchTodoIntegrationTest {
   assertThat(html).contains("2 việc").contains("Xác nhận tiền chuyển khoản (2)").contains("2 khoản chờ xác nhận")
    .contains("Bình").contains("Châu").contains("75.000").contains("SANNHA KEO "+id+" "+m1).contains("SANNHA KEO "+id+" "+m2)
    .contains("/matches/"+id+"/members/"+m1+"/received").contains("/matches/"+id+"/members/"+m2+"/not-received")
-   .contains("name=\"back\" value=\"owner\"").doesNotContain("Đã xong hết");
+   .contains("name=\"back\" value=\"owner\"").doesNotContain("Đã xong hết")
+   .contains("Xác nhận tiền →").contains("/matches/"+id+"#xac-nhan-tien");
+  // Thông báo dẫn tới trang kèo: hộp Chờ bạn xác nhận tiền ở đầu trang, có sẵn nút.
+  var detail=page("/matches/"+id,owner);
+  assertThat(detail).contains("id=\"xac-nhan-tien\"").contains("Chờ bạn xác nhận tiền").contains("2 khoản").contains("SANNHA KEO "+id+" "+m1);
+  assertThat(detail.indexOf("Chờ bạn xác nhận tiền")).isLessThan(detail.indexOf("match-summary"));
+  assertThat(page("/matches/"+id,p1)).doesNotContain("Chờ bạn xác nhận tiền","xac-nhan-tien");
   // Bấm ngay trên trang: xong quay lại đúng mục Cần xử lý, không phải mở trang kèo.
   mvc.perform(post("/matches/"+id+"/members/"+m1+"/received").with(as(owner)).with(csrf()).param("back","owner"))
    .andExpect(redirectedUrl("/owner/matches#can-xu-ly")).andExpect(flash().attribute("success","Đã xác nhận nhận tiền. Người chơi chính thức tham gia kèo."));
@@ -79,7 +85,8 @@ class OwnerMatchTodoIntegrationTest {
   // Lỗi (đã xác nhận rồi) cũng quay lại trang chủ sân và báo rõ.
   mvc.perform(post("/matches/"+id+"/members/"+m1+"/received").with(as(owner)).with(csrf()).param("back","owner"))
    .andExpect(redirectedUrl("/owner/matches#can-xu-ly")).andExpect(flash().attribute("error","Người chơi chưa báo chuyển tiền."));
-  assertThat(page("/owner/matches",owner)).contains("Đã xong hết").doesNotContain("Xác nhận tiền chuyển khoản");
+  assertThat(page("/owner/matches",owner)).contains("Đã xong hết").doesNotContain("Xác nhận tiền chuyển khoản","Xác nhận tiền →");
+  assertThat(page("/matches/"+id,owner)).contains("id=\"xac-nhan-tien\"").doesNotContain("Chờ bạn xác nhận tiền");
   // Không có back thì vẫn về trang kèo như trước.
   mvc.perform(post("/matches/"+id+"/pay").with(as(p2)).with(csrf())).andExpect(status().is3xxRedirection());
   mvc.perform(post("/matches/"+id+"/members/"+m2+"/received").with(as(owner)).with(csrf())).andExpect(redirectedUrl("/matches/"+id));
@@ -98,7 +105,7 @@ class OwnerMatchTodoIntegrationTest {
   var ownerFeed=feed(owner,ownerCursor);
   assertThat(ownerFeed.get("items")).hasSize(2); // giữ chỗ, rồi báo đã chuyển (mới nhất trước)
   assertThat(ownerFeed.get("items").get(0).get("message").asText()).contains("báo đã chuyển 75.000");
-  assertThat(ownerFeed.get("items").get(0).get("link").asText()).isEqualTo("/matches/"+id);
+  assertThat(ownerFeed.get("items").get(0).get("link").asText()).isEqualTo("/matches/"+id+"#xac-nhan-tien"); // mở thẳng hộp xác nhận
   assertThat(ownerFeed.get("items").get(0).get("time").asText()).matches("\\d{2}:\\d{2} \\d{2}/\\d{2}");
   mvc.perform(post("/matches/"+id+"/members/"+m1+"/received").with(as(owner)).with(csrf()).param("back","owner"));
   var later=feed(p1,cursor);

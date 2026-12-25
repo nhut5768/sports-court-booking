@@ -329,7 +329,7 @@ public class PlayMatchService {
     p.setPaymentReportedAt(booking.now());
     members.save(p);
     var v = view(m);
-    notify(m.getHost(), m, displayName(actor) + " báo đã chuyển thay " + Vnd.format(due(m, p)) + " phần của " + displayName(p.getAccount())
+    notifyToConfirm(m, displayName(actor) + " báo đã chuyển thay " + Vnd.format(due(m, p)) + " phần của " + displayName(p.getAccount())
         + " cho " + describe(v) + ". Kiểm tra tài khoản rồi xác nhận.");
     notify(p.getAccount(), m, displayName(actor) + " đã chuyển thay phần tiền sân của bạn cho " + describe(v) + ".");
   }
@@ -716,9 +716,21 @@ public class PlayMatchService {
   }
 
   private void notify(Account to, PlayMatch m, String message) {
+    notify(to, m, message, "/matches/" + m.getId());
+  }
+
+  /** Báo chủ kèo có khoản cần xác nhận: mở thẳng hộp "Chờ bạn xác nhận tiền" đầu trang kèo. */
+  private void notifyToConfirm(PlayMatch m, String message) {
+    notify(m.getHost(), m, message, "/matches/" + m.getId() + CONFIRM_ANCHOR);
+  }
+
+  /** Neo của hộp xác nhận tiền trên trang kèo. */
+  public static final String CONFIRM_ANCHOR = "#xac-nhan-tien";
+
+  private void notify(Account to, PlayMatch m, String message, String link) {
     var n = new Notification();
     n.setAccount(to);
-    n.setLink("/matches/" + m.getId());
+    n.setLink(link);
     n.setMessage(message.length() > 300 ? message.substring(0, 300) : message);
     n.setCreatedAt(booking.now());
     notifications.save(n);
@@ -863,7 +875,7 @@ public class PlayMatchService {
     p.setStatus("PAYMENT_SENT");
     p.setPaymentReportedAt(booking.now());
     members.save(p);
-    notify(m.getHost(), m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(due(m, p)) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
+    notifyToConfirm(m, displayName(p.getAccount()) + " báo đã chuyển " + Vnd.format(due(m, p)) + " cho kèo " + describe(view(m)) + ". Kiểm tra tài khoản rồi xác nhận.");
   }
 
   /** The host confirms receipt (seat final) or says nothing arrived (player gets another payment window). */

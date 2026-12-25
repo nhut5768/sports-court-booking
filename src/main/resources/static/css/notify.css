@@ -59,3 +59,7 @@ html[data-theme="dark"] body.sn-app .owner-todo-amount{color:#46d49c}
 html[data-theme="dark"] body.sn-app .owner-todo-meta code{background:rgba(255,255,255,.08);color:#ecf4ef}
 html[data-theme="dark"] body.sn-app .owner-todo-count,html[data-theme="dark"] body.sn-app .owner-todo-badge{background:hsla(32,90%,60%,.18);color:hsl(36,95%,78%)}
 html[data-theme="dark"] body.sn-app .owner-todo-count.is-clear{background:rgba(70,212,156,.16);color:#9fe8c7}
+/* Hộp "Chờ bạn xác nhận tiền" đầu trang kèo (thông báo báo-chuyển-tiền mở thẳng tới đây). */
+#can-xu-ly,#xac-nhan-tien{scroll-margin-top:110px}
+.match-confirm{margin-bottom:1.25rem;border:1px solid #bfe0cf}
+.match-confirm-zone:target .match-confirm{box-shadow:0 0 0 3px #08745c55}
