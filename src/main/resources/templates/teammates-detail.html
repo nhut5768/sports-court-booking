@@ -4,7 +4,7 @@
 <body class="sn-app sn-teammates">
 <header th:replace="~{fragments :: siteHeader}"></header>
 <main id="main-content" tabindex="-1" class="container page-space teammates-page">
-  <a class="small" th:href="@{/teammates}">← Ghép đội</a>
+  <a class="small" th:href="@{/matches(tab=${r.kind == 'OPPONENT' ? 'teams' : 'mates'})}" th:text="${r.kind == 'OPPONENT'} ? '← Kèo đấu đội' : '← Tìm đồng đội'"></a>
   <div th:replace="~{fragments :: flash}"></div>
 
   <section class="surface teammates-request">
