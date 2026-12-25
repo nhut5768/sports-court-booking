@@ -77,4 +77,19 @@ class MatchesHubIntegrationTest {
   // Đường dẫn cũ vẫn mở được.
   assertThat(page("/teammates",as(p1))).contains("Tìm người chơi cùng");
  }
+ @Test void tabFiltersApplyToTeamRequests()throws Exception{
+  long evening=teams.create(p1,new TeamService.Draft("TEAMMATES","Cầu lông","ADVANCED","Thủ Đức",day,"evening",2,null));
+  long morning=teams.create(p1,new TeamService.Draft("TEAMMATES","Cầu lông","ANY","Thủ Đức",day,"morning",1,null));
+  long setKeo=teams.create(p2,new TeamService.Draft("OPPONENT","Cầu lông","BEGINNER","Thủ Đức",day,"evening",4,null));
+  // Buổi: chỉ tin đúng buổi.
+  assertThat(page("/matches?tab=mates&time=evening")).contains("/teammates/"+evening+"\"").doesNotContain("/teammates/"+morning+"\"");
+  // Trình độ: tin "mọi trình độ" luôn hiện, tin khác trình độ thì ẩn.
+  assertThat(page("/matches?tab=mates&level=BEGINNER")).contains("/teammates/"+morning+"\"").doesNotContain("/teammates/"+evening+"\"");
+  assertThat(page("/matches?tab=mates&level=ADVANCED&time=evening")).contains("/teammates/"+evening+"\"").contains("Xóa lọc");
+  assertThat(page("/matches?tab=teams&level=BEGINNER&time=evening")).contains("/teammates/"+setKeo+"\"");
+  assertThat(page("/matches?tab=teams&level=EXPERT")).doesNotContain("/teammates/"+setKeo+"\"");
+  assertThat(page("/matches?tab=teams&time=morning")).doesNotContain("/teammates/"+setKeo+"\"").contains("Chưa có kèo đấu đội hay tin set kèo khớp bộ lọc");
+  // Tab lạ thì về tab Ghép người.
+  assertThat(page("/matches?tab=abc")).contains("Chưa có kèo đang mở khớp bộ lọc").doesNotContain("/teammates/"+evening+"\"");
+ }
 }
