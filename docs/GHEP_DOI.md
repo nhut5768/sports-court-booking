@@ -4,6 +4,8 @@ Bốn chức năng thêm ở migration `V37__ghep_doi_lap_san_uy_tin.sql`. Tất
 
 ## 1. Ghép đội và tìm đối thủ (`/teammates`)
 
+Khách tìm và đăng tin ở trang **Kèo giao lưu** (`/matches`): tab "Tìm đồng đội" và tab "Kèo đấu đội". Menu trên cùng không còn mục Ghép đội riêng. Trang `/teammates` vẫn còn và mở từ menu Tài khoản (mục "Tin ghép đội, lời mời và đánh giá"). Ở đó có hồ sơ người chơi, tin đã đăng, lời mời, đánh giá sau buổi chơi, sân vừa trống và khung giờ đang chờ. Hồ sơ người chơi cũng mở thẳng được từ menu Tài khoản. Trang chi tiết tin có link quay về đúng tab của Kèo giao lưu.
+
 Khách tạo **hồ sơ người chơi** (`player_profiles`): môn, trình độ, khu vực, buổi rảnh (sáng < 12h, chiều 12–17h, tối từ 17h), có nhận lời mời ghép hay không, có nhận báo sân trống hay không.
 
 Khách đăng **tin** (`team_requests`) loại `TEAMMATES` (tìm đồng đội) hoặc `OPPONENT` (set kèo đấu đội, tức tìm đội đối thủ): môn, trình độ, khu, ngày, buổi, số người cần. Mỗi người tối đa 5 tin đang mở; ngày chơi trong 30 ngày tới.

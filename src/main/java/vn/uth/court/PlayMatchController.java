@@ -47,15 +47,15 @@ public class PlayMatchController {
     String t = PlayMatchService.TIMES.containsKey(time) ? time : "";
     BigDecimal max = amount(maxCost);
     String keyword = q.strip().length() > 60 ? q.strip().substring(0, 60) : q.strip();
-    // Hai tab: "Ghép người" (từng người vào lấp chỗ) và "Kèo đấu đội" (kèo đấu đội của chủ sân + tin set kèo của các đội chưa có sân).
-    boolean teamTab = "teams".equals(tab);
-    m.addAttribute("tab", teamTab ? "teams" : "players");
-    m.addAttribute("matches", service.open(new PlayMatchService.Filter(s, a, date, l, t, max, keyword)).stream()
-        .filter(v -> v.match().isTeamMatch() == teamTab).toList());
-    m.addAttribute("setKeo", teamTab
-        ? teams.open(s, a, date, "OPPONENT").stream().filter(r -> t.isEmpty() || t.equals(r.timeSlot()))
-            .filter(r -> l.isEmpty() || "ANY".equals(r.level()) || l.equals(r.level())).toList()
-        : java.util.List.of());
+    // Ba tab: "Ghép người" (kèo của chủ sân, từng người vào lấp chỗ), "Kèo đấu đội" (kèo đấu đội của chủ sân + tin set kèo
+    // của các đội chưa có sân) và "Tìm đồng đội" (tin của người chưa có sân, cần thêm người).
+    String shown = "teams".equals(tab) || "mates".equals(tab) ? tab : "players";
+    boolean teamTab = "teams".equals(shown);
+    m.addAttribute("tab", shown);
+    m.addAttribute("matches", "mates".equals(shown) ? java.util.List.of()
+        : service.open(new PlayMatchService.Filter(s, a, date, l, t, max, keyword)).stream().filter(v -> v.match().isTeamMatch() == teamTab).toList());
+    m.addAttribute("setKeo", teamTab ? requests(s, a, date, l, t, "OPPONENT") : java.util.List.of());
+    m.addAttribute("mates", "mates".equals(shown) ? requests(s, a, date, l, t, "TEAMMATES") : java.util.List.of());
     m.addAttribute("sports", AppConstants.SPORTS);
     m.addAttribute("areas", AppConstants.AREAS);
     m.addAttribute("levels", PlayMatch.LEVELS);
@@ -70,7 +70,17 @@ public class PlayMatchController {
     m.addAttribute("filtered", !s.isEmpty() || !a.isEmpty() || date != null || !l.isEmpty() || !t.isEmpty() || max != null || !keyword.isEmpty());
     var viewer = viewer(p);
     m.addAttribute("mine", viewer == null ? java.util.List.of() : service.involving(viewer));
+    // Ghép đội gộp vào trang này: tin đã đăng, lời mời chờ trả lời và đánh giá sau buổi chơi của người xem.
+    m.addAttribute("myRequests", teams.mine(viewer));
+    m.addAttribute("inbox", teams.inbox(viewer));
+    m.addAttribute("pendingRatings", teams.pendingRatings(viewer).size());
     return "matches";
+  }
+
+  /** Tin ghép đội đang mở theo bộ lọc của trang kèo (môn, khu, ngày, buổi, trình độ). */
+  private java.util.List<TeamService.Request> requests(String sport, String area, LocalDate date, String level, String time, String kind) {
+    return teams.open(sport, area, date, kind).stream().filter(r -> time.isEmpty() || time.equals(r.timeSlot()))
+        .filter(r -> level.isEmpty() || "ANY".equals(r.level()) || level.equals(r.level())).toList();
   }
 
   /** Trạng thái chỗ của người chơi cho trang chờ thanh toán tự cập nhật khi tiền về. */

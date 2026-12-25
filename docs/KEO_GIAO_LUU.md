@@ -2,12 +2,15 @@
 
 **Chỉ chủ sân mở được kèo**, trên sân của mình, ở trang `/owner/matches`. Khách không mở kèo mới. Có hai đường để khách vào kèo: vào kèo của chủ sân, hoặc ghép đội rồi đặt sân chia tiền. Đường thứ hai tạo một kèo riêng, chủ kèo vẫn là chủ sân (xem `docs/GHEP_DOI.md`). Kèo do khách mở từ đơn đặt sân là luồng cũ. Code chỉ giữ để xử lý những kèo tạo từ trước.
 
-Trang `/matches` có hai tab:
+Trang `/matches` là mục duy nhất trên menu cho việc chơi cùng nhau. Mục "Ghép đội" riêng đã bỏ khỏi menu trên cùng. Trang có ba tab:
 
 | Tab | Gồm | Ai vào |
 |---|---|---|
 | **Ghép người** | Kèo ghép người của chủ sân | Từng người, có thể dẫn thêm người đi cùng |
-| **Kèo đấu đội** | Kèo đấu đội của chủ sân, và tin set kèo của các đội chưa có sân | Đội trưởng, một chỗ cho cả đội |
+| **Kèo đấu đội** (`?tab=teams`) | Kèo đấu đội của chủ sân, và tin set kèo của các đội chưa có sân | Đội trưởng, một chỗ cho cả đội |
+| **Tìm đồng đội** (`?tab=mates`) | Tin của người chưa có sân, cần thêm người | Từng người xin ghép |
+
+Đầu trang có nút "+ Tìm đồng đội" và "+ Set kèo đấu đội" cho khách, và nút "+ Mở kèo trên sân của bạn" cho chủ sân. Bộ lọc dùng chung cho cả ba tab. Mục "Kèo của bạn" gộp các kèo bạn tham gia, tin ghép đội bạn đã đăng, số lời mời hoặc lời thách đấu đang chờ bạn trả lời, và số người đang chờ bạn đánh giá.
 
 ## Luồng sử dụng
 
