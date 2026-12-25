@@ -66,6 +66,25 @@ Hoàn tiền (chủ kèo tự chuyển trả, rồi bấm **Đã hoàn tiền** 
 
 Việc hết hạn được xử lý mỗi lần có người mở danh sách hay trang kèo, và `DepositHoldJob` còn kiểm tra mỗi 30 giây.
 
+### Mục Cần xử lý của chủ sân
+
+Trang `/owner/matches` mở đầu bằng mục **Cần xử lý**, gom việc của mọi kèo nên chủ sân không phải mở từng kèo:
+
+- **Xác nhận tiền chuyển khoản**: mỗi người (hoặc đội) đang `PAYMENT_SENT`, báo sớm nhất trước, kèm kèo, giờ chơi, số tiền, nội dung chuyển khoản `SANNHA KEO {kèo} {chỗ}` và giờ báo chuyển. Hai nút **Đã nhận tiền** / **Chưa nhận được** gọi đúng hai đường xác nhận của trang kèo với `back=owner`, xong quay lại `/owner/matches#can-xu-ly` kèm thông báo kết quả.
+- **Gửi video/ảnh highlight**: kèo đã bắt đầu còn người chờ link, nút dẫn tới danh sách người chơi của kèo.
+- **Hoàn tiền cho người chơi**: số khoản `REQUESTED`, nút dẫn tới trang Hoàn tiền cho khách.
+
+Bảng **Kèo của bạn** đưa kèo đang có việc lên đầu và gắn nhãn "N khoản chờ xác nhận".
+
+### Thông báo nổi
+
+Người đã đăng nhập (khách, chủ sân) thấy thông báo mới nổi ở góc trên bên phải ngay khi có sự kiện: kèo mới mở, người chơi giữ chỗ hay báo đã chuyển, chủ sân xác nhận, hoàn tiền, đơn đặt sân... Tin nhắn chat vẫn nổi ở góc dưới như cũ.
+
+- `vendor/san-nha-notify.js` hỏi `GET /api/notifications/feed?after={mốc}` mỗi 15 giây khi tab đang mở (và ngay khi quay lại tab). Lần đầu chưa có mốc (`after` bỏ trống) thì máy chủ chỉ trả mốc, không bung lại thông báo cũ. Mốc lưu trong `localStorage` theo tài khoản nên chuyển trang không hiện lại.
+- Máy chủ trả `{latest, unread, items}`: tối đa 5 thông báo **chưa đọc** đến sau mốc, mỗi cái có `id`, nội dung, giờ và link. Thông báo đơn đặt sân mở `/owner/bookings/{id}` cho chủ sân, `/bookings/{id}` cho khách.
+- Bấm thông báo nổi là đánh dấu đã đọc (`POST /notifications/{id}/read`) rồi mở trang. Thông báo tự ẩn sau 10 giây; rê chuột hoặc focus vào thì dừng đếm, Esc hoặc nút × để đóng. Số trên chuông Thông báo cập nhật theo.
+- Trang có vùng `data-live-refresh` (mục Cần xử lý) tự tải lại vùng đó khi có thông báo mới, nên khoản tiền mới hiện ngay không cần F5.
+
 ## Dịch vụ chụp hình / quay video highlight
 
 Dịch vụ tùy chọn, phí 200.000đ (`PlayMatchService.MEDIA_FEE`). Phí này là tiền thuê máy và người quay chụp trong giờ chơi.

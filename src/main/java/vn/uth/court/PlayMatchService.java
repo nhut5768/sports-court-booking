@@ -540,6 +540,24 @@ public class PlayMatchService {
     return members.openRefundsForHost(host.getId(), List.of(Booking.REFUND_WAITING_ACCOUNT, Booking.REFUND_REQUESTED));
   }
 
+  /** Một khoản người chơi báo đã chuyển, chủ kèo xác nhận ngay trên trang kèo của mình. */
+  public record PaymentTask(PlayMatchMember member, View view, BigDecimal amount, String note) {
+    public String who() { return member.partyLabel(); }
+  }
+
+  /** Mọi khoản đang chờ chủ kèo xác nhận, trên mọi kèo của họ, báo sớm nhất trước. */
+  @Transactional(readOnly = true)
+  public List<PaymentTask> paymentsToConfirm(Account host) {
+    Map<Long, View> views = new HashMap<>();
+    return members.paymentsSentForHost(host.getId()).stream()
+        .map(p -> {
+          var pay = payment(p.getMatch(), p);
+          return new PaymentTask(p, views.computeIfAbsent(p.getMatch().getId(), k -> view(p.getMatch())), due(p.getMatch(), p),
+              pay == null ? null : pay.note());
+        })
+        .toList();
+  }
+
   @Transactional(readOnly = true)
   public List<PlayMatchMember> settledRefundsForHost(Account host) {
     return members.settledRefundsForHost(host.getId(), List.of(Booking.REFUND_DONE, Booking.REFUND_NOT_RECEIVED), PageRequest.of(0, 30));

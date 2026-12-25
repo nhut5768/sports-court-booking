@@ -14,6 +14,7 @@
   <link rel="icon" type="image/png" sizes="96x96" th:href="@{/images/icon-96.png}">
   <meta name="_csrf" th:content="${_csrf.token}">
   <meta name="_csrf_header" th:content="${_csrf.headerName}">
+  <meta th:if="${viewer != null}" name="sn-notify-feed" th:content="@{/api/notifications/feed}" th:attr="data-account=${viewer.id}">
   <title th:text="${title} + ' | Sân Nhà'">Sân Nhà</title>
   <!-- Search results and link previews (Zalo, Facebook, Messenger). -->
   <meta name="description" th:content="${seoDescription}">
@@ -34,6 +35,7 @@
   <link rel="stylesheet" th:href="@{/css/platform.css}">
   <script defer th:src="@{/vendor/san-nha-ui.js}"></script>
   <script defer th:src="@{/vendor/court-message-notifications.js}"></script>
+  <script th:if="${viewer != null}" defer th:src="@{/vendor/san-nha-notify.js}"></script>
   <script defer th:src="@{/vendor/san-nha-assistant.js}"></script>
   <link rel="stylesheet" th:href="@{/css/admin.css}">
   <link rel="stylesheet" th:href="@{/css/template-redesign.css}">
@@ -54,6 +56,7 @@
   <link rel="stylesheet" th:href="@{/css/layout.css}">
   <link rel="stylesheet" th:href="@{/css/theme-dark-auto.css}">
   <link rel="stylesheet" th:href="@{/css/theme-dark.css}">
+  <link rel="stylesheet" th:href="@{/css/notify.css}">
   <script defer th:src="@{/vendor/san-nha-motion.js}"></script>
   <script defer th:src="@{/vendor/san-nha-season.js}"></script>
   <script defer th:src="@{/vendor/san-nha-offline.js}"></script>

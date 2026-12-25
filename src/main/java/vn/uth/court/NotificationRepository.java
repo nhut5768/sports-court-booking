@@ -45,6 +45,20 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
       @Param("link") String link,
       @Param("now") LocalDateTime now);
 
+  /** Id thông báo mới nhất của tài khoản (0 nếu chưa có): mốc để thông báo nổi chỉ hiện cái đến sau. */
+  @Query("select coalesce(max(n.id), 0) from Notification n where n.account.id = :accountId")
+  long latestId(@Param("accountId") Long accountId);
+
+  /** Tối đa 5 thông báo chưa đọc đến sau mốc, mới nhất trước. */
+  @Query(
+      """
+      select n from Notification n left join fetch n.booking b left join fetch b.court c
+      where n.account.id = :accountId and n.id > :after and n.readAt is null
+      order by n.id desc
+      limit 5
+      """)
+  List<Notification> unreadAfter(@Param("accountId") Long accountId, @Param("after") long after);
+
   @Modifying
   @Query("update Notification n set n.readAt = :now where n.id = :id and n.account.id = :accountId and n.readAt is null")
   int markOneRead(@Param("accountId") Long accountId, @Param("id") Long id, @Param("now") LocalDateTime now);

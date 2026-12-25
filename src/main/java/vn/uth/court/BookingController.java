@@ -109,6 +109,16 @@ public class BookingController {
     return org.springframework.http.ResponseEntity.noContent().build();
   }
 
+  /** Thông báo nổi hỏi định kỳ: thông báo mới kể từ mốc after, không lưu đệm. */
+  @GetMapping(path = "/api/notifications/feed", produces = "application/json")
+  @org.springframework.web.bind.annotation.ResponseBody
+  org.springframework.http.ResponseEntity<BookingService.NotificationFeed> feed(
+      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "-1") long after, Principal p) {
+    return org.springframework.http.ResponseEntity.ok()
+        .cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(service.notificationFeed(accounts.current(p.getName()), after));
+  }
+
   @PostMapping("/notifications/read")
   String readAll(Principal p) {
     service.markAllNotificationsRead(accounts.current(p.getName()));

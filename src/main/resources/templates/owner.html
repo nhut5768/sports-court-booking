@@ -53,9 +53,9 @@
         <svg th:replace="~{fragments :: icon('receipt')}"></svg>
         <span><strong th:text="|${depositAlerts} đơn báo đã chuyển khoản|"></strong><small>Kiểm tra tài khoản ngân hàng rồi bấm “Đã nhận tiền”.</small></span><b>Xác nhận →</b>
       </a>
-      <a class="todo-item" th:if="${t.matchPayments > 0}" th:href="@{/owner/matches}">
+      <a class="todo-item" th:if="${t.matchPayments > 0}" th:href="@{/owner/matches} + '#can-xu-ly'">
         <svg th:replace="~{fragments :: icon('users')}"></svg>
-        <span><strong th:text="|${t.matchPayments} người chơi kèo báo đã chuyển tiền|"></strong><small>Mở kèo, đối chiếu tài khoản rồi bấm “Đã nhận tiền”.</small></span><b>Xem kèo →</b>
+        <span><strong th:text="|${t.matchPayments} người chơi kèo báo đã chuyển tiền|"></strong><small>Đối chiếu tài khoản rồi bấm “Đã nhận tiền” ngay trong mục Cần xử lý.</small></span><b>Xem kèo →</b>
       </a>
       <a class="todo-item" th:if="${t.matchMedia > 0}" th:href="@{/owner/matches}">
         <svg th:replace="~{fragments :: icon('users')}"></svg>

@@ -160,8 +160,22 @@ public class PlayMatchController {
     service.expireOverdue();
     var owner = viewer(p);
     var mine = service.involving(owner);
-    m.addAttribute("matches", mine);
-    m.addAttribute("mediaToSend", service.mediaToSend(mine));
+    var media = service.mediaToSend(mine);
+    var toConfirm = service.paymentsToConfirm(owner);
+    Map<Long, Long> confirmByMatch = new java.util.HashMap<>();
+    toConfirm.forEach(t -> confirmByMatch.merge(t.member().getMatch().getId(), 1L, Long::sum));
+    // Kèo đang có việc (tiền chờ xác nhận, video/ảnh chờ gửi) lên đầu bảng; còn lại giữ thứ tự mới mở trước.
+    var sorted = mine.stream()
+        .sorted(java.util.Comparator.comparing((PlayMatchService.View v) ->
+            !(confirmByMatch.containsKey(v.match().getId()) || media.containsKey(v.match().getId()))))
+        .toList();
+    long refundsDue = service.openRefundsForHost(owner).stream()
+        .filter(x -> Booking.REFUND_REQUESTED.equals(x.getRefundStatus())).count();
+    m.addAttribute("matches", sorted);
+    m.addAttribute("mediaToSend", media);
+    m.addAttribute("toConfirm", toConfirm);
+    m.addAttribute("confirmByMatch", confirmByMatch);
+    m.addAttribute("refundsDue", refundsDue);
     m.addAttribute("courts", service.hostableCourts(owner));
     m.addAttribute("levels", PlayMatch.LEVELS);
     m.addAttribute("bankReady", owner.hasBankAccount());
@@ -193,13 +207,18 @@ public class PlayMatchController {
   }
 
   private String act(Long id, RedirectAttributes r, String success, Runnable action) {
+    return act(id, r, success, action, null);
+  }
+
+  /** back=owner: chủ sân bấm từ mục Cần xử lý trên trang Kèo giao lưu của sân, xong quay lại đúng chỗ đó. */
+  private String act(Long id, RedirectAttributes r, String success, Runnable action, String back) {
     try {
       action.run();
       r.addFlashAttribute("success", success);
     } catch (IllegalArgumentException e) {
       r.addFlashAttribute("error", e.getMessage());
     }
-    return "redirect:/matches/" + id;
+    return "owner".equals(back) ? "redirect:/owner/matches#can-xu-ly" : "redirect:/matches/" + id;
   }
 
   @PostMapping("/matches/{id}/join")
@@ -234,13 +253,15 @@ public class PlayMatchController {
   }
 
   @PostMapping("/matches/{id}/members/{memberId}/received")
-  String received(@PathVariable Long id, @PathVariable Long memberId, Principal p, RedirectAttributes r) {
-    return act(id, r, "Đã xác nhận nhận tiền. Người chơi chính thức tham gia kèo.", () -> service.confirmPayment(id, memberId, viewer(p), true));
+  String received(@PathVariable Long id, @PathVariable Long memberId, @RequestParam(required = false) String back,
+      Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã xác nhận nhận tiền. Người chơi chính thức tham gia kèo.", () -> service.confirmPayment(id, memberId, viewer(p), true), back);
   }
 
   @PostMapping("/matches/{id}/members/{memberId}/not-received")
-  String notReceived(@PathVariable Long id, @PathVariable Long memberId, Principal p, RedirectAttributes r) {
-    return act(id, r, "Đã báo người chơi kiểm tra lại giao dịch.", () -> service.confirmPayment(id, memberId, viewer(p), false));
+  String notReceived(@PathVariable Long id, @PathVariable Long memberId, @RequestParam(required = false) String back,
+      Principal p, RedirectAttributes r) {
+    return act(id, r, "Đã báo người chơi kiểm tra lại giao dịch.", () -> service.confirmPayment(id, memberId, viewer(p), false), back);
   }
 
   @PostMapping("/matches/{id}/members/{memberId}/refunded")
