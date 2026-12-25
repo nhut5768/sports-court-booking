@@ -10,7 +10,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "07:00"
+      # Not 07:00 (= 00:00 UTC): at that hour Maven Central answered every request with
+      # 429 Too Many Requests (runs of 14/12 and 21/12/2026). An off-peak, off-the-hour slot.
+      time: "13:17"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 5
     commit-message:
