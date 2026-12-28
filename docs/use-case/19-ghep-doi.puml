@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Khách hàng" as cust
+actor "Chủ sân" as owner
+actor "Bộ hẹn giờ" as timer <<hệ thống>>
+' layout: right owner
+rectangle "Hệ thống Sân Nhà" {
+  usecase "UC106 Lập hồ sơ người chơi" as g1
+  usecase "UC107 Đăng tin tìm đồng đội" as g2
+  usecase "UC108 Đăng tin set kèo đấu đội" as g3
+  usecase "UC109 Xin ghép, mời, thách đấu" as g4
+  usecase "UC110 Đồng ý hoặc từ chối lời mời" as g5
+  usecase "UC111 Chat nhóm ghép đội" as g6
+  usecase "UC112 Đặt sân chia tiền cho nhóm" as g7
+  usecase "UC113 Chuyển thay phần tiền" as g8
+  usecase "UC114 Đăng ký báo khi sân trống" as g9
+  usecase "UC115 Đánh giá người chơi cùng" as g10
+  usecase "UC116 Giữ chỗ kèo đấu đội (đội trưởng)" as g11
+  usecase "UC117 Đặt quay chụp highlight" as g12
+  usecase "UC118 Xem video, ảnh highlight" as g13
+  usecase "UC119 Mở kèo đấu đội" as o1
+  usecase "UC120 Bật dịch vụ quay chụp" as o2
+  usecase "UC121 Gửi link video, ảnh highlight" as o3
+  usecase "UC122 Xác nhận tiền kèo ở mục Cần xử lý" as o4
+  usecase "UC123 Báo khách không đến" as o5
+  usecase "UC124 Xem dự báo nhu cầu" as o6
+  usecase "UC125 Trả sân khi nhóm quá hạn chuyển tiền" as t1
+}
+cust -- g1
+cust -- g2
+cust -- g3
+cust -- g4
+cust -- g5
+cust -- g6
+cust -- g7
+g8 .> g7 : <<extend>>
+cust -- g9
+cust -- g10
+cust -- g11
+g12 .> g11 : <<extend>>
+cust -- g13
+owner -- o1
+o2 .> o1 : <<extend>>
+owner -- o3
+owner -- o4
+owner -- o5
+owner -- o6
+timer -- t1
+@enduml
