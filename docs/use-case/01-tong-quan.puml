@@ -17,11 +17,12 @@ rectangle "Hệ thống Sân Nhà" {
   usecase "Tham gia kèo giao lưu" as p6
   usecase "Nhắn tin, nhận thông báo" as p7
   usecase "Xem, đăng bài, tương tác Cộng đồng" as p16
+  usecase "Ghép đội, đặt sân chia tiền, kèo đấu đội" as p18
   usecase "Nộp hồ sơ, điều khoản chủ sân" as p8
   usecase "Quản lý địa điểm, sân con, giá" as p9
   usecase "Xử lý đơn, hoàn tiền, đơn khách ngoài" as p10
-  usecase "Mở và quản lý kèo giao lưu" as p11
-  usecase "Doanh thu và phí duy trì tháng" as p12
+  usecase "Mở và quản lý kèo giao lưu, kèo đấu đội" as p11
+  usecase "Doanh thu, phí duy trì, dự báo nhu cầu" as p12
   usecase "Duyệt hồ sơ chủ sân" as p13
   usecase "Quản trị tài khoản, nhật ký" as p14
   usecase "Kiểm duyệt nội dung cộng đồng" as p17
@@ -39,6 +40,7 @@ cust -- p6
 cust -- p7
 owner -- p7
 cust -- p16
+cust -- p18
 owner -- p16
 owner -- p8
 owner -- p9

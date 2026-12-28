@@ -1,0 +1,35 @@
+{
+  "kind": "erd",
+  "title": "Sơ đồ thực thể liên kết phần 3: Cộng đồng, ghép đội, lấp sân bị hủy, độ uy tín, quay chụp highlight và kèo đấu đội (V36–V40)",
+  "width": 2060,
+  "height": 920,
+  "tables": [
+    { "name": "community_posts", "x": 40, "y": 40, "w": 320, "fields": ["PK id", "FK author_id → accounts", "title, body", "sport", "FK court_id → courts", "FK played_booking_id → bookings", "status, hidden_reason", "created_at"] },
+    { "name": "community_comments", "x": 40, "y": 330, "w": 320, "fields": ["PK id", "FK post_id", "FK parent_id → community_comments", "FK author_id → accounts", "body", "status", "created_at"] },
+    { "name": "community_reports", "x": 40, "y": 600, "w": 320, "fields": ["PK id", "FK post_id", "FK comment_id", "FK reporter_id → accounts", "created_at"] },
+    { "name": "community_post_media", "x": 440, "y": 40, "w": 280, "fields": ["PK id", "FK post_id", "UK stored_name", "content_type", "video, sort_order"] },
+    { "name": "community_post_likes", "x": 440, "y": 260, "w": 280, "fields": ["PK id", "FK post_id", "FK account_id → accounts", "created_at"] },
+    { "name": "slot_watches", "x": 440, "y": 480, "w": 280, "fields": ["PK id", "FK account_id → accounts", "FK court_id → courts", "play_date, start_hour", "created_at, notified_at"] },
+    { "name": "freed_slots", "x": 440, "y": 700, "w": 280, "fields": ["PK id", "court_id (không khóa ngoại)", "play_date, start_hour", "freed_at", "notified"] },
+    { "name": "player_profiles", "x": 800, "y": 40, "w": 300, "fields": ["PK id", "UK account_id → accounts", "sports, level", "area, times", "bio", "open_to_match, slot_alerts", "updated_at"] },
+    { "name": "team_requests", "x": 800, "y": 300, "w": 300, "fields": ["PK id", "FK author_id → accounts", "kind (TEAMMATES, OPPONENT)", "sport, level, area", "play_date, time_slot", "players", "note", "status", "created_at"] },
+    { "name": "team_invites", "x": 1180, "y": 300, "w": 340, "fields": ["PK id", "FK request_id", "FK from_id → accounts", "FK to_id → accounts", "status (PENDING, ACCEPTED, DECLINED)", "message", "team_players", "created_at, decided_at"] },
+    { "name": "team_messages", "x": 1180, "y": 600, "w": 340, "fields": ["PK id", "FK request_id", "FK sender_id → accounts", "content", "created_at"] },
+    { "name": "play_matches", "x": 1600, "y": 40, "w": 370, "fields": ["PK id", "… các cột ở phần 1", "media_fee", "private_group", "FK team_request_id", "team_match, team_size"] },
+    { "name": "play_match_members", "x": 1600, "y": 300, "w": 370, "fields": ["PK id", "FK match_id", "… các cột ở phần 1", "media_service, media_link, media_sent_at", "organizer, grace_notified_at", "team_name, team_players"] },
+    { "name": "player_ratings", "x": 1600, "y": 600, "w": 370, "fields": ["PK id", "FK rater_id → accounts", "FK rated_id → accounts", "FK match_id", "FK invite_id", "positive", "created_at"] }
+  ],
+  "relations": [
+    { "from": "community_posts", "fromSide": "right", "fromAt": 0.3, "to": "community_post_media", "toSide": "left", "toAt": 0.4, "fromCard": "one", "toCard": "many" },
+    { "from": "community_posts", "fromSide": "right", "fromAt": 0.8, "to": "community_post_likes", "toSide": "left", "toAt": 0.4, "fromCard": "one", "toCard": "many" },
+    { "from": "community_posts", "fromSide": "bottom", "fromAt": 0.5, "to": "community_comments", "toSide": "top", "toAt": 0.5, "fromCard": "one", "toCard": "many" },
+    { "from": "community_comments", "fromSide": "bottom", "fromAt": 0.5, "to": "community_reports", "toSide": "top", "toAt": 0.5, "fromCard": "one", "toCard": "many" },
+    { "from": "community_posts", "fromSide": "left", "fromAt": 0.5, "to": "community_reports", "toSide": "left", "toAt": 0.4, "fromCard": "one", "toCard": "many", "mid": 18 },
+    { "from": "team_requests", "fromSide": "right", "fromAt": 0.3, "to": "team_invites", "toSide": "left", "toAt": 0.3, "fromCard": "one", "toCard": "many" },
+    { "from": "team_requests", "fromSide": "right", "fromAt": 0.85, "to": "team_messages", "toSide": "left", "toAt": 0.4, "fromCard": "one", "toCard": "many", "mid": 1140 },
+    { "from": "team_requests", "fromSide": "right", "fromAt": 0.1, "to": "play_matches", "toSide": "left", "toAt": 0.8, "fromCard": "one", "toCard": "many", "mid": 1140 },
+    { "from": "play_matches", "fromSide": "bottom", "fromAt": 0.5, "to": "play_match_members", "toSide": "top", "toAt": 0.5, "fromCard": "one", "toCard": "many" },
+    { "from": "team_invites", "fromSide": "right", "fromAt": 0.85, "to": "player_ratings", "toSide": "left", "toAt": 0.6, "fromCard": "one", "toCard": "many", "mid": 1560 },
+    { "from": "play_matches", "fromSide": "right", "fromAt": 0.5, "to": "player_ratings", "toSide": "right", "toAt": 0.4, "fromCard": "one", "toCard": "many", "mid": 2015 }
+  ]
+}

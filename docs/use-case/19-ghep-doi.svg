@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1487 1378" width="1487" height="1378" role="img" aria-label="20 use case. Tác nhân: Khách hàng, Chủ sân, Bộ hẹn giờ." font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif">
+<defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1L11 6L1 11" fill="none" stroke="#1a7a55" stroke-width="1.6"/></marker><marker id="gen" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M1 1L13 7L1 13z" fill="#fff" stroke="#4a5a52" stroke-width="1.3"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="244" y="24" width="958.1000000000001" height="1330" rx="12" fill="none" stroke="#7a8580" stroke-width="1.5"/>
+<text x="268" y="58" font-size="17" font-weight="700" fill="#13261e">Hệ thống Sân Nhà</text>
+<line x1="124.0" y1="468.0" x2="276.0" y2="116.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="190.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="264.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="338.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="412.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="486.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="560.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="634.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="708.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="782.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="124.0" y1="468.0" x2="276.0" y2="856.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1322.1" y1="1048.0" x2="655.9" y2="930.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1322.1" y1="1048.0" x2="655.9" y2="1004.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1322.1" y1="1048.0" x2="655.9" y2="1078.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1322.1" y1="1048.0" x2="655.9" y2="1152.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1322.1" y1="1048.0" x2="655.9" y2="1226.0" stroke="#4a5a52" stroke-width="1.2"/>
+<line x1="1257.1" y1="1288.0" x2="1170.1" y2="1300.0" stroke="#4a5a52" stroke-width="1.2"/>
+<ellipse cx="465.95000000000005" cy="116" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="121" text-anchor="middle" font-size="15" fill="#13261e">UC106 Lập hồ sơ người chơi</text>
+<ellipse cx="465.95000000000005" cy="190" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="195" text-anchor="middle" font-size="15" fill="#13261e">UC107 Đăng tin tìm đồng đội</text>
+<ellipse cx="465.95000000000005" cy="264" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="269" text-anchor="middle" font-size="15" fill="#13261e">UC108 Đăng tin set kèo đấu đội</text>
+<ellipse cx="465.95000000000005" cy="338" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="343" text-anchor="middle" font-size="15" fill="#13261e">UC109 Xin ghép, mời, thách đấu</text>
+<ellipse cx="465.95000000000005" cy="412" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="417" text-anchor="middle" font-size="15" fill="#13261e">UC110 Đồng ý hoặc từ chối lời mời</text>
+<ellipse cx="465.95000000000005" cy="486" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="491" text-anchor="middle" font-size="15" fill="#13261e">UC111 Chat nhóm ghép đội</text>
+<ellipse cx="465.95000000000005" cy="560" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="565" text-anchor="middle" font-size="15" fill="#13261e">UC112 Đặt sân chia tiền cho nhóm</text>
+<ellipse cx="968.0000000000001" cy="560" rx="202.10000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="968.0000000000001" y="565" text-anchor="middle" font-size="15" fill="#13261e">UC113 Chuyển thay phần tiền</text>
+<ellipse cx="465.95000000000005" cy="634" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="639" text-anchor="middle" font-size="15" fill="#13261e">UC114 Đăng ký báo khi sân trống</text>
+<ellipse cx="465.95000000000005" cy="708" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="713" text-anchor="middle" font-size="15" fill="#13261e">UC115 Đánh giá người chơi cùng</text>
+<ellipse cx="465.95000000000005" cy="782" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="787" text-anchor="middle" font-size="15" fill="#13261e">UC116 Giữ chỗ kèo đấu đội (đội trưởng)</text>
+<ellipse cx="968.0000000000001" cy="782" rx="202.10000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="968.0000000000001" y="787" text-anchor="middle" font-size="15" fill="#13261e">UC117 Đặt quay chụp highlight</text>
+<ellipse cx="465.95000000000005" cy="856" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="861" text-anchor="middle" font-size="15" fill="#13261e">UC118 Xem video, ảnh highlight</text>
+<ellipse cx="465.95000000000005" cy="930" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="935" text-anchor="middle" font-size="15" fill="#13261e">UC119 Mở kèo đấu đội</text>
+<ellipse cx="968.0000000000001" cy="930" rx="202.10000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="968.0000000000001" y="935" text-anchor="middle" font-size="15" fill="#13261e">UC120 Bật dịch vụ quay chụp</text>
+<ellipse cx="465.95000000000005" cy="1004" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="1009" text-anchor="middle" font-size="15" fill="#13261e">UC121 Gửi link video, ảnh highlight</text>
+<ellipse cx="465.95000000000005" cy="1078" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="1083" text-anchor="middle" font-size="15" fill="#13261e">UC122 Xác nhận tiền kèo ở mục Cần xử lý</text>
+<ellipse cx="465.95000000000005" cy="1152" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="1157" text-anchor="middle" font-size="15" fill="#13261e">UC123 Báo khách không đến</text>
+<ellipse cx="465.95000000000005" cy="1226" rx="189.95000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="465.95000000000005" y="1231" text-anchor="middle" font-size="15" fill="#13261e">UC124 Xem dự báo nhu cầu</text>
+<ellipse cx="968.0000000000001" cy="1300" rx="202.10000000000002" ry="28" fill="#fff" stroke="#13261e" stroke-width="1.6"/>
+<text x="968.0000000000001" y="1305" text-anchor="middle" font-size="15" fill="#13261e">UC125 Trả sân khi nhóm quá hạn chuyển tiền</text>
+<line x1="765.9" y1="560.0" x2="655.9" y2="560.0" stroke="#1a7a55" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<rect x="677.3" y="541.0" width="67.2" height="18" fill="#fff"/>
+<text x="710.9" y="555.0" text-anchor="middle" font-size="13" font-style="italic" fill="#1a7a55">«extend»</text>
+<line x1="765.9" y1="782.0" x2="655.9" y2="782.0" stroke="#1a7a55" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<rect x="677.3" y="763.0" width="67.2" height="18" fill="#fff"/>
+<text x="710.9" y="777.0" text-anchor="middle" font-size="13" font-style="italic" fill="#1a7a55">«extend»</text>
+<line x1="765.9" y1="930.0" x2="655.9" y2="930.0" stroke="#1a7a55" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<rect x="677.3" y="911.0" width="67.2" height="18" fill="#fff"/>
+<text x="710.9" y="925.0" text-anchor="middle" font-size="13" font-style="italic" fill="#1a7a55">«extend»</text>
+<g fill="none" stroke="#13261e" stroke-width="2"><circle cx="94" cy="442" r="13" fill="#fff"/><line x1="94" y1="455" x2="94" y2="492"/><line x1="72" y1="468" x2="116" y2="468"/><line x1="94" y1="492" x2="77" y2="518"/><line x1="94" y1="492" x2="111" y2="518"/></g>
+<text x="94" y="542" text-anchor="middle" font-size="15" font-weight="700" fill="#13261e" stroke="#fff" stroke-width="6" paint-order="stroke">Khách hàng</text>
+<g fill="none" stroke="#13261e" stroke-width="2"><circle cx="1352.1000000000001" cy="1022" r="13" fill="#fff"/><line x1="1352.1000000000001" y1="1035" x2="1352.1000000000001" y2="1072"/><line x1="1330.1000000000001" y1="1048" x2="1374.1000000000001" y2="1048"/><line x1="1352.1000000000001" y1="1072" x2="1335.1000000000001" y2="1098"/><line x1="1352.1000000000001" y1="1072" x2="1369.1000000000001" y2="1098"/></g>
+<text x="1352.1000000000001" y="1122" text-anchor="middle" font-size="15" font-weight="700" fill="#13261e" stroke="#fff" stroke-width="6" paint-order="stroke">Chủ sân</text>
+<rect x="1257.1000000000001" y="1261.5" width="190" height="53" rx="8" fill="#eef4f0" stroke="#13261e" stroke-width="1.4"/>
+<text x="1352.1000000000001" y="1281.5" text-anchor="middle" font-size="12" font-style="italic" fill="#1a7a55">«hệ thống»</text>
+<text x="1352.1000000000001" y="1301.5" text-anchor="middle" font-size="15" font-weight="700" fill="#13261e">Bộ hẹn giờ</text>
+</svg>
